@@ -517,3 +517,37 @@ probe）。
 自建 `audio-topology/sm4450/sm4450-sky.m4`（WCD RX/TX + VA，去 WSA）、DTS 小修
 （`model = "sm4450-sky"`、`vdd-micb-supply`、swr din/dout ports）、以及针对
 `PRM_CMD_REQUEST_HW_RSC` 被拒的 `0006-*.patch` 方案。
+
+## 9. 进展记录（2026-12-26 23:2x，M11-03 第二轮已上机）
+
+已并入 Codex 第二轮产物并验证：
+* `audio-topology/sm4450/sm4450-sky.m4`（+`CMakeLists.txt` 目标 `topology_sm4450-sky`）：
+  `cmake --build build --target topology_sm4450-sky` 产出
+  `build/qcom/sm4450/sm4450-sky-tplg.bin`（16 KB），装到
+  `firmware/qcom/sm4450/sm4450-sky-tplg.bin` 并进 rootfs（`build-sky-debian.sh` 校验列表已加）。
+* `dts/sm4450-xiaomi-sky.dts`：`model = "sm4450-sky"`；`lpass_vamacro` `vdd-micb-supply =
+  <&vreg_l21b_1p8>`；`swr_rx` `din-ports=1/dout-ports=6` + 7 项 ports 数组（`ports-sinterval`
+  用 u16）；`swr_tx` `din-ports=4` + 4 项 ports 数组。
+* `kernel/patches-build/extra/0006-ASoC-qcom-q6prm-handle-sky-core-vote-failure.patch`：
+  q6prm 对 SM4450 的 `LPASS`/`DCODEC` core vote 被 ADSP 拒绝（status 1）时改为
+  warn + 继续并跳过 unvote。
+
+上机实测（日志 `logs/20261226-2328-round2-test.txt`、`...-2330-round2-mixer-test.txt`、
+`...-2331-round2-mixer-test2.txt`）：
+* 声卡 `card 0 [sm4450sky]: sm4450 - sm4450-sky` 注册成功（自己的拓扑）；PCM
+  `MultiMedia1 Playback`(hw:0,0)、`MultiMedia2 Capture`(hw:0,1)、`MultiMedia3 Capture`(hw:0,2)；
+  199 个 mixer 控件；`SoundWire din/dout mismatch` 与 `va_macro vdd-micb` 警告消失；
+  `sky: core 1 vote rejected (status 1), continuing` 出现（0006 生效）；无 `DSP returned error`。
+* **需要先设 mixer 开关**（AudioReach FE→BE DAPM 路由）：
+  `amixer -c0 cset name='RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1' 1`；
+  `amixer -c0 cset name='MultiMedia2 Mixer TX_CODEC_DMA_TX_3' 1`；
+  `amixer -c0 cset name='MultiMedia3 Mixer VA_CODEC_DMA_TX_0' 1`。
+  设置前 open 报 -22（`no backend DAIs enabled`），设置后 PCM open/hw_params/prepare 成功。
+* ❌ 仍无数据流：`speaker-test -D hw:0,0` 首次 write 报 `-5 (EIO)`；
+  `arecord hw:0,1`/`hw:0,2` 报 `pcm_read: read error -5`（只写出 44 字节 wav 头）。
+  `-EIO` 来自 `sound/core/pcm_lib.c:2017-2027` 的等待超时（DSP 没有 period/position 更新）。
+  播放/录音后 dmesg 无新增音频错误；`APM_CMD_GET_SPF_STATE`（0x0101021）开机仍 5 s 超时一次。
+
+**下一步**：`NEXT-PROMPT-codex.md` 已更新为第三轮（M11-04）：让 PCM 真正有数据流
+（分析 q6apm graph open/prepare/start、GPR/ACK 匹配、GET_SPF_STATE 超时、PRM core vote 的真实
+处理、WCD937x/SoundWire prepare 等）。

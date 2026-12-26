@@ -197,7 +197,8 @@ for f in qcom/sm4450/xiaomi-sky/adsp.mdt qcom/sm4450/xiaomi-sky/wpss.mdt \
          qcom/sm4450/xiaomi-sky/wpss.mbn adrastea/regdb.bin adrastea/bdwlant_jp.bin \
          adrastea/bdwlant_cn.bin wlan/qca_cld/WCNSS_qcom_cfg.ini novatek/nt36672c.bin \
          qca/crbtfw11.tlv qca/crbtfw20.tlv qca/crbtfw21.tlv \
-         qca/crnv11.bin qca/crnv20.bin qca/crnv21.bin; do
+         qca/crnv11.bin qca/crnv20.bin qca/crnv21.bin \
+         qcom/sm4450/sm4450-sky-tplg.bin; do
     [[ -s $root/lib/firmware/$f ]] || die "Firmware tree is missing $f"
 done
 

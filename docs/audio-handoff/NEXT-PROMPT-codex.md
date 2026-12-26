@@ -1,145 +1,113 @@
-# 给 Codex 的任务书 — M11-03（第二轮：自建 sm4450-sky 拓扑 + PRM vote 时钟）
+# 给 Codex 的任务书 — M11-04（第三轮：PCM 能打开但无数据流、写/读超时 -EIO）
 
-> 粘贴整段给 Codex。上一轮（M11-02）的补丁/DTS 已由 operator 应用并上机，结果见
-> `docs/audio-handoff/logs/20261226-2305-phase0-kernel.txt` 与
-> `docs/audio-handoff/logs/20261226-2308-phase1-*.txt`。
+> 第二轮（M11-02）的产物已由 operator 编译、上机并测过；日志见
+> `docs/audio-handoff/logs/20261226-2328-round2-test.txt`、
+> `...-2330-round2-mixer-test.txt`、`...-2331-round2-mixer-test2.txt`。
 
 ---
 
-## 背景 / 第一轮上机结果
+## 第二轮实测结果（事实）
 
-已应用并生效：内核音频配置（`SOUND/SND_SND_SOC/QCOM_APR/SOUNDWIRE_QCOM/`
-`SND_SOC_SC8280XP/SND_SOC_WCD937X_SDW/LPASS_{RX,TX,VA}_MACRO/PINCTRL_SM8450_LPASS_LPI`
-全 `=y`）、你的 `0005-ASoC-qcom-sc8280xp-add-sm4450-sndcard.patch`（`sm4450_priv_data`
-`.driver_name="sm4450"` + `qcom,sm4450-sndcard`）、`dts/sm4450-xiaomi-sky.dts` 的
-`sound` 节点与时钟修正。
+已应用并生效：
+* 你的 `0006-ASoC-qcom-q6prm-handle-sky-core-vote-failure.patch`：开机与流启动时只有
+  `qcom-prm gprsvc:service:2:2: sky: core 1 vote rejected (status 1), continuing`（一次），
+  不再有 `DSP returned error[100100f]` / `__pm_clk_enable ... -22`。
+* 你的 DTS 修改：`model = "sm4450-sky"`、`lpass_vamacro` 加了
+  `vdd-micb-supply = <&vreg_l21b_1p8>`、`swr_rx`/`swr_tx` 的 `din/dout-ports` 与
+  `ports-*` 数组（并改用 `qcom,ports-sinterval` u16）。上机后 SoundWire `din/dout-ports`
+  mismatch 与 `va_macro: supply vdd-micb not found` 警告消失；仍剩
+  `wcd9370-codec ... Static channel mapping not specified using device channel maps` ×2（warning）。
+* 你的拓扑 `audio-topology/sm4450/sm4450-sky.m4` + CMakeLists 目标：operator 用
+  `cmake -B build && cmake --build build --target topology_sm4450-sky` 编译出
+  `build/qcom/sm4450/sm4450-sky-tplg.bin`（16 KB；3 条
+  `ALSA lib dapm.c ... undefined sink/source widget/stream 'RX_CODEC_DMA_RX_0 Playback' /`
+  `'TX_CODEC_DMA_TX_3 Capture' / 'VA_CODEC_DMA_TX_0 Capture'` —— 与上游 QCM6490-IDP
+  编译时完全同样的告警，判定无害）；已装进 rootfs
+  `/lib/firmware/qcom/sm4450/sm4450-sky-tplg.bin`。
 
-实测（uptime 37 s，`docs/audio-handoff/logs/...phase0...`）：
-
-1. ✅ ADSP 起、`PDR: msm/adsp/audio_pd` 收到；`gprsvc:service:2:1`(q6apm)/`2:2`(q6prm) probe；
-   SoundWire `3210000.soundwire`/`33b0000.soundwire` probe；WCD9370 SDW slave 枚举绑定：
-   `wcd937x_codec audio-codec: bound sdw:2:0:0217:010a:00:4`、`sdw:3:0:0217:010a:00:3`；
-   regulators `vreg_l20b_1p7=1.8V`、`vreg_l21b_1p8=1.8V` 已开。
-2. ❌ 首次 probe：`qcom-apm ... tplg firmware loading qcom/sm4450/Xiaomi Redmi 12 5G-tplg.bin failed -2`
-   → `snd-sc8280xp sound: ASoC: failed to instantiate card -2`（**缺 AudioReach 拓扑文件**）。
-3. operator 临时把上游参考拓扑 `audio-topology/qcm6490/QCM6490-IDP-tplg.bin`（本仓库
-   `audio-topology/` 已拷入上游 linux-msm/audioreach-topology 快照 commit
-   `592149f12d1606ba905f4a70dfa4d436c3aac160`）拷成
-   `/lib/firmware/qcom/sm4450/Xiaomi Redmi 12 5G-tplg.bin`，再
-   `echo sound > /sys/bus/platform/drivers/snd-sc8280xp/bind`：
-   - ✅ 声卡注册：`card 0 [X5G]: sm4450 - Xiaomi Redmi 12 5G`；
-     PCM：`MultiMedia1 Playback`(dev0)、`MultiMedia2 Capture`(dev1)、
-     `MultiMedia3 Playback`(dev2)、`MultiMedia4 Capture`(dev3)；
-     `input: Xiaomi Redmi 12 5G Headset Jack` (card0/input2)；
-     `amixer -c0 scontrols` 有 WCD937x 控件（`HPHL/HPHR/EAR_PA/ADC1-3/DMIC0-5/...`）；
-   - ❌ 所有 PCM 打不开：`speaker-test -D hw:0,0` → `Playback open error: -22`；
-     `aplay -D hw:0,2`、`arecord -D hw:0,1`、`arecord -D hw:0,3` 全部
-     `audio open error: Invalid argument`；dmesg 只有
-     `MultiMedia1 Playback: ASoC: no backend DAIs enabled for MultiMedia1 Playback,
-     possibly missing ALSA mixer-based routing or UCM profile`。
-   - 原因（见 §参考）参考拓扑里 `MultiMedia1 Playback`(stream0) 路由到 **WSA_CODEC_DMA_RX_0**
-     （WSA 音箱后端，本机没有），`MultiMedia3 Playback`→`RX_CODEC_DMA_RX_0`（WCD），
-     `MultiMedia2 Capture`→`VA_CODEC_DMA_TX_0`、`MultiMedia4 Capture`→`TX_CODEC_DMA_TX_3`。
-4. ❌ 每次宏/声卡 pm_runtime 使能时钟时报：
-   `qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1` ×4 →
-   `va_macro/tx_macro/rx_macro/lpass-lpi-pinctrl: __pm_clk_enable: failed to enable clk ..., error -22`。
-   已解码：`0x0100100F = PRM_CMD_REQUEST_HW_RSC`（`q6prm.c`），`status 1 = ADSP_EFAILED`
-   → **ADSP 拒绝了 `q6prm_vote_lpass_core_hw()`（`LPASS_HW_MACRO_VOTE` /
-   `LPASS_HW_DCODEC_VOTE` 的 vote 请求；`q6prm-clocks.c` 里 `Q6DSP_VOTE_CLK(...,
-   Q6PRM_HW_CORE_ID_LPASS/DCODEC)`）**。
-5. 其他：
-   - `qcom-apm gprsvc:service:2:1: CMD timeout for [1001021] opcode`（= `APM_CMD_GET_SPF_STATE`，
-     开机一次，5 s timeout；之后 tplg 加载/声卡注册仍成功）；
-   - `va_macro 33f0000.codec: supply vdd-micb not found, using dummy regulator`；
-   - `qcom-soundwire 3210000.soundwire: din-ports (0) mismatch with controller (1)`、
-     `dout-ports (5) mismatch with controller (6)`；
-     `qcom-soundwire 33b0000.soundwire: din-ports (3) mismatch with controller (4)`；
-   - `wcd9370-codec sdw:...: Static channel mapping not specified using device channel maps`（×2）；
-   - `ALSA: Control name 'stream0.vol_ctrl0 MultiMedia1 Playback Volume' truncated...`。
+上机（新内核+DTS+rootfs，开机 36 s 检查）：
+* **声卡注册成功**：`card 0 [sm4450sky]: sm4450 - sm4450-sky`；
+  PCM：`00-00 MultiMedia1 Playback`、`00-01 MultiMedia2 Capture`、`00-02 MultiMedia3 Capture`；
+  `amixer -c0 scontrols` 共 **199** 个控件（WCD937x：HPHL/HPHR/EAR_PA/ADC/DMIC…；
+  拓扑：`RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1`、`MultiMedia2 Mixer TX_CODEC_DMA_TX_3`、
+  `MultiMedia3 Mixer VA_CODEC_DMA_TX_0`、`stream0.vol_ctrl0 MultiMedia1 Playback Volu` 等）。
+* **必须先用 mixer kcontrol 接通 FE→BE DAPM 路由**，否则 open 报 -22
+  （`MultiMedia1 Playback: ASoC: no backend DAIs enabled...`）。operator 手动执行：
+  ```
+  amixer -c0 cset name='RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1' 1
+  amixer -c0 cset name='MultiMedia2 Mixer TX_CODEC_DMA_TX_3' 1
+  amixer -c0 cset name='MultiMedia3 Mixer VA_CODEC_DMA_TX_0' 1
+  ```
+  之后：
+  * `speaker-test -D hw:0,0 -c 2 -t sine -f 440 -l 1`：
+    PCM **open / hw_params / prepare 成功**（`was set period_size = 12000`、`buffer_size = 48000`、
+    打印 `0 - Front Left`），随后 `Write error: -5, Input/output error` +
+    `xrun_recovery failed: -5` + `Transfer failed: Input/output error`。
+  * `arecord -D hw:0,1 -d 2 -f S16_LE -r 48000 -c 2 /tmp/rec-tx.wav`：
+    能开始（打印 `Recording WAVE ...`）→ `arecord: pcm_read:2272: read error: Input/output error`，
+    文件只有 44 字节 wav 头；`arecord -D hw:0,2 -c 4`（VA）同样结果。
+  * 这些操作后 dmesg **没有任何新音频错误行**（没有 `DSP returned error`、没有
+    `Error (...) Processing 0x... cmd`、没有 soundwire `err read underflow`/`err write overflow`），
+    仅有流启动时一次的 `sky: core 1 vote rejected (status 1), continuing`。
+* **`-EIO` 来源已定位**：`sound/core/pcm_lib.c:2017-2027`
+  （`snd_pcm_lib_write1()` 等待循环 `if (!tout) { pcm_dbg("%s timeout (DMA or IRQ trouble?)"); err = -EIO; }`）
+  → **PCM 已打开并 prepare，但没有任何 period/position 更新（DSP 没在消费/填充 buffer，
+  或 stream 没真正跑起来）**，等超时后返回 -EIO。因为本内核没开 `CONFIG_DYNAMIC_DEBUG`，
+  `pcm_dbg` 那句不会出现在 dmesg。
+* 其它：`qcom-apm gprsvc:service:2:1: CMD timeout for [1001021] opcode`
+  （`APM_CMD_GET_SPF_STATE`，5 s 超时，每次开机一次；之后 tplg 加载/卡注册正常）；
+  `rx_macro 3200000.codec: Driver needs fixing: Unsorted reg_defaults, sorting the copy`（无害）；
+  `amixer sset HPHL_RDAC 1` 报 `Invalid command!`（`sget HPHL_RDAC` 可读、pswitch 状态
+  `Playback [off]`；HPHL/HPHR 是 volume+pswitch 且 Playback [off]）。
 
 ## 本轮目标
 
-1. **自建 `sm4450-sky` 拓扑**（m4 源 → `-tplg.bin`），让 WCD9370 RX（HPHL/HPHR 耳机）播放、
-   WCD9370 TX（麦克风）采集、VA 采集可用，不再用含 WSA 的 qcm6490-idp 拓扑。
-2. **解决 ADSP 拒绝 `PRM_CMD_REQUEST_HW_RSC`（0x0100100F，ADSP_EFAILED）** 造成的 LPASS vote
-   时钟 -22（否则 stream 启动/runtime PM 仍会失败）。
-3. 清理 DT 告警/命名：`vdd-micb-supply`、soundwire din/dout-ports、`model` 与 tplg 文件名。
+让 PCM **真正有数据流**（playback position 前进/播完无 -EIO，capture 能读到 >44 字节数据），
+并在此过程中把 PRM core vote 被拒（core 1）与 `APM_CMD_GET_SPF_STATE` 超时搞清楚。
 
-## 可改文件与交付
+## 建议分析路径
 
-### A. 拓扑（`audio-topology/`，已在仓库里，本机可 `cmake -B build && cmake --build build`）
-- 参考：`audio-topology/qcm6490/QCM6490-IDP.m4`（85 行，结构：
-  `STREAM_SG_PCM_ADD(..., FRONTEND_DAI_MULTIMEDIA1, ...)` 播放/捕获流、
-  `DEVICE_SG_ADD(...WSA_CODEC_DMA_RX_0...)`/`RX_CODEC_DMA_RX_0`/`TX_CODEC_DMA_TX_3` 设备子图、
-  `STREAM_DEVICE_PLAYBACK_MIXER/ROUTE(...)` 等），辅助宏在 `audioreach/`、`util/`。
-- 新增 `sm4450/sm4450-sky.m4`（或放 `qcm6490/` 亦可，说明里写清），并在 `CMakeLists.txt`
-  的 `TPLGS` 列表加目标，输出文件建议 `qcom/sm4450/sm4450-sky-tplg.bin`。
-- 要求：
-  - 去掉 WSA 设备子图/流；`MultiMedia1 Playback`(stream0) → `RX_CODEC_DMA_RX_0`（WCD playback，
-    `WCD Playback` dai-link）；`MultiMedia2 Capture`(stream1) → `TX_CODEC_DMA_TX_3`
-    （`WCD Capture`）；VA capture（`VA_CODEC_DMA_TX_0` / `VA Capture`）保留；
-  - stream/DAPM widget 与 DTS `sound` 节点的 dai-link `link-name` 对应关系写清楚；
-  - 如 `alsatplg` 编译有 "undefined sink/source widget" 告警，请确认是否可忽略/如何修；
-  - 输出文件名与 DTS `model` 的关系（kernel：`qcom/<driver_name>/<card->name>-tplg.bin`，
-    `driver_name="sm4450"`，`card->name` = `sound` 节点 `model`）。
+1. **为什么 graph 没跑**（重点）：
+   * `sound/soc/qcom/qdsp6/q6apm-dai.c`：`q6apm_dai_open()` → `q6apm_graph_open()`；
+     `q6apm_dai_prepare()` → `q6apm_graph_prepare()` / `q6apm_graph_start()`（看 prepare 后半段）；
+     `q6apm_dai_trigger()`（START 只 `break`，不启动 graph）；`q6apm_dai_pointer()` /
+     `q6apm_dai_ack()` / event_handler（DSP 事件是否到达、buffer 地址匹配 `WR BUFF Unexpected addr` 等）。
+   * `q6apm.c` / `audioreach.c`：`APM_CMD_GRAPH_OPEN/PREPARE/START` 走 GPR 的收发与 ACK 匹配
+     （`result->opcode`、`rsp_opcode`、`APM_CMD_RSP_*`），以及 `q6apm_is_adsp_ready()` /
+     `q6apm_is_graph_in_push_pull_mode()` / `q6apm_graph_stop()`。
+   * `qcom-apm ... CMD timeout for [1001021] (APM_CMD_GET_SPF_STATE)` 可能是 ADSP 固件
+     （Android 14 的 `adsp.mdt`）与主线 AudioReach 协议不一致的线索：查它在 q6apm 哪里发、
+     超时是否导致 GPR 包序列/等待错位，以及是否需要为 SM4450 固件调整
+     （例如 GET_SPF_STATE 的响应 opcode/格式，或跳过该查询）。
+   * 对照参考拓扑（`qcm6490/QCM6490-IDP.m4` 在各上游板上可用）确认我们 m4 的
+     graph/subgraph/container/module 参数（实例 ID、buffer 大小、DMA 类型等）没问题。
+2. **PRM core vote 被拒（core 1，status 1）**：你的 0006 只是“继续”，但被拒的 LPASS 硬件
+   资源可能实际没上电/没起时钟，导致 DSP 不跑数据。请找真正原因或可靠替代：
+   * `sound/soc/qcom/qdsp6/q6prm.c`（`PRM_CMD_REQUEST_HW_RSC=0x0100100F`、
+     `q6prm_set_hw_core_req()`、`q6prm_request_lpass_clock()`→`PARAM_ID_RSC_AUDIO_HW_CLK`）、
+     `q6prm.h`（`Q6PRM_HW_CORE_ID_*`、`Q6PRM_CLK_ID_*`）、`q6prm-clocks.c`
+     （`LPASS_HW_MACRO_VOTE→Q6PRM_HW_CORE_ID_LPASS`、`LPASS_HW_DCODEC_VOTE→..._DCODEC`）、
+     `q6dsp-lpass-clocks.c`。
+   * 对比 vendor DT/驱动：vendor 有独立的 `lpass_audio_hw_vote` / `lpass_core_hw_vote`
+     时钟控制器 + `qcom,lpass-cdc-clk-rsc-mngr`；看看 SM4450 固件是否期望别的 hw_block_id
+     或根本不用这个命令。
+   * 也可考虑避免依赖该 vote（DT 换时钟方案 / q6prm 对不支持的情况做正确处理），但需说明依据。
+3. WCD937x / SoundWire 侧：
+   * 播放通路需要打开 HPHL/HPHR（`amixer` 的 Playback [off]），以及 `HPH Type`、`RX_MACRO RX0 MUX`
+     等 DAPM 路由；若 `q6apm_graph_start` 已经成功但 DSP 不写数据，也要检查 SoundWire
+     时钟/stream prepare 是否正常（`qcom_snd_sdw_prepare`、`wcd937x` hw_params）。
+   * 若需要 operator 在设备上做额外 amixer 设置或抓取，请在说明里列出确切命令。
 
-### B. `dts/sm4450-xiaomi-sky.dts`（unified diff）
-- `sound` 节点：`model = "sm4450-sky"`（去空格；与 tplg 文件名一致，tplg 应为
-  `qcom/sm4450/sm4450-sky-tplg.bin`）。
-- `lpass_vamacro`（约 line 2282）：补缺失的 supply（按
-  `Documentation/devicetree/bindings/sound/qcom,lpass-va-macro.yaml`，参考 upstream dts
-  的 `vdd-micb-supply` 写法；用哪个 rail 请说明依据，如无强依据可用 `vreg_l21b_1p8` 1.8V 或
-  说明先占位）。
-- `swr_rx: soundwire@3210000`：`qcom,din-ports = <1>; qcom,dout-ports = <6>;`；
-  `swr_tx: soundwire@33b0000`：`qcom,din-ports = <4>; qcom,dout-ports = <0>;`
-  （对齐 controller 读数，消除 mismatch 警告）。
-- 可选：WCD937x `qcom,rx-port-mapping`/`qcom,tx-port-mapping`（静态通道映射告警，按
-  `qcom,wcd937x-sdw.yaml`）。
+## 交付
 
-### C. 内核补丁（如需要 → `kernel/patches-build/extra/0006-<slug>.patch`，unified diff）
-- 针对 `PRM_CMD_REQUEST_HW_RSC` 被 ADSP 拒绝（`status=1 ADSP_EFAILED`）：
-  分析 `sound/soc/qcom/qdsp6/q6prm.c`（`q6prm_vote_lpass_core_hw()` /
-  `q6prm_set_hw_core_req()` / `PRM_CMD_REQUEST_HW_RSC=0x0100100F`）、`q6prm-clocks.c`
-  （`Q6DSP_VOTE_CLK(LPASS_HW_MACRO_VOTE, Q6PRM_HW_CORE_ID_LPASS, ...)`、
-  `LPASS_HW_DCODEC_VOTE → Q6PRM_HW_CORE_ID_DCODEC`）、`q6dsp-lpass-clocks.c`
-  （`clk_vote_q6dsp_block`）。可选方向（选一，说明依据/风险）：
-  (a) 在 q6prm 层对该错误降级为 warning 并让 clock prepare 继续成功（避免 runtime PM 被 -22
-      挡住；注明音频时钟实际由 macro/mclk 时钟与 DSP 图管理）；
-  (b) 依据固件实际支持的 hw_block_id / 命令（可参考 vendor DT 与 ADSP 版本）改 ID；
-  (c) 改 DTS 时钟（避开 vote clock，换其它 clock 源）。
-- 若判断 `APM_CMD_GET_SPF_STATE`（0x01001021）5 s 超时也有影响，请一并分析
-  （`audioreach.c` `audioreach_...` wait 5s；`q6apm.c` probe）。
-- tplg 的安装路径/命令由 operator 做：请在说明里给出 **构建命令** 与 **文件最终路径**。
+* `kernel/patches-build/extra/0007-<slug>.patch`（必要时 0008…，unified diff）；
+* 如拓扑/DTS 需改：`audio-topology/sm4450/sm4450-sky.m4`（或 DTS）diff；
+* 简短说明：根因、依据、风险、operator 端需要执行的命令。
 
-## 约束
+## 验收（operator 在设备上跑）
 
-- 只输出：`audio-topology/` 相关新增/修改（m4 + CMakeLists）、`dts/sm4450-xiaomi-sky.dts` 的
-  diff、必要的 `0006-*.patch`（unified diff，`--- a/...` `+++ b/...`）、以及简短说明
-  （依据/风险/不确定点）。
-- 不改无关代码；不引入新 config 依赖（需要就列出来）。
-- 拓扑以 `audio-topology/qcm6490/QCM6490-IDP.m4` 为蓝本，保持与内核 7.3 的
-  `snd_ar_tokens.h` / `topology.c` 兼容（本机 `alsatplg` 1.2.14 可编译通过）。
-
-## 验收（operator 会在设备上跑）
-
-1. `cmake -B build && cmake --build build` 产出 `qcom/sm4450/sm4450-sky-tplg.bin`（或你指定的名字）；
-   内核/DT 增量编译通过。
-2. 启动后 dmesg：无 `tplg ... failed -2`；无（或已按说明降级）`DSP returned error[100100f]`；
-   声卡注册、PCM 列表出现。
-3. `speaker-test -D hw:0,0 -c2 -t sine`（或按 tplg 的 PCM 编号）**不再 -22**；
-   `arecord -D hw:0,1 ...` 能开始录音；若失败，operator 会回传新日志。
-4. 3.5mm 耳机插入后 `amixer`/`Headset Jack` 状态变化能被记录（无耳机时只验证通路不报错）。
-
-## 回传格式
-
-```
-=== 文件 1：audio-topology/...（新增 m4 + CMakeLists diff）===
-...
-=== 文件 2：dts/sm4450-xiaomi-sky.dts diff ===
-...
-=== 文件 3（如需）：kernel/patches-build/extra/0006-*.patch ===
-...
---- 说明 ---
-- 改动依据 / 风险 / 不确定点
-- tplg 构建命令 & 预期输出路径
-```
+1. 声卡注册不变；按说明设置 mixer 后：
+   * `speaker-test -D hw:0,0 -c 2 -t sine -f 440 -l 1` 不再 `Write error: -5`（能播完或 position 前进）；
+   * `arecord -D hw:0,1 -d 2 ... /tmp/rec-tx.wav` 得到 >44 字节且无 `read error: -5`。
+2. dmesg 无 `DSP returned error` / `__pm_clk_enable -22`；PRM vote / GET_SPF_STATE 有明确结论。
+3. 若仍失败，operator 回传新的 dmesg 与命令输出。

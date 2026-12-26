@@ -1,0 +1,102 @@
+Subject: [PATCH] ASoC: qcom: q6prm: tolerate rejected core votes on Redmi 12 5G
+
+The sky ADSP reports EFAILED during LPASS runtime resume even though
+SoundWire enumerates both WCD9370 functions. Allow bring-up to continue
+only for a tagged LPASS or DCODEC core vote returning that status.
+Log the block ID and skip the corresponding unvote. Keep frequency
+requests, LPR, other errors and timeouts fatal. This does not establish
+that a rejected hardware resource was actually powered.
+
+---
+--- a/sound/soc/qcom/qdsp6/q6prm.c
++++ b/sound/soc/qcom/qdsp6/q6prm.c
+@@ -1,6 +1,7 @@
+ // SPDX-License-Identifier: GPL-2.0
+ // Copyright (c) 2021, Linaro Limited
+ 
++#include <linux/bitops.h>
+ #include <linux/slab.h>
+ #include <linux/wait.h>
+ #include <linux/kernel.h>
+@@ -22,6 +23,8 @@
+ 	wait_queue_head_t wait;
+ 	struct gpr_ibasic_rsp_result_t result;
+ 	struct mutex lock;
++	bool sky_core_votes;
++	unsigned long rejected_votes;
+ };
+ 
+ #define PRM_CMD_REQUEST_HW_RSC		0x0100100F
+@@ -33,6 +36,8 @@
+ #define PARAM_ID_RSC_AUDIO_HW_CLK	0x0800102C
+ #define PARAM_ID_RSC_CPU_LPR		0x08001A6E
+ 
++#define PRM_STATUS_EFAILED		1
++
+ #define LPR_CPU_SS_SLEEP_DISABLE	0x1
+ 
+ struct prm_cmd_request_hw_core {
+@@ -69,6 +74,22 @@
+ 	gpr_device_t *gdev = prm->gdev;
+ 	uint32_t opcode, rsp_opcode;
+ 	bool lpr_req = (hw_block_id == Q6PRM_HW_LPR_VOTE);
++	u32 token = 0;
++
++	/*
++	 * Audio clocks and core votes share an opcode. Tag only the two
++	 * core votes on sky so the callback can identify a rejected vote
++	 * before the common AudioReach helper translates it to -EINVAL.
++	 */
++	if (prm->sky_core_votes && (hw_block_id == Q6PRM_HW_CORE_ID_LPASS ||
++				    hw_block_id == Q6PRM_HW_CORE_ID_DCODEC)) {
++		if (enable) {
++			clear_bit(hw_block_id, &prm->rejected_votes);
++			token = hw_block_id;
++		} else if (test_and_clear_bit(hw_block_id, &prm->rejected_votes)) {
++			return 0;
++		}
++	}
+ 
+ 	if (enable) {
+ 		opcode = PRM_CMD_REQUEST_HW_RSC;
+@@ -79,7 +100,8 @@
+ 	}
+ 
+ 	struct gpr_pkt *pkt __free(kfree) =
+-		audioreach_alloc_cmd_pkt(sizeof(*req), opcode, 0, gdev->svc.id, GPR_PRM_MODULE_IID);
++		audioreach_alloc_cmd_pkt(sizeof(*req), opcode, token, gdev->svc.id,
++					 GPR_PRM_MODULE_IID);
+ 	if (IS_ERR(pkt))
+ 		return PTR_ERR(pkt);
+ 
+@@ -196,8 +218,19 @@
+ 	case PRM_CMD_RSP_REQUEST_HW_RSC:
+ 	case PRM_CMD_RSP_RELEASE_HW_RSC:
+ 		result = data->payload;
++		prm->result.status = result->status;
++		if (prm->sky_core_votes && hdr->opcode == PRM_CMD_RSP_REQUEST_HW_RSC &&
++		    (hdr->token == Q6PRM_HW_CORE_ID_LPASS ||
++		     hdr->token == Q6PRM_HW_CORE_ID_DCODEC) &&
++		    result->status == PRM_STATUS_EFAILED) {
++			/* No matching release. Retry at the next clock prepare. */
++			set_bit(hdr->token, &prm->rejected_votes);
++			dev_warn_ratelimited(prm->dev,
++					     "sky: core %u vote rejected (status 1), continuing\n",
++					     hdr->token);
++			prm->result.status = 0;
++		}
+ 		prm->result.opcode = hdr->opcode;
+-		prm->result.status = result->status;
+ 		wake_up(&prm->wait);
+ 		break;
+ 	default:
+@@ -218,6 +251,9 @@
+ 
+ 	cc->dev = dev;
+ 	cc->gdev = gdev;
++	/* The board currently uses a shared SM4450 root compatible. */
++	cc->sky_core_votes = of_machine_is_compatible("qcom,sm4450") &&
++		of_property_match_string(of_root, "model", "Xiaomi Redmi 12 5G (sky)") == 0;
+ 	mutex_init(&cc->lock);
+ 	init_waitqueue_head(&cc->wait);
+ 	dev_set_drvdata(dev, cc);

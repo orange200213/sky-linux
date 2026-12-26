@@ -13,6 +13,7 @@ set(TPLGS
 	"qcs8300/MONACO-EVK\;MONACO-EVK\;qcom/qcs8300\;"
 	"nord/NORD-RIDE\;NORD-RIDE\;qcom/nord\;"
 	"nord/NORD-RRD\;NORD-RRD\;qcom/nord\;"
+	"sm4450/sm4450-sky\;sm4450-sky\;qcom/sm4450\;"
 	"sm8250/Qualcomm-RB5-WSA8815-Speakers-DMIC0\;Qualcomm-RB5-WSA8815-Speakers-DMIC0\;qcom/sm8250\;"
 	"sm8250/Qualcomm-RB5-WSA8815-Speakers-DMIC0-compress\;Qualcomm-RB5-WSA8815-Speakers-DMIC0-compress\;qcom/sm8250\;"
 	"sm8250/SM8250-MTP-WCD9380-WSA8810-VA-DMIC\;SM8250-MTP-WCD9380-WSA8810-VA-DMIC\;qcom/sm8250\;"

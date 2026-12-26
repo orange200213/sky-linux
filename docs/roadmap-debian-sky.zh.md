@@ -45,7 +45,7 @@
 |---|---|---|---|
 | **M9 蓝牙** | ✅ 已完成（2026-12-26）：实测芯片是 **WCN3950**（`SOC Version 0x40074130`），`compatible = "qcom,wcn3950-bt"` + `cmbtfw13.tlv`/`cmnv13t.bin` + 4 路 rail（l21b_1p8/l23b_1p8/l14b_1p15/l7e_3）+ `local-bd-address`；`hci0` up、`bluetoothctl scan on` 发现设备。见 `docs/m9-bluetooth.md` | — | 完成 |
 | **M10 用户态** | ✅ 已完成（2026-12-26）：NetworkManager 接管 wlan0（扫描到 AP）、zram(zstd) 1.1G swap、Xfce + LightDM 自动登录（用户 `sky`，密码 `sky`）、触摸/键盘 libinput、firefox-esr 等；见 `docs/m10-userland.md` | — | 完成 |
-| **M11 音频** | 🚧 进行中：内核音频配置 + Codex 第一轮（`0005` sm4450-sndcard + DTS `sound` 节点/时钟修正）已上机；ADSP/GPR/SoundWire/WCD9370 SDW 枚举全部 OK；用上游 `QCM6490-IDP-tplg.bin` 临时顶替后声卡已注册（PCM `MultiMedia1-4`、Headset Jack、WCD937x 控件）；待解：自建 sm4450-sky 拓扑（当前 playback 指向不存在的 WSA 后端→所有 PCM -22）与 ADSP 拒绝 `PRM_CMD_REQUEST_HW_RSC`（0x010100f）/LPASS vote 时钟；详见 `docs/audio-handoff/HANDOFF.md` §8 与第二轮任务书 `NEXT-PROMPT-codex.md` | — | 大 |
+| **M11 音频** | 🚧 进行中（第二轮已上机）：内核音频配置 + `0005` sm4450-sndcard + DTS `sound` 节点；ADSP/GPR/SoundWire/WCD9370 SDW 枚举 OK；自建拓扑 `sm4450-sky-tplg.bin`（`audio-topology/sm4450/sm4450-sky.m4`）已进 rootfs，**声卡 `card0 sm4450-sky` 注册、3 个 PCM 出现、199 个 mixer 控件**；`0006` q6prm core-vote 容错已生效（只剩 `core 1 vote rejected` 警告）；设 mixer 开关（`RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1` 等）后 PCM open/hw_params/prepare 成功；待解：无数据流（write/read 超时 -EIO，来自 `pcm_lib.c` 等待超时；DSP 未跑/无 period 更新）与 `APM_CMD_GET_SPF_STATE` 超时；详见 `docs/audio-handoff/HANDOFF.md` §8–§9 与第三轮任务书 `NEXT-PROMPT-codex.md` | — | 大 |
 | **M12 GPU** | Adreno 613：DT + zap/GMU 固件 + SMMU + OPP + Mesa | 无 | 中大 |
 | **M13 电源与稳定性** | suspend/resume、thermals/DVFS、reboot hang 根因、日志/看门狗 | 无 | 中 |
 | **M14 传感器** | SSC via QMI（libssc）+ iio-sensor-proxy | ADSP（已有） | 中大（不确定） |

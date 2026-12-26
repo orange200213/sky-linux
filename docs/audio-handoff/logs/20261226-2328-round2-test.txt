@@ -1,0 +1,97 @@
+Warning: Permanently added '192.168.7.1' (ED25519) to the list of known hosts.
+== uptime ==
+35.97
+== cards ==
+ 0 [sm4450sky      ]: sm4450 - sm4450-sky
+                      sm4450-sky
+== pcm ==
+00-00: MultiMedia1 Playback (*) :  : playback 1
+00-01: MultiMedia2 Capture (*) :  : capture 1
+00-02: MultiMedia3 Capture (*) :  : capture 1
+== aplay -l ==
+**** List of PLAYBACK Hardware Devices ****
+card 0: sm4450sky [sm4450-sky], device 0: MultiMedia1 Playback (*) []
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+== arecord -l ==
+**** List of CAPTURE Hardware Devices ****
+card 0: sm4450sky [sm4450-sky], device 1: MultiMedia2 Capture (*) []
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+card 0: sm4450sky [sm4450-sky], device 2: MultiMedia3 Capture (*) []
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+== dmesg audio errors ==
+[   10.768563] qcom-prm gprsvc:service:2:2: sky: core 1 vote rejected (status 1), continuing
+[   10.850803] snd-sc8280xp sound: ASoC: Parent card not yet available, widget card binding deferred
+== 1) speaker-test hw:0,0 (MultiMedia1 Playback -> WCD) ==
+
+speaker-test 1.2.14
+
+Playback device is hw:0,0
+Stream parameters are 48000Hz, S16_LE, 2 channels
+Sine wave rate is 440.0000Hz
+Playback open error: -22,Invalid argument
+[   14.690529] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[   15.569140] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   20.996014] dwc3-qcom a600000.usb: remote wakeup not configured
+[   26.848979] auxiliary pmic_glink.altmode.0: deferred probe pending: pmic_glink_altmode.pmic_glink_altmode: failed to acquire orientation-switch for port: 0
+[   26.849042] gcc-sm4450 100000.clock-controller: sync_state() pending due to ade0000.clock-controller
+[   26.849090] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   26.849120] gcc-sm4450 100000.clock-controller: sync_state() pending due to 88e8000.phy
+[   36.012719]  MultiMedia1 Playback: ASoC: no backend DAIs enabled for MultiMedia1 Playback, possibly missing ALSA mixer-based routing or UCM profile
+== 2) arecord hw:0,1 (MultiMedia2 Capture -> TX_CODEC_DMA_TX_3) ==
+arecord: main:850: audio open error: Invalid argument
+ls: cannot access '/tmp/rec-tx.wav': No such file or directory
+[   14.690529] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[   15.569140] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   20.996014] dwc3-qcom a600000.usb: remote wakeup not configured
+[   26.848979] auxiliary pmic_glink.altmode.0: deferred probe pending: pmic_glink_altmode.pmic_glink_altmode: failed to acquire orientation-switch for port: 0
+[   26.849042] gcc-sm4450 100000.clock-controller: sync_state() pending due to ade0000.clock-controller
+[   26.849090] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   26.849120] gcc-sm4450 100000.clock-controller: sync_state() pending due to 88e8000.phy
+[   36.012719]  MultiMedia1 Playback: ASoC: no backend DAIs enabled for MultiMedia1 Playback, possibly missing ALSA mixer-based routing or UCM profile
+== 3) arecord hw:0,2 (MultiMedia3 Capture -> VA) ==
+arecord: main:850: audio open error: Invalid argument
+ls: cannot access '/tmp/rec-va.wav': No such file or directory
+[   14.690529] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[   15.569140] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   20.996014] dwc3-qcom a600000.usb: remote wakeup not configured
+[   26.848979] auxiliary pmic_glink.altmode.0: deferred probe pending: pmic_glink_altmode.pmic_glink_altmode: failed to acquire orientation-switch for port: 0
+[   26.849042] gcc-sm4450 100000.clock-controller: sync_state() pending due to ade0000.clock-controller
+[   26.849090] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   26.849120] gcc-sm4450 100000.clock-controller: sync_state() pending due to 88e8000.phy
+[   36.012719]  MultiMedia1 Playback: ASoC: no backend DAIs enabled for MultiMedia1 Playback, possibly missing ALSA mixer-based routing or UCM profile
+== 4) amixer HPHL/HPHR ==
+Simple mixer control 'HPHL',0
+  Capabilities: volume volume-joined pswitch pswitch-joined
+  Playback channels: Mono
+  Capture channels: Mono
+  Limits: 0 - 20
+  Mono: 20 [100%] [1.40dB] Playback [off]
+Simple mixer control 'HPHL_RDAC',0
+  Capabilities: pswitch pswitch-joined
+  Playback channels: Mono
+  Mono: Playback [off]
+== controls count / mixers ==
+199
+Simple mixer control 'ADC1',0
+Simple mixer control 'ADC1_MIXER',0
+Simple mixer control 'ADC2',0
+Simple mixer control 'ADC2 MUX',0
+Simple mixer control 'ADC2_MIXER',0
+Simple mixer control 'ADC3',0
+Simple mixer control 'AUX_HPF',0
+Simple mixer control 'AUX_RDAC',0
+Simple mixer control 'CLSH PA',0
+Simple mixer control 'DEC0 MODE',0
+Simple mixer control 'DEC0_BCS',0
+Simple mixer control 'DEC1 MODE',0
+Simple mixer control 'DEC2 MODE',0
+Simple mixer control 'DEC3 MODE',0
+Simple mixer control 'DEC4 MODE',0
+Simple mixer control 'DEC5 MODE',0
+Simple mixer control 'DEC6 MODE',0
+Simple mixer control 'DEC7 MODE',0
+Simple mixer control 'DMIC0',0
+Simple mixer control 'DMIC1',0

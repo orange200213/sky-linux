@@ -1,0 +1,43 @@
+== set exact mixer kcontrols ==
+  ; type=BOOLEAN,access=rw------,values=2
+  : values=on,off
+  ; type=BOOLEAN,access=rw------,values=2
+  : values=on,off
+  ; type=BOOLEAN,access=rw------,values=2
+  : values=on,off
+== headphone path ==
+  Mono: 1 [5%] [0.07dB] Playback [off]
+amixer: Invalid command!
+  Mono: 1 [5%] [0.07dB] Playback [off]
+amixer: Invalid command!
+  Mono: 65535 [100%] [65535.00dB]
+== 1) speaker-test hw:0,0 ==
+was set period_size = 12000
+was set buffer_size = 48000
+ 0 - Front Left
+Write error: -5,Input/output error
+xrun_recovery failed: -5,Input/output error
+Transfer failed: Input/output error
+[  128.044146] [schedu][0x9da23be0][19:40:11.419331] wlan: [1068:I:OSIF] scan start scan id 40968
+[  129.963204] [schedu][0x9fd4752b][19:40:13.338388] wlan: [1068:I:OSIF] vdev 0, scan id 40968 type COMPLETED(1) reason COMPLETED(1) scan found 5 bss
+[  171.020452] [schedu][0xced0f2d5][19:40:54.395637] wlan: [1068:I:OSIF] scan start scan id 40969
+[  172.938225] [schedu][0xd102cbbc][19:40:56.313409] wlan: [1068:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 6 bss
+[  199.331003] qcom-prm gprsvc:service:2:2: sky: core 1 vote rejected (status 1), continuing
+== 2) arecord hw:0,1 ==
+Recording WAVE '/tmp/rec-tx.wav' : Signed 16 bit Little Endian, Rate 48000 Hz, Stereo
+arecord: pcm_read:2272: read error: Input/output error
+-rw-r--r-- 1 root root 44 Apr 13 19:41 /tmp/rec-tx.wav
+[  128.044146] [schedu][0x9da23be0][19:40:11.419331] wlan: [1068:I:OSIF] scan start scan id 40968
+[  129.963204] [schedu][0x9fd4752b][19:40:13.338388] wlan: [1068:I:OSIF] vdev 0, scan id 40968 type COMPLETED(1) reason COMPLETED(1) scan found 5 bss
+[  171.020452] [schedu][0xced0f2d5][19:40:54.395637] wlan: [1068:I:OSIF] scan start scan id 40969
+[  172.938225] [schedu][0xd102cbbc][19:40:56.313409] wlan: [1068:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 6 bss
+[  199.331003] qcom-prm gprsvc:service:2:2: sky: core 1 vote rejected (status 1), continuing
+== 3) arecord hw:0,2 ==
+Recording WAVE '/tmp/rec-va.wav' : Signed 16 bit Little Endian, Rate 48000 Hz, Channels 4
+arecord: pcm_read:2272: read error: Input/output error
+-rw-r--r-- 1 root root 44 Apr 13 19:41 /tmp/rec-va.wav
+[  128.044146] [schedu][0x9da23be0][19:40:11.419331] wlan: [1068:I:OSIF] scan start scan id 40968
+[  129.963204] [schedu][0x9fd4752b][19:40:13.338388] wlan: [1068:I:OSIF] vdev 0, scan id 40968 type COMPLETED(1) reason COMPLETED(1) scan found 5 bss
+[  171.020452] [schedu][0xced0f2d5][19:40:54.395637] wlan: [1068:I:OSIF] scan start scan id 40969
+[  172.938225] [schedu][0xd102cbbc][19:40:56.313409] wlan: [1068:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 6 bss
+[  199.331003] qcom-prm gprsvc:service:2:2: sky: core 1 vote rejected (status 1), continuing

@@ -1,0 +1,243 @@
+== mixer kcontrols ==
+Simple mixer control 'ADC1',0
+Simple mixer control 'ADC1_MIXER',0
+Simple mixer control 'ADC2',0
+Simple mixer control 'ADC2 MUX',0
+Simple mixer control 'ADC2_MIXER',0
+Simple mixer control 'ADC3',0
+Simple mixer control 'AUX_HPF',0
+Simple mixer control 'AUX_RDAC',0
+Simple mixer control 'CLSH PA',0
+Simple mixer control 'DEC0 MODE',0
+Simple mixer control 'DEC0_BCS',0
+Simple mixer control 'DEC1 MODE',0
+Simple mixer control 'DEC2 MODE',0
+Simple mixer control 'DEC3 MODE',0
+Simple mixer control 'DEC4 MODE',0
+Simple mixer control 'DEC5 MODE',0
+Simple mixer control 'DEC6 MODE',0
+Simple mixer control 'DEC7 MODE',0
+Simple mixer control 'DMIC0',0
+Simple mixer control 'DMIC1',0
+Simple mixer control 'DMIC2',0
+Simple mixer control 'DMIC3',0
+Simple mixer control 'DMIC4',0
+Simple mixer control 'DMIC5',0
+Simple mixer control 'DSD_L',0
+Simple mixer control 'DSD_R',0
+Simple mixer control 'EAR_PA',0
+Simple mixer control 'EAR_RDAC',0
+Simple mixer control 'HPH Type',0
+Simple mixer control 'HPHL',0
+Simple mixer control 'HPHL Impedance',0
+Simple mixer control 'HPHL_COMP',0
+Simple mixer control 'HPHL_RDAC',0
+Simple mixer control 'HPHR',0
+Simple mixer control 'HPHR Impedance',0
+Simple mixer control 'HPHR_COMP',0
+Simple mixer control 'HPHR_RDAC',0
+Simple mixer control 'IIR0 INP0',0
+Simple mixer control 'IIR0 INP0 MUX',0
+Simple mixer control 'IIR0 INP1',0
+Simple mixer control 'IIR0 INP1 MUX',0
+Simple mixer control 'IIR0 INP2',0
+Simple mixer control 'IIR0 INP2 MUX',0
+Simple mixer control 'IIR0 INP3',0
+Simple mixer control 'IIR0 INP3 MUX',0
+Simple mixer control 'IIR1 Band1',0
+Simple mixer control 'IIR1 Band2',0
+Simple mixer control 'IIR1 Band3',0
+Simple mixer control 'IIR1 Band4',0
+Simple mixer control 'IIR1 Band5',0
+Simple mixer control 'IIR1 INP0',0
+Simple mixer control 'IIR1 INP0 MUX',0
+Simple mixer control 'IIR1 INP1',0
+Simple mixer control 'IIR1 INP1 MUX',0
+Simple mixer control 'IIR1 INP2',0
+Simple mixer control 'IIR1 INP2 MUX',0
+Simple mixer control 'IIR1 INP3',0
+Simple mixer control 'IIR1 INP3 MUX',0
+Simple mixer control 'IIR2 Band1',0
+Simple mixer control 'IIR2 Band2',0
+Simple mixer control 'IIR2 Band3',0
+Simple mixer control 'IIR2 Band4',0
+Simple mixer control 'IIR2 Band5',0
+Simple mixer control 'LO',0
+Simple mixer control 'MBHC',0
+Simple mixer control 'MultiMedia2 Mixer TX_CODEC_DMA_TX_3',0
+Simple mixer control 'MultiMedia3 Mixer VA_CODEC_DMA_TX_0',0
+Simple mixer control 'RDAC3_MUX',0
+Simple mixer control 'RX HPH Mode',0
+Simple mixer control 'RX INT0 DEM MUX',0
+Simple mixer control 'RX INT0 MIX2 INP',0
+Simple mixer control 'RX INT0_1 INTERP',0
+Simple mixer control 'RX INT0_1 MIX1 INP0',0
+Simple mixer control 'RX INT0_1 MIX1 INP1',0
+Simple mixer control 'RX INT0_1 MIX1 INP2',0
+Simple mixer control 'RX INT0_2 INTERP',0
+Simple mixer control 'RX INT0_2 MUX',0
+Simple mixer control 'RX INT1 DEM MUX',0
+Simple mixer control 'RX INT1 MIX2 INP',0
+Simple mixer control 'RX INT1_1 INTERP',0
+Simple mixer control 'RX INT1_1 MIX1 INP0',0
+Simple mixer control 'RX INT1_1 MIX1 INP1',0
+Simple mixer control 'RX INT1_1 MIX1 INP2',0
+Simple mixer control 'RX INT1_2 INTERP',0
+Simple mixer control 'RX INT1_2 MUX',0
+Simple mixer control 'RX INT2 MIX2 INP',0
+Simple mixer control 'RX INT2_1 INTERP',0
+Simple mixer control 'RX INT2_1 MIX1 INP0',0
+Simple mixer control 'RX INT2_1 MIX1 INP1',0
+Simple mixer control 'RX INT2_1 MIX1 INP2',0
+Simple mixer control 'RX INT2_2 INTERP',0
+Simple mixer control 'RX INT2_2 MUX',0
+Simple mixer control 'RX MIX TX0 MUX',0
+Simple mixer control 'RX MIX TX1 MUX',0
+Simple mixer control 'RX MIX TX2 MUX',0
+Simple mixer control 'RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1',0
+Simple mixer control 'RX_COMP1',0
+Simple mixer control 'RX_COMP2',0
+Simple mixer control 'RX_EAR Mode',0
+Simple mixer control 'RX_HPH HD2 Mode',0
+Simple mixer control 'RX_HPH PWR Mode',0
+Simple mixer control 'RX_MACRO RX0 MUX',0
+Simple mixer control 'RX_MACRO RX1 MUX',0
+Simple mixer control 'RX_MACRO RX2 MUX',0
+Simple mixer control 'RX_MACRO RX3 MUX',0
+Simple mixer control 'RX_MACRO RX4 MUX',0
+Simple mixer control 'RX_MACRO RX5 MUX',0
+Simple mixer control 'RX_RX0 Digital',0
+Simple mixer control 'RX_RX0 Mix Digital',0
+Simple mixer control 'RX_RX1 Digital',0
+Simple mixer control 'RX_RX1 Mix Digital',0
+Simple mixer control 'RX_RX2 Digital',0
+Simple mixer control 'RX_RX2 Mix Digital',0
+Simple mixer control 'RX_Softclip',0
+Simple mixer control 'TX DEC0 MUX',0
+Simple mixer control 'TX DEC1 MUX',0
+Simple mixer control 'TX DEC2 MUX',0
+Simple mixer control 'TX DEC3 MUX',0
+Simple mixer control 'TX DEC4 MUX',0
+Simple mixer control 'TX DEC5 MUX',0
+Simple mixer control 'TX DEC6 MUX',0
+Simple mixer control 'TX DEC7 MUX',0
+Simple mixer control 'TX DMIC MUX0',0
+Simple mixer control 'TX DMIC MUX1',0
+Simple mixer control 'TX DMIC MUX2',0
+Simple mixer control 'TX DMIC MUX3',0
+Simple mixer control 'TX DMIC MUX4',0
+Simple mixer control 'TX DMIC MUX5',0
+Simple mixer control 'TX DMIC MUX6',0
+Simple mixer control 'TX DMIC MUX7',0
+Simple mixer control 'TX SMIC MUX0',0
+Simple mixer control 'TX SMIC MUX1',0
+Simple mixer control 'TX SMIC MUX2',0
+Simple mixer control 'TX SMIC MUX3',0
+Simple mixer control 'TX SMIC MUX4',0
+Simple mixer control 'TX SMIC MUX5',0
+Simple mixer control 'TX SMIC MUX6',0
+Simple mixer control 'TX SMIC MUX7',0
+Simple mixer control 'TX_AIF1_CAP Mixer DEC0',0
+Simple mixer control 'TX_AIF1_CAP Mixer DEC1',0
+Simple mixer control 'TX_AIF1_CAP Mixer DEC2',0
+Simple mixer control 'TX_AIF1_CAP Mixer DEC3',0
+Simple mixer control 'TX_AIF1_CAP Mixer DEC4',0
+Simple mixer control 'TX_AIF1_CAP Mixer DEC5',0
+Simple mixer control 'TX_AIF1_CAP Mixer DEC6',0
+Simple mixer control 'TX_AIF1_CAP Mixer DEC7',0
+Simple mixer control 'TX_AIF2_CAP Mixer DEC0',0
+Simple mixer control 'TX_AIF2_CAP Mixer DEC1',0
+Simple mixer control 'TX_AIF2_CAP Mixer DEC2',0
+Simple mixer control 'TX_AIF2_CAP Mixer DEC3',0
+Simple mixer control 'TX_AIF2_CAP Mixer DEC4',0
+Simple mixer control 'TX_AIF2_CAP Mixer DEC5',0
+Simple mixer control 'TX_AIF2_CAP Mixer DEC6',0
+Simple mixer control 'TX_AIF2_CAP Mixer DEC7',0
+Simple mixer control 'TX_AIF3_CAP Mixer DEC0',0
+Simple mixer control 'TX_AIF3_CAP Mixer DEC1',0
+Simple mixer control 'TX_AIF3_CAP Mixer DEC2',0
+Simple mixer control 'TX_AIF3_CAP Mixer DEC3',0
+Simple mixer control 'TX_AIF3_CAP Mixer DEC4',0
+Simple mixer control 'TX_AIF3_CAP Mixer DEC5',0
+Simple mixer control 'TX_AIF3_CAP Mixer DEC6',0
+Simple mixer control 'TX_AIF3_CAP Mixer DEC7',0
+Simple mixer control 'TX_DEC0',0
+Simple mixer control 'TX_DEC1',0
+Simple mixer control 'TX_DEC2',0
+Simple mixer control 'TX_DEC3',0
+Simple mixer control 'TX_DEC4',0
+Simple mixer control 'TX_DEC5',0
+Simple mixer control 'TX_DEC6',0
+Simple mixer control 'TX_DEC7',0
+Simple mixer control 'VA DEC0 MUX',0
+Simple mixer control 'VA DEC1 MUX',0
+Simple mixer control 'VA DEC2 MUX',0
+Simple mixer control 'VA DEC3 MUX',0
+Simple mixer control 'VA DMIC MUX0',0
+Simple mixer control 'VA DMIC MUX1',0
+Simple mixer control 'VA DMIC MUX2',0
+Simple mixer control 'VA DMIC MUX3',0
+Simple mixer control 'VA_AIF1_CAP Mixer DEC0',0
+Simple mixer control 'VA_AIF1_CAP Mixer DEC1',0
+Simple mixer control 'VA_AIF1_CAP Mixer DEC2',0
+Simple mixer control 'VA_AIF1_CAP Mixer DEC3',0
+Simple mixer control 'VA_AIF2_CAP Mixer DEC0',0
+Simple mixer control 'VA_AIF2_CAP Mixer DEC1',0
+Simple mixer control 'VA_AIF2_CAP Mixer DEC2',0
+Simple mixer control 'VA_AIF2_CAP Mixer DEC3',0
+Simple mixer control 'VA_AIF3_CAP Mixer DEC0',0
+Simple mixer control 'VA_AIF3_CAP Mixer DEC1',0
+Simple mixer control 'VA_AIF3_CAP Mixer DEC2',0
+Simple mixer control 'VA_AIF3_CAP Mixer DEC3',0
+Simple mixer control 'VA_DEC0',0
+Simple mixer control 'VA_DEC0 MODE',0
+Simple mixer control 'VA_DEC1',0
+Simple mixer control 'VA_DEC1 MODE',0
+Simple mixer control 'VA_DEC2',0
+Simple mixer control 'VA_DEC2 MODE',0
+Simple mixer control 'VA_DEC3',0
+Simple mixer control 'VA_DEC3 MODE',0
+Simple mixer control 'stream0.vol_ctrl0 MultiMedia1 Playback Volu',0
+== enable playback mixer ==
+amixer: Cannot find the given element from control sysdefault:0
+
+amixer: Cannot find the given element from control sysdefault:0
+
+== enable headphone ==
+
+
+== 1) speaker-test hw:0,0 ==
+speaker-test 1.2.14
+
+Playback device is hw:0,0
+Stream parameters are 48000Hz, S16_LE, 2 channels
+Sine wave rate is 440.0000Hz
+Playback open error: -22,Invalid argument
+[  100.036079] [schedu][0x7d94bed8][19:39:43.411264] wlan: [1068:I:OSIF] scan start scan id 40967
+[  101.955268] [schedu][0x7fc701f2][19:39:45.330452] wlan: [1068:I:OSIF] vdev 0, scan id 40967 type COMPLETED(1) reason COMPLETED(1) scan found 8 bss
+[  128.044146] [schedu][0x9da23be0][19:40:11.419331] wlan: [1068:I:OSIF] scan start scan id 40968
+[  129.963204] [schedu][0x9fd4752b][19:40:13.338388] wlan: [1068:I:OSIF] vdev 0, scan id 40968 type COMPLETED(1) reason COMPLETED(1) scan found 5 bss
+[  171.020452] [schedu][0xced0f2d5][19:40:54.395637] wlan: [1068:I:OSIF] scan start scan id 40969
+[  172.938225] [schedu][0xd102cbbc][19:40:56.313409] wlan: [1068:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 6 bss
+== 2) enable capture mixer and arecord hw:0,1 ==
+amixer: Cannot find the given element from control sysdefault:0
+
+arecord: main:850: audio open error: Invalid argument
+ls: cannot access '/tmp/rec-tx.wav': No such file or directory
+[  100.036079] [schedu][0x7d94bed8][19:39:43.411264] wlan: [1068:I:OSIF] scan start scan id 40967
+[  101.955268] [schedu][0x7fc701f2][19:39:45.330452] wlan: [1068:I:OSIF] vdev 0, scan id 40967 type COMPLETED(1) reason COMPLETED(1) scan found 8 bss
+[  128.044146] [schedu][0x9da23be0][19:40:11.419331] wlan: [1068:I:OSIF] scan start scan id 40968
+[  129.963204] [schedu][0x9fd4752b][19:40:13.338388] wlan: [1068:I:OSIF] vdev 0, scan id 40968 type COMPLETED(1) reason COMPLETED(1) scan found 5 bss
+[  171.020452] [schedu][0xced0f2d5][19:40:54.395637] wlan: [1068:I:OSIF] scan start scan id 40969
+[  172.938225] [schedu][0xd102cbbc][19:40:56.313409] wlan: [1068:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 6 bss
+== 3) VA capture mixer + arecord hw:0,2 ==
+amixer: Cannot find the given element from control sysdefault:0
+
+arecord: main:850: audio open error: Invalid argument
+ls: cannot access '/tmp/rec-va.wav': No such file or directory
+[  100.036079] [schedu][0x7d94bed8][19:39:43.411264] wlan: [1068:I:OSIF] scan start scan id 40967
+[  101.955268] [schedu][0x7fc701f2][19:39:45.330452] wlan: [1068:I:OSIF] vdev 0, scan id 40967 type COMPLETED(1) reason COMPLETED(1) scan found 8 bss
+[  128.044146] [schedu][0x9da23be0][19:40:11.419331] wlan: [1068:I:OSIF] scan start scan id 40968
+[  129.963204] [schedu][0x9fd4752b][19:40:13.338388] wlan: [1068:I:OSIF] vdev 0, scan id 40968 type COMPLETED(1) reason COMPLETED(1) scan found 5 bss
+[  171.020452] [schedu][0xced0f2d5][19:40:54.395637] wlan: [1068:I:OSIF] scan start scan id 40969
+[  172.938225] [schedu][0xd102cbbc][19:40:56.313409] wlan: [1068:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 6 bss
