@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+
+# Match the device-side MAC written into the gadget by the initramfs.
+interface=
+for attribute in /sys/class/net/*/address; do
+    if grep -Fxiq '02:11:22:33:44:66' "$attribute" 2>/dev/null; then
+        interface=${attribute%/address}
+        interface=${interface##*/}
+        break
+    fi
+done
+if [ -z "$interface" ]; then
+    echo 'Sky NCM interface is unavailable' >&2
+    exit 0
+fi
+
+ip address replace 192.168.7.1/24 dev "$interface"
+ip link set dev "$interface" up
+
+cat >/run/sky-usb-ncm/udhcpd.conf <<EOF
+start 192.168.7.10
+end 192.168.7.50
+interface $interface
+lease_file /run/sky-usb-ncm/udhcpd.leases
+pidfile /run/sky-usb-ncm/udhcpd.pid
+opt subnet 255.255.255.0
+EOF
+touch /run/sky-usb-ncm/udhcpd.leases
+exec /usr/local/libexec/sky/busybox udhcpd -f /run/sky-usb-ncm/udhcpd.conf

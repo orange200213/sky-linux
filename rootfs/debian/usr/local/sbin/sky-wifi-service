@@ -1,0 +1,53 @@
+#!/bin/sh
+# Guarded wrapper for sky-wifi.service (the Debian counterpart of the OpenRC
+# sky-wifi service).
+#
+# The marker exists only while the stack is loading. If it is still there on
+# the next boot AND pstore holds crash evidence, the previous boot died during
+# the bring-up, so skip this boot to keep the box reachable and clear the
+# marker so the boot after that tries again. An interrupted load without crash
+# evidence is simply retried.
+set -u
+
+marker=/var/lib/sky-wifi/in-progress
+loader=/usr/local/sbin/sky-wifi-load.sh
+log=/var/log/sky-wifi-console.log
+
+case "${1:-start}" in
+start)
+    mkdir -p /var/lib/sky-wifi /var/log
+    for arg in $(cat /proc/cmdline); do
+        if [ "$arg" = sky.nowifi=1 ]; then
+            echo "sky-wifi: skipped: sky.nowifi=1" >> "$log"
+            exit 0
+        fi
+    done
+    if [ -e "$marker" ]; then
+        if grep -aqiE "Internal error|Unable to handle kernel|kernel BUG at|Kernel panic" /sys/fs/pstore/* 2>/dev/null; then
+            echo "sky-wifi: previous boot crashed while loading the WLAN stack; skipping once (evidence: $log and /sys/fs/pstore)" >&2
+            rm -f "$marker"
+            exit 0
+        fi
+        echo "sky-wifi: previous bring-up was interrupted without crash evidence; retrying" >&2
+        rm -f "$marker"
+    fi
+    # Run last: sshd, the USB gadget link and the serial getty are already up.
+    sleep 20
+    : > "$marker"
+    sync
+    "$loader" >>"$log" 2>&1
+    rc=$?
+    rm -f "$marker"
+    exit "$rc"
+    ;;
+stop)
+    rm -f "$marker"
+    pkill -f "wpa_supplicant.*-i wlan0" 2>/dev/null || true
+    pkill -f "busybox.*udhcpc.*wlan0" 2>/dev/null || true
+    exit 0
+    ;;
+*)
+    echo "usage: $0 start|stop" >&2
+    exit 2
+    ;;
+esac

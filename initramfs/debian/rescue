@@ -1,0 +1,23 @@
+#!/run/sky-rescue/busybox sh
+bb=/run/sky-rescue/busybox
+export PATH=/run/sky-rescue:/bin:/sbin:/usr/bin:/usr/sbin
+export HOME=/
+export TERM=vt100
+export PS1='sky-rescue # '
+
+for applet in sh cat ls mount umount dmesg ip grep tail sync; do
+    "$bb" ln -sf busybox "/run/sky-rescue/$applet"
+done
+
+# Avoid blocking PID 1 on an ACM port which the host has yet to open.
+# The fallback console is used on machines where there is no gadget.
+port=/dev/console
+[ ! -c /dev/ttyGS0 ] || port=/dev/ttyGS0
+while :; do
+    "$bb" setsid -c "$bb" sh -c '
+        printf "\nSky recovery shell: %s\n" "$1"
+        printf "Use dmesg, cat /proc/partitions, and mount to inspect the system.\n"
+        exec /run/sky-rescue/busybox sh -i
+    ' rescue "$*" <"$port" >"$port" 2>&1
+    "$bb" sleep 1
+done

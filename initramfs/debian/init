@@ -1,0 +1,97 @@
+#!/bin/busybox sh
+# Start the sky USB gadget before mounting the Debian root.
+bb=/bin/busybox
+rescue_dir=/run/sky-rescue
+gadget=/sys/kernel/config/usb_gadget/sky
+
+$bb mount -t proc proc /proc
+$bb mount -t sysfs sysfs /sys
+$bb mount -t devtmpfs devtmpfs /dev
+$bb mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /run || {
+    echo 'sky: cannot mount /run' >&2
+    exec "$bb" sh -i </dev/console >/dev/console 2>&1
+}
+$bb mkdir -p "$rescue_dir" /mnt
+$bb cp /bin/busybox /rescue "$rescue_dir/"
+
+log() {
+    printf '<6>sky-init: %s\n' "$*" > /dev/kmsg
+}
+
+rescue() {
+    log "entering rescue: $*"
+    exec "$rescue_dir/busybox" sh "$rescue_dir/rescue" "$*"
+}
+
+setup_usb() {
+    "$bb" mount -t configfs configfs /sys/kernel/config || return
+    "$bb" mkdir -p "$gadget" || return
+    (
+        set -e
+        cd "$gadget"
+        printf '0x1d6b\n' > idVendor
+        printf '0x0104\n' > idProduct
+        printf '0x0200\n' > bcdUSB
+        printf '0x0100\n' > bcdDevice
+        "$bb" mkdir -p strings/0x409 configs/c.1/strings/0x409 functions/acm.usb0 functions/ncm.usb0
+        printf 'sky00000001\n' > strings/0x409/serialnumber
+        printf 'Xiaomi\n' > strings/0x409/manufacturer
+        printf 'Redmi 12 5G sky\n' > strings/0x409/product
+        printf 'ACM + NCM\n' > configs/c.1/strings/0x409/configuration
+        printf '250\n' > configs/c.1/MaxPower
+        printf '02:11:22:33:44:55\n' > functions/ncm.usb0/host_addr
+        printf '02:11:22:33:44:66\n' > functions/ncm.usb0/dev_addr
+        "$bb" ln -s "$gadget/functions/acm.usb0" configs/c.1/acm.usb0
+        "$bb" ln -s "$gadget/functions/ncm.usb0" configs/c.1/ncm.usb0
+    ) || return
+
+    n=0
+    while [ "$n" -lt 12 ]; do
+        for udc in /sys/class/udc/*; do
+            [ -e "$udc" ] || continue
+            if printf '%s\n' "${udc##*/}" > "$gadget/UDC"; then
+                log "bound USB ACM/NCM to ${udc##*/}"
+                return 0
+            fi
+        done
+        "$bb" sleep 1
+        n=$((n + 1))
+    done
+    return 1
+}
+
+log 'initramfs started'
+setup_usb || log 'USB gadget unavailable'
+for arg in $("$bb" cat /proc/cmdline); do
+    [ "$arg" != sky.rescue=1 ] || rescue 'sky.rescue=1'
+done
+
+find_linuxroot() {
+    n=0
+    while [ "$n" -lt 20 ]; do
+        for entry in /sys/class/block/*/uevent; do
+            "$bb" grep -qx 'PARTNAME=linuxroot' "$entry" 2>/dev/null || continue
+            device=${entry%/uevent}
+            device=/dev/${device##*/}
+            [ -b "$device" ] || continue
+            printf '%s\n' "$device"
+            return 0
+        done
+        "$bb" sleep 1
+        n=$((n + 1))
+    done
+    return 1
+}
+
+rootdev=$(find_linuxroot) || rescue 'GPT partition linuxroot not found'
+"$bb" mount -t ext4 "$rootdev" /mnt || rescue "cannot mount $rootdev as ext4"
+target=/mnt/skyroot
+[ ! -L "$target" ] && [ -f "$target/etc/sky-debian" ] ||
+    rescue "Debian rootfs missing in $rootdev:/skyroot"
+"$bb" chroot "$target" /usr/lib/systemd/systemd --version >/dev/null ||
+    rescue 'Debian systemd or its dynamic loader failed preflight'
+"$bb" mount --make-rprivate / || rescue 'cannot make early mounts private'
+"$bb" mount --bind "$target" "$target" || rescue 'cannot bind Debian root'
+
+log "handing off $rootdev:/skyroot to systemd"
+exec /sky-switch-root "$target"

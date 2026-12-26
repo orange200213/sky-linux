@@ -1,0 +1,13 @@
+[Unit]
+Description=Configure Sky USB NCM and serve DHCP
+Before=network.target
+
+[Service]
+Type=simple
+RuntimeDirectory=sky-usb-ncm
+ExecStart=/usr/local/sbin/sky-usb-ncm
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Sky WLAN bring-up (qcacld-3.0 + icnss2)
+After=local-fs.target sky-usb-ncm.service sky-adsp.service ssh.socket serial-getty@ttyGS0.service
+Wants=sky-adsp.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/sky-wifi-service start
+ExecStop=/usr/local/sbin/sky-wifi-service stop
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

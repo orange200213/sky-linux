@@ -1,0 +1,95 @@
+#!/bin/sh
+# Start the ADSP remote processor now that the Debian root is mounted.
+#
+# The kernel's remoteproc auto-boot runs before /lib/firmware is readable, so
+# it fails with -ENOENT and never retries. pmic-glink + qcom_battmgr need the
+# ADSP up for the battery/charger power supplies.
+set -u
+
+LOG=/var/log/sky-adsp.log
+UDC=a600000.usb
+G=/sys/kernel/config/usb_gadget/sky
+log() { printf 'sky-adsp: %s\n' "$*" >> "$LOG"; sync "$LOG" 2>/dev/null || true; }
+
+udc_state() { cat "/sys/class/udc/$UDC/state" 2>/dev/null || echo missing; }
+
+rebind_usb() {
+    # Booting the ADSP also brings up the charger/Type-C firmware, which
+    # resets the USB gadget about 1.5 s after the DSP comes up; the host then
+    # never sees the device again. Try UDC rebind first, then the HS PHY and
+    # finally the dwc3 glue until the UDC reports "configured" again.
+    sleep 2
+    log "usb: state before recovery=$(udc_state)"
+    [ -r "$G/UDC" ] || { log "usb: no configfs gadget"; return 0; }
+
+    echo "" > "$G/UDC" 2>/dev/null
+    sleep 1
+    echo "$UDC" > "$G/UDC" 2>/dev/null
+    sleep 2
+    s=$(udc_state)
+    log "usb: after UDC rebind state=$s"
+    [ "$s" = configured ] && usb_ncm_restart
+
+    log "usb: unbinding HS PHY"
+    echo 88e3000.phy > /sys/bus/platform/drivers/qcom-snps-hs-femto-v2-phy/unbind 2>/dev/null
+    sleep 1
+    echo 88e3000.phy > /sys/bus/platform/drivers/qcom-snps-hs-femto-v2-phy/bind 2>/dev/null
+    sleep 2
+    s=$(udc_state)
+    log "usb: after PHY rebind state=$s"
+    [ "$s" = configured ] && usb_ncm_restart
+
+    log "usb: unbinding dwc3-qcom"
+    echo "" > "$G/UDC" 2>/dev/null
+    echo a600000.usb > /sys/bus/platform/drivers/dwc3-qcom/unbind 2>/dev/null
+    sleep 1
+    echo a600000.usb > /sys/bus/platform/drivers/dwc3-qcom/bind 2>/dev/null
+    sleep 2
+    echo "$UDC" > "$G/UDC" 2>/dev/null
+    sleep 2
+    log "usb: after dwc3 rebind state=$(udc_state) udc=$(cat "$G/UDC" 2>/dev/null)"
+    usb_ncm_restart
+}
+
+usb_ncm_restart() {
+    sleep 2
+    if ! systemctl restart sky-usb-ncm.service 2>/dev/null; then
+        pkill -f 'busybox udhcpd' 2>/dev/null || true
+    fi
+    log "usb: sky-usb-ncm restarted, final state=$(udc_state)"
+}
+
+for arg in $(cat /proc/cmdline); do
+    if [ "$arg" = sky.noadsp=1 ]; then
+        log "skipped: sky.noadsp=1"
+        exit 0
+    fi
+done
+
+i=0
+state=
+found=
+while [ "$i" -lt 30 ]; do
+    for r in /sys/class/remoteproc/remoteproc*; do
+        [ -r "$r/name" ] || continue
+        [ "$(cat "$r/name" 2>/dev/null)" = adsp ] || continue
+        found=1
+        state=$(cat "$r/state" 2>/dev/null)
+        if [ "$state" != running ]; then
+            echo start > "$r/state" 2>/dev/null
+            state=$(cat "$r/state" 2>/dev/null)
+            log "start requested, state=$state"
+        fi
+    done
+    if [ "$state" = running ]; then
+        log "ADSP is running"
+        rebind_usb
+        exit 0
+    fi
+    i=$((i + 1))
+    sleep 1
+done
+
+log "ADSP is ${state:-missing} after 30s"
+[ -n "$found" ] || log "no adsp remoteproc found"
+exit 1
