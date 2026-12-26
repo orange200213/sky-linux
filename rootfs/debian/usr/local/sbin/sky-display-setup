@@ -1,0 +1,19 @@
+#!/bin/sh
+# LightDM display-setup-script: put the DSI panel into landscape.
+# xrandr "left" rotates the picture 90 degrees counter-clockwise; the matching
+# touch coordinate transformation lives in
+# /etc/X11/xorg.conf.d/30-sky-touch-rotate.conf.
+set -u
+
+export DISPLAY="${DISPLAY:-:0}"
+export XAUTHORITY="${XAUTHORITY:-/var/run/lightdm/root/:0}"
+
+i=0
+while [ "$i" -lt 50 ]; do
+    if xrandr --output DSI-1 --rotate left >/dev/null 2>&1; then
+        exit 0
+    fi
+    i=$((i + 1))
+    sleep 0.2
+done
+exit 0

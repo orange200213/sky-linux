@@ -1,0 +1,16 @@
+#!/bin/sh
+# Leave Linux and reboot back to Android.
+#
+# A plain "reboot -f" hangs in this bring-up, so first unbind the Novatek
+# touch driver (its SPI teardown wedges) and blank fb0, then reset.
+set -u
+
+for d in /sys/bus/spi/drivers/*; do
+    case "$d" in
+        *nt36*|*novatek*|*nvt*) echo spi0.0 > "$d/unbind" 2>/dev/null || true ;;
+    esac
+done
+echo 4 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+sleep 1
+sync
+reboot -f

@@ -1,0 +1,1 @@
+sky ALL=(root) NOPASSWD: /usr/local/sbin/sky-reboot-android

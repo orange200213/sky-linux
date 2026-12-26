@@ -148,6 +148,15 @@ if [[ $(uname -m) != aarch64 && ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]]; t
 fi
 
 packages=systemd-sysv,udev,openssh-server,ca-certificates,iproute2,iputils-ping,kmod,util-linux,procps,e2fsprogs,usbutils,strace,trace-cmd,ethtool,device-tree-compiler,i2c-tools,gpiod,wpasupplicant,iw,rfkill,systemd-timesyncd,dbus,bluez
+# M10 userland: NetworkManager (Wi-Fi), zram, Xfce desktop + LightDM autologin.
+packages+=,systemd-zram-generator,network-manager,network-manager-gnome,sudo,polkitd
+packages+=,xserver-xorg-core,xserver-xorg-input-libinput,xinit,x11-xserver-utils,x11-utils
+packages+=,libgl1-mesa-dri,mesa-utils,dbus-x11,desktop-file-utils,xdg-utils,gvfs,gvfs-backends
+packages+=,lightdm,lightdm-gtk-greeter,xfce4,xfce4-terminal,mousepad,ristretto
+packages+=,xfce4-taskmanager,xfce4-screenshooter,xfce4-power-manager,xfce4-notifyd
+packages+=,thunar-archive-plugin,file-roller,onboard
+packages+=,fonts-noto-cjk,fonts-dejavu-core,fonts-noto-color-emoji
+packages+=,firefox-esr,git,vim,nano,less,unzip,zip,htop,tmux,curl,wget
 # Keep older bootstrap caches around; a changed package set gets its own dir.
 pkg_id=$(printf '%s\n' "$packages" | sha256sum | cut -c1-12)
 base=$work/base-$pkg_id
@@ -171,8 +180,11 @@ done < <(find "$repo/rootfs/debian" -type f -print0)
 chmod 0755 "$root/usr/local/sbin/sky-usb-ncm"
 chmod 0755 "$root/usr/local/sbin/sky-adsp" "$root/usr/local/sbin/sky-wifi-load.sh" \
     "$root/usr/local/sbin/sky-wifi-service" "$root/usr/local/sbin/sky-bt-up" \
+    "$root/usr/local/sbin/sky-reboot-android" \
+    "$root/usr/local/sbin/sky-display-setup" \
     "$root/usr/local/libexec/sky/udhcpc.script"
 chmod 0600 "$root/etc/wpa_supplicant/wpa_supplicant.conf"
+chmod 0440 "$root/etc/sudoers.d/sky-reboot"
 install -D -m 0755 "$busybox" "$root/usr/local/libexec/sky/busybox"
 
 # Firmware: ADSP (battery/charging), WPSS + adrastea (Wi-Fi), Novatek (touch).
@@ -231,7 +243,18 @@ done
 # on this rootfs; hook it into multi-user.target so bluetoothd starts at boot.
 ln -sfn /usr/lib/systemd/system/bluetooth.service \
     "$root/etc/systemd/system/multi-user.target.wants/bluetooth.service"
-systemctl --root="$root" set-default multi-user.target
+
+# M10: desktop user, NetworkManager, LightDM autologin, zram generator config.
+chroot "$root" groupadd -f nopasswdlogin
+chroot "$root" groupadd -f netdev
+chroot "$root" useradd -m -s /bin/bash sky
+echo 'sky:sky' | chroot "$root" chpasswd
+for group in sudo video render netdev audio input plugdev dialout nopasswdlogin; do
+    chroot "$root" usermod -aG "$group" sky 2>/dev/null || true
+done
+systemctl --root="$root" enable NetworkManager.service lightdm.service ||
+    die 'Cannot enable NetworkManager/lightdm (missing in the Debian rootfs?)'
+systemctl --root="$root" set-default graphical.target
 
 tar --numeric-owner --xattrs --acls -C "$staging" -cpf - skyroot |
     zstd -q -T0 -10 -o "$staging/sky-debian-rootfs-arm64.tar.zst"

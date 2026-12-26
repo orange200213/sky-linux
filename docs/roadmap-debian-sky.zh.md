@@ -44,7 +44,7 @@
 | 里程碑 | 内容 | 依赖 | 预期 |
 |---|---|---|---|
 | **M9 蓝牙** | ✅ 已完成（2026-12-26）：实测芯片是 **WCN3950**（`SOC Version 0x40074130`），`compatible = "qcom,wcn3950-bt"` + `cmbtfw13.tlv`/`cmnv13t.bin` + 4 路 rail（l21b_1p8/l23b_1p8/l14b_1p15/l7e_3）+ `local-bd-address`；`hci0` up、`bluetoothctl scan on` 发现设备。见 `docs/m9-bluetooth.md` | — | 完成 |
-| **M10 用户态** | 网络管理/桌面/输入/字体/zram/时间/亮度音量 | 无 | 1–2 段 |
+| **M10 用户态** | ✅ 已完成（2026-12-26）：NetworkManager 接管 wlan0（扫描到 AP）、zram(zstd) 1.1G swap、Xfce + LightDM 自动登录（用户 `sky`，密码 `sky`）、触摸/键盘 libinput、firefox-esr 等；见 `docs/m10-userland.md` | — | 完成 |
 | **M11 音频** | WCD937x + LPASS + ASoC machine + PA + PipeWire/UCM（顺带解锁 BT 音频） | M9 可选 | 大 |
 | **M12 GPU** | Adreno 613：DT + zap/GMU 固件 + SMMU + OPP + Mesa | 无 | 中大 |
 | **M13 电源与稳定性** | suspend/resume、thermals/DVFS、reboot hang 根因、日志/看门狗 | 无 | 中 |
@@ -139,6 +139,8 @@
 ---
 
 ## 3. M10 用户态完善（Debian 桌面/网络/输入/电源用户态）
+
+> **结果（2026-12-26 晚）**：M10 第一版已完成，详见 `docs/m10-userland.md`。已做：NetworkManager（wlan0 受管、usb0/p2p0/wifi-aware0 unmanaged、wpa_supplicant 经 D-Bus 拉起、扫描正常）、zram（`systemd-zram-generator`，zram-size=ram、zstd、prio 100，swappiness=100）、Xfce 桌面（LightDM 自动登录 `sky`/`sky`，Xorg modesetting/软件渲染，libinput 触摸屏 + gpio-keys，nm-applet；桌面菜单含 "Reboot to Android" 助手）。尚未做：连真实 AP（缺凭据）、中文 locale、旋转+触摸矩阵、亮度/音量用户态（音量待 M11）。
 
 目标：把「能通过 SSH 用的系统」变成「能当手机/小电脑用」的系统。
 

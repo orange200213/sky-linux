@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Reboot to Android
+Comment=Leave Linux and boot back to Android
+Exec=sudo /usr/local/sbin/sky-reboot-android
+Icon=system-reboot
+Terminal=false
+Categories=System;

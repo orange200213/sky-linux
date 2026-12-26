@@ -4,10 +4,7 @@
 LOG=/var/log/sky-wifi-load.log
 MODDIR=/lib/modules/$(uname -r)/extra
 FW=/lib/firmware
-WPA_CONF=/etc/wpa_supplicant/wpa_supplicant.conf
 LOCK=/run/sky-wifi.lock
-UDHCPC_SCRIPT=/usr/local/libexec/sky/udhcpc.script
-BB=/usr/local/libexec/sky/busybox
 
 log() { echo "sky-wifi-load: $*" >> "$LOG"; sync "$LOG" 2>/dev/null || true; }
 
@@ -91,26 +88,8 @@ ip link set wlan0 up 2>/dev/null && log "wlan0 up"
 # loss that the TCP handshake of an inbound ssh never completes. Keep it off.
 iw dev wlan0 set power_save off 2>/dev/null && log "power_save off"
 
-# Association + DHCP only when a network block is configured.
-if [ -s "$WPA_CONF" ] && grep -q '^network=' "$WPA_CONF"; then
-    if ! pgrep -f "wpa_supplicant.*-i wlan0" >/dev/null 2>&1; then
-        wpa_supplicant -B -i wlan0 -D nl80211 -c "$WPA_CONF" 2>/dev/null
-        log "wpa_supplicant started"
-    fi
-    i=0
-    s=
-    while [ "$i" -lt 30 ]; do
-        s=$(wpa_cli -i wlan0 status 2>/dev/null | sed -n 's/^wpa_state=//p')
-        [ "$s" = "COMPLETED" ] && break
-        i=$((i + 1))
-        sleep 1
-    done
-    log "wpa_state=${s:-unknown}"
-    if [ "$s" = "COMPLETED" ] && ! ip -4 addr show wlan0 | grep -q inet; then
-        "$BB" udhcpc -i wlan0 -q -n -t 6 -T 3 -s "$UDHCPC_SCRIPT" >/dev/null 2>&1
-        log "dhcp: $(ip -4 addr show wlan0 2>/dev/null | awk '/inet /{print $2}')"
-    fi
-fi
+# Association and DHCP are left to NetworkManager (which owns wlan0).
+log "wlan0 left to NetworkManager"
 
 log "=== done ==="
 exit 0
