@@ -175,6 +175,17 @@ for source in "$drivers"/touchscreen/nt36xxx/*; do
     stage_text "$source" "$touch_dir/${source##*/}"
 done
 
+# Extra in-tree patches are applied to the cached tree at build time; they are
+# deliberately kept out of the patch_id hash so adding one does not force a
+# full rebuild.
+for source_patch in "$repo"/kernel/patches-build/extra/*.patch; do
+    [[ -r $source_patch ]] || continue
+    if patch -d "$kernel" -p1 --batch --forward --dry-run --silent < "$source_patch" >/dev/null 2>&1; then
+        printf 'Applying extra patch %s\n' "${source_patch##*/}"
+        patch -d "$kernel" -p1 --batch --forward --no-backup-if-mismatch --silent < "$source_patch"
+    fi
+done
+
 dts_target=$kernel/arch/arm64/boot/dts/qcom/sm4450-xiaomi-sky.dts
 if [[ -r $repo/dts/sm4450-xiaomi-sky.dts ]] && grep -q '^#include' "$repo/dts/sm4450-xiaomi-sky.dts"; then
     dts=$repo/dts/sm4450-xiaomi-sky.dts
@@ -201,13 +212,16 @@ tr -d '\r' < "$repo/kernel/configs/sky-m1.config" > "$config"
     --enable DRM_PANEL_XIAOMI_M19 --enable BACKLIGHT_CLASS_DEVICE --enable BACKLIGHT_KTD3136 \
     --enable TOUCHSCREEN_NT36XXX_ML --enable REGMAP_SPI \
     --enable SPI_QCOM_GENI --enable I2C_QCOM_GENI --enable QCOM_GPI_DMA \
-    --enable SM_DISPCC_4450 --enable SM_GPUCC_4450
+    --enable SM_DISPCC_4450 --enable SM_GPUCC_4450 \
+    --enable BT --enable BT_LE --enable BT_HCIUART --enable BT_HCIUART_QCA \
+    --enable RFKILL --enable HID --enable UHID --enable BT_HIDP
 
 "${kmake[@]}" olddefconfig
 for symbol in MODULES PACKET CFG80211 QRTR QRTR_SMD IIO QCOM_QMI_HELPERS QCOM_Q6V5_PAS \
               QCOM_PMIC_GLINK BATTERY_QCOM_BATTMGR QCOM_PD_MAPPER \
               INTERCONNECT_QCOM_SM4450 SCSI_UFS_QCOM DRM_MSM DRM_PANEL_XIAOMI_M19 \
-              BACKLIGHT_KTD3136 TOUCHSCREEN_NT36XXX_ML; do
+              BACKLIGHT_KTD3136 TOUCHSCREEN_NT36XXX_ML BT BT_HCIUART_QCA RFKILL \
+              HID UHID BT_HIDP; do
     grep -qx "CONFIG_$symbol=y" "$config" || die "Kconfig did not enable $symbol."
 done
 "${kmake[@]}" -j"$jobs" Image qcom/sm4450-xiaomi-sky.dtb modules

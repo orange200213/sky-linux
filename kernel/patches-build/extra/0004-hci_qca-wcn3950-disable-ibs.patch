@@ -1,0 +1,30 @@
+From: sky-linux bring-up <orange200213@users.noreply.github.com>
+Subject: [PATCH] Bluetooth: hci_qca: keep IBS disabled on WCN3950
+
+The WCN3950 firmware (cmbtfw13.tlv / cmnv13t.bin) never answers
+HCI_IBS_WAKE_IND (0xfd) with HCI_IBS_WAKE_ACK (0xfc): the host keeps
+retransmitting the wake byte every 100 ms while the pending command sits
+in tx_wait_q, the command times out, hci_qca crashes the controller for a
+memory dump and the whole setup is repeated in a loop.
+
+Keep QCA_IBS_DISABLED set for QCA_WCN3950 so the link stays permanently
+awake (no in-band sleep).
+
+Signed-off-by: sky-linux bring-up <orange200213@users.noreply.github.com>
+---
+--- a/drivers/bluetooth/hci_qca.c
++++ b/drivers/bluetooth/hci_qca.c
+@@ -2034,7 +2034,12 @@
+ 	ret = qca_uart_setup(hdev, qca_baudrate, soc_type, ver,
+ 			firmware_name, rampatch_name);
+ 	if (!ret) {
+-		clear_bit(QCA_IBS_DISABLED, &qca->flags);
++		/* WCN3950 never answers HCI_IBS_WAKE_IND with WAKE_ACK, so
++		 * enabling IBS stalls every following command. Keep the link
++		 * permanently awake (IBS disabled) for this SoC.
++		 */
++		if (soc_type != QCA_WCN3950)
++			clear_bit(QCA_IBS_DISABLED, &qca->flags);
+ 		qca_debugfs_init(hdev);
+ 		hu->hdev->hw_error = qca_hw_error;
+ 		hu->hdev->reset = qca_reset;

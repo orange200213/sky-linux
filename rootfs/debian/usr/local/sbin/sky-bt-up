@@ -1,0 +1,50 @@
+#!/bin/sh
+# Make sure the WCN3950 Bluetooth controller is up.
+#
+# The hci_qca driver already powers the chip on at boot, but the first
+# attempt (right after the serdev probes, ~0.2 s) regularly times out before
+# the controller answers the first HCI command.  Its internal retries usually
+# recover; if they all missed, bring hci0 up from here once the system is up.
+set -u
+
+LOG=/var/log/sky-bt.log
+log() { printf 'sky-bt: %s\n' "$*" >> "$LOG"; sync "$LOG" 2>/dev/null || true; }
+
+for arg in $(cat /proc/cmdline); do
+    if [ "$arg" = sky.nobt=1 ]; then
+        log "skipped: sky.nobt=1"
+        exit 0
+    fi
+done
+
+[ -e /sys/class/bluetooth/hci0 ] || { log "no hci0 device"; exit 0; }
+
+hci_up() { hciconfig hci0 2>/dev/null | grep -q 'UP RUNNING'; }
+
+if hci_up; then
+    log "hci0 already up"
+else
+    i=0
+    out=
+    while [ "$i" -lt 15 ]; do
+        out=$(hciconfig hci0 up 2>&1)
+        if hci_up; then
+            log "hci0 brought up on attempt $((i + 1))"
+            break
+        fi
+        i=$((i + 1))
+        sleep 2
+    done
+    if ! hci_up; then
+        log "hci0 still down after 15 attempts: $out"
+        exit 0
+    fi
+fi
+
+# Make sure bluetoothd has noticed the controller.
+if ! bluetoothctl list 2>/dev/null | grep -q '^Controller'; then
+    systemctl restart bluetooth.service 2>/dev/null || true
+    sleep 1
+    log "bluetoothd restarted: $(bluetoothctl list 2>/dev/null | head -1)"
+fi
+exit 0

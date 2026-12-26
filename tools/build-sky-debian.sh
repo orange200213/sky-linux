@@ -147,7 +147,7 @@ if [[ $(uname -m) != aarch64 && ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]]; t
     cat /usr/lib/binfmt.d/qemu-aarch64.conf > /proc/sys/fs/binfmt_misc/register
 fi
 
-packages=systemd-sysv,udev,openssh-server,ca-certificates,iproute2,iputils-ping,kmod,util-linux,procps,e2fsprogs,usbutils,strace,trace-cmd,ethtool,device-tree-compiler,i2c-tools,gpiod,wpasupplicant,iw,rfkill,systemd-timesyncd
+packages=systemd-sysv,udev,openssh-server,ca-certificates,iproute2,iputils-ping,kmod,util-linux,procps,e2fsprogs,usbutils,strace,trace-cmd,ethtool,device-tree-compiler,i2c-tools,gpiod,wpasupplicant,iw,rfkill,systemd-timesyncd,dbus,bluez
 # Keep older bootstrap caches around; a changed package set gets its own dir.
 pkg_id=$(printf '%s\n' "$packages" | sha256sum | cut -c1-12)
 base=$work/base-$pkg_id
@@ -170,7 +170,8 @@ while IFS= read -r -d '' source; do
 done < <(find "$repo/rootfs/debian" -type f -print0)
 chmod 0755 "$root/usr/local/sbin/sky-usb-ncm"
 chmod 0755 "$root/usr/local/sbin/sky-adsp" "$root/usr/local/sbin/sky-wifi-load.sh" \
-    "$root/usr/local/sbin/sky-wifi-service" "$root/usr/local/libexec/sky/udhcpc.script"
+    "$root/usr/local/sbin/sky-wifi-service" "$root/usr/local/sbin/sky-bt-up" \
+    "$root/usr/local/libexec/sky/udhcpc.script"
 chmod 0600 "$root/etc/wpa_supplicant/wpa_supplicant.conf"
 install -D -m 0755 "$busybox" "$root/usr/local/libexec/sky/busybox"
 
@@ -180,7 +181,9 @@ cp -a -- "$firmware/." "$root/lib/firmware/"
 rm -f -- "$root/lib/firmware/SHA256SUMS"
 for f in qcom/sm4450/xiaomi-sky/adsp.mdt qcom/sm4450/xiaomi-sky/wpss.mdt \
          qcom/sm4450/xiaomi-sky/wpss.mbn adrastea/regdb.bin adrastea/bdwlant_jp.bin \
-         adrastea/bdwlant_cn.bin wlan/qca_cld/WCNSS_qcom_cfg.ini novatek/nt36672c.bin; do
+         adrastea/bdwlant_cn.bin wlan/qca_cld/WCNSS_qcom_cfg.ini novatek/nt36672c.bin \
+         qca/crbtfw11.tlv qca/crbtfw20.tlv qca/crbtfw21.tlv \
+         qca/crnv11.bin qca/crnv20.bin qca/crnv21.bin; do
     [[ -s $root/lib/firmware/$f ]] || die "Firmware tree is missing $f"
 done
 
@@ -219,10 +222,15 @@ systemctl --root="$root" disable ssh.service
 # wpa_supplicant on wlan0 itself, so keep the packaged instance out of the way.
 systemctl --root="$root" disable wpa_supplicant.service 2>/dev/null || true
 for unit in ssh.socket sky-usb-ncm.service sky-adsp.service sky-wifi.service \
-            serial-getty@ttyGS0.service systemd-timesyncd.service; do
+            serial-getty@ttyGS0.service systemd-timesyncd.service bluetooth.service \
+            sky-bt.service; do
     systemctl --root="$root" enable "$unit" ||
         die "Cannot enable $unit (missing in the Debian rootfs?)"
 done
+# bluetooth.service is only WantedBy=bluetooth.target, which nothing pulls in
+# on this rootfs; hook it into multi-user.target so bluetoothd starts at boot.
+ln -sfn /usr/lib/systemd/system/bluetooth.service \
+    "$root/etc/systemd/system/multi-user.target.wants/bluetooth.service"
 systemctl --root="$root" set-default multi-user.target
 
 tar --numeric-owner --xattrs --acls -C "$staging" -cpf - skyroot |
