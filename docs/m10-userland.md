@@ -40,6 +40,7 @@
   - 横屏（`xrandr --output DSI-1 --rotate left` 后 2460x1080）：最大化 `xfce4-terminal` 窗口，标题栏、面板任务项、`sky@sky:~$` 提示符渲染正确。
 - 默认横屏 + 触摸坐标修正：LightDM `display-setup-script=/usr/local/sbin/sky-display-setup` 在登录前执行 `xrandr --output DSI-1 --rotate left`（xrandr 手册：left = 画面逆时针旋转 90°）；X11 不会自动旋转绝对坐标输入，所以在 `/etc/X11/xorg.conf.d/30-sky-touch-rotate.conf` 用 libinput `InputClass` 的 `Option "CalibrationMatrix" "0 -1 1 1 0 0 0 0 1"`（把竖屏原生触摸 `(u,v)` 映射为横屏 `X=1-v, Y=u`）。Xorg 日志确认：`Applying InputClass "Sky Novatek touchscreen (landscape)"` + `Option "CalibrationMatrix" "0 -1 1 1 0 0 0 0 1"`。
 - 输入：libinput 识别 `Novatek NT36XXX Touchscreen`（`event0`，XINPUT TOUCHSCREEN id 7）与 `gpio-keys`（键盘）。
+- 触摸修复（2026-12-26 晚）：LightDM 在 ~7.8 s 旋转 DSI 输出时触发一次面板 disable/prepare/enable 周期，`nt36xxx_internal_pm_suspend()` 会 `cancel_delayed_work_sync(&ts->work)` 取消尚未到期的首次固件下载（`NT36XXX_FIRST_INIT_MS = 14 s`），而 `panel_enabled()` 只在 `ts->init_once` 为真时重排该 work（首次下载未完成时它是 false），于是触摸 IC 一直停在复位态、IRQ 计数为 0。驱动新增 `panel_cycle` 标志（`panel_disabling`/`panel_unpreparing` 置位），`panel_enabled` 在 `init_once || panel_cycle` 时都重排 40 ms 后的初始化工作；实测开机 5.4 s 面板 enable → 5.6 s 重新下载固件 → 6.5 s `Touch IC fw loaded ok`，触摸从开机就可用（无需手动 `echo 1 > /sys/bus/spi/devices/spi0.0/sky_reinit`）。
 - 应用冒烟：`firefox-esr 153.9.0esr`（headless 截图正常）；`xfce4-terminal`、`thunar`、`onboard` 可启动。
 
 ## 3. 已知限制 / 后续

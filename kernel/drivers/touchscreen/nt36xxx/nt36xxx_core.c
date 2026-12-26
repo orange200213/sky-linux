@@ -127,6 +127,7 @@ struct nt36xxx_ts {
 	bool quiet_init;
 	bool give_up;
 	bool init_once;
+	bool panel_cycle;	/* panel went down: panel_enabled must re-init */
 
 	/* this is a duplicate with nt36xxx_chip_data and since the address might
 	 * change in boot/init/download stages so make it a copy of initial map and
@@ -2053,6 +2054,7 @@ static int panel_unpreparing(struct drm_panel_follower *follower)
 	dev_info(ts->dev, "sky-panel: unpreparing\n");
 
 	ts->status |= NT36XXX_STATUS_SUSPEND;
+	ts->panel_cycle = true;
 
 	disable_irq(ts->irq);
 
@@ -2084,10 +2086,14 @@ static int panel_enabled(struct drm_panel_follower *follower)
 	/*
 	 * Retail re-flashes the firmware on every resume, 40 ms after the
 	 * unblank event.  The first bring-up is the exception: it stays on the
-	 * retail 14 s timer.
+	 * retail 14 s timer.  But a panel disable/prepare cycle before that
+	 * timer fires (e.g. Xorg rotating the DSI output at start-up, ~7.8 s)
+	 * cancels the pending first download, so re-arm it whenever the panel
+	 * actually went down as well.
 	 */
-	if (ts->init_once)
+	if (ts->init_once || ts->panel_cycle)
 		mod_delayed_work(system_wq, &ts->work, msecs_to_jiffies(40));
+	ts->panel_cycle = false;
 
 	return nt36xxx_internal_pm_resume(ts->dev);
 }
@@ -2099,6 +2105,7 @@ static int panel_disabling(struct drm_panel_follower *follower)
 	dev_info(ts->dev, "sky-panel: disabling\n");
 
 	ts->status |= NT36XXX_STATUS_SUSPEND;
+	ts->panel_cycle = true;
 
 	return nt36xxx_internal_pm_suspend(ts->dev);
 }
