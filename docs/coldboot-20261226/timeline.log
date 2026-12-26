@@ -1,0 +1,8 @@
+[19:37:34.735] fastboot boot sent
+[19:37:35.172] t+0.43 s gadget=False
+[19:37:40.558] t+5.82 s gadget=True
+[19:37:41.830] attach: usbipd: error: Failed to attach device with busid '4-1'.
+[19:37:42.157] t+7.42 s gadget=False
+[19:37:54.110] t+19.38 s gadget=True
+[19:37:55.573] attach: usbipd: info: Using IP address 172.26.128.1 to reach the host.
+[19:37:59.648] t+24.91 s gadget stable, stop polling

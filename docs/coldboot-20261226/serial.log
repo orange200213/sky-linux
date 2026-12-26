@@ -1,0 +1,85 @@
+[!p]104[?7h[6n[32766;32766H[6n[!p]104[?7h[6n[32766;32766H[6n
+Debian GNU/Linux 13 sky ttyGS0
+
+sky login: root (automatic login)
+
+Linux sky 7.3.0-sky #31 SMP PREEMPT Sat Dec 26 19:29:56 JST 2026 aarch64
+
+The programs included with the Debian GNU/Linux system are free software;
+the exact distribution terms for each program are described in the
+individual files in /usr/share/doc/*/copyright.
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+[?2004hroot@sky:~# [?2004l[?2004h[?2004l
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# echo ==== SERIAL_EVIDENCE_BEGIN ====
+[?2004l==== SERIAL_EVIDENCE_BEGIN ====
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# dmesg | grep -E 'remote processor adsp is now up|Touch IC fw loaded ook|DDIC display bit cleared|WLAN FW is ready|wlan: Loading driver'
+[?2004l[    3.617306] remoteproc remoteproc0: remote processor adsp is now up
+[   16.109268] nt36xxx-ml spi0.0: Touch IC fw loaded ok
+[   16.580781] sky-m19: DDIC display bit cleared (pm=98), display on ret=0
+[   43.111801] icnss2: WLAN FW is ready: 0x487
+[   43.537948] wlan: Loading driver v2.0.9.17N +PANIC_ON_BUG
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# tail -7 /var/log/sky-adsp.log
+[?2004lsky-adsp: usb: state before recovery=default
+sky-adsp: usb: after UDC rebind state=default
+sky-adsp: usb: unbinding HS PHY
+sky-adsp: usb: after PHY rebind state=not attached
+sky-adsp: usb: unbinding dwc3-qcom
+sky-adsp: usb: after dwc3 rebind state=not attached udc=a600000.usb
+sky-adsp: usb: sky-usb-ncm restarted, final state=configured
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# echo ==== SERIAL_EVIDENCE_END ====
+[?2004l==== SERIAL_EVIDENCE_END ====
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# echo ==== REINIT_BEGIN ====
+[?2004l==== REINIT_BEGIN ====
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# echo 1 > /sys/bus/spi/devices/spi0.0/sky_reinit; echo REINIT_SENT
+[?2004lREINIT_SENT
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# echo ==== REINIT_AFTER ====
+[?2004l==== REINIT_AFTER ====
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# dmesg | grep -E 'DDIC display bit cleared|Touch IC fw loaded ok' | taail -4
+[?2004l[   16.109268] nt36xxx-ml spi0.0: Touch IC fw loaded ok
+[   16.580781] sky-m19: DDIC display bit cleared (pm=98), display on ret=0
+[   68.546085] nt36xxx-ml spi0.0: Touch IC fw loaded ok
+[   69.414309] sky-m19: DDIC display bit cleared (pm=98), display on ret=0
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# echo ==== REINIT_END ====
+[?2004l==== REINIT_END ====
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# echo ==== REBOOT_PREP_START ====
+[?2004l==== REBOOT_PREP_START ====
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# uname -a
+[?2004lLinux sky 7.3.0-sky #31 SMP PREEMPT Sat Dec 26 19:29:56 JST 2026 aarch64 GNU/Linux
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# for d in /sys/bus/spi/drivers/*; do case "$d" in *nt36*|*novatek*|*nvvt*) echo spi0.0 > "$d/unbind" && echo "UNBOUND $d";; esac; done
+[?2004lUNBOUND /sys/bus/spi/drivers/nt36xxx-ml
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# echo 4 > /sys/class/graphics/fb0/blank && echo FB_BLANK_4_DONE
+[?2004lsleep 1
+
+FB_BLANK_4_DONE
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# sleep 1
+[?2004lsync; echo ==== REBOOT_PREP_DONE ====
+
+echo ==== REBOOT_NOW ====
+
+reboot -f
+
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# sync; echo ==== REBOOT_PREP_DONE ====
+[?2004l==== REBOOT_PREP_DONE ====
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# echo ==== REBOOT_NOW ====
+[?2004l==== REBOOT_NOW ====
+[?2004hroot@sky:~# 
+[?2004l[?2004hroot@sky:~# reboot -f
+[?2004lRebooting.
