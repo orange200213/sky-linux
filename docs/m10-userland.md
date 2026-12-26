@@ -44,6 +44,7 @@
 - 应用冒烟：`firefox-esr 153.9.0esr`（headless 截图正常）；`xfce4-terminal`、`thunar`、`onboard` 可启动。
 
 ## 3. 已知限制 / 后续
+- 屏幕圆角/挖孔/密度参数与 HiDPI 方案见 `docs/display-corners-hidpi.md`（含 X11 XShape 圆角遮罩工具 `tools/sky-corners.py`，110 px 半径）。
 - 没有硬件 GL（M12 GPU）：glamor 被拒 → shadowfb/llvmpipe，1080x2460 竖屏拖窗略慢；横屏更顺。GPU 驱动就绪后自动受益。
 - 旋转：默认已是横屏（`--rotate left`）+ 匹配的触摸校准矩阵；若想换回竖屏或反向横屏，需要同时改 `sky-display-setup` 的 xrandr 参数与 `30-sky-touch-rotate.conf` 的矩阵并重启 LightDM（`xinput` 包未装，不能运行时热改）。
 - 中文界面：只有 `C.UTF-8`（没装 `locales` 包），中文内容显示正常（Noto CJK），UI 语言是英文；要中文界面需加 `locales` 并生成 `zh_CN.UTF-8`。

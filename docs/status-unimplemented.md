@@ -1,4 +1,4 @@
-# What still does not work (status 2026-11-06)
+# What still does not work (status 2026-11-06, updated 2026-12-26)
 
 Everything below was checked against this tree and the stock images of the Japanese variant
 (`sky_jp_global_images_OS1.0.13.0.UMWJPXM_14.0`), not from memory. "Missing" means no
@@ -14,8 +14,10 @@ mainline driver, no DT node, or both.
 | USB gadget: CDC ACM + CDC NCM + SSH | ✅ (needs `iommus = <&apps_smmu 0x540 0>` once high memory is enabled) |
 | RAM | ✅ 4 GB unit → ~3.2 GB usable (five segments) |
 | power / charging (ADSP + QRTR + `pmic-glink`) | ✅ |
-| touch (NT36672C, GPI DMA, runtime recovery) | 🚧 **partial** — raw evdev only, no desktop/WM test |
+| touch (NT36672C, GPI DMA, runtime recovery) | ✅ works — driven through Xfce/libinput since M10 (landscape calibration matrix) |
 | Wi-Fi (WCN6750 via the out-of-tree `qcacld-3.0` port) | ✅ works, still being optimised |
+| Bluetooth (WCN3950 via `hci_qca` over UART2) | ✅ works (M9) — `qcom,wcn3950-bt` + BlueZ; see `docs/m9-bluetooth.md` |
+| Debian userland / desktop (M10) | ✅ works — NetworkManager, zram, Xfce4 + LightDM; see `docs/m10-userland.md` |
 
 ## 2. Not implemented
 
@@ -26,7 +28,6 @@ mainline driver, no DT node, or both.
 | **Audio** | `CONFIG_SND_SOC=y` but no sound card, no codec node, no LPASS | the codec is **WCD937x** (vendor DT: `qcom,wcd937x-codec`, `qcom,wcd937x-slave`). Needs an ASoC machine driver + codec + LPASS macro/tx-macro bring-up. |
 | **Modem / calls / SMS / mobile data** | no MPSS remoteproc node in our DTS (only ADSP and WPSS exist) | MPSS would need `qcom,sm4450-mpss-pas`, the `modem.mdt` split firmware from `NON-HLOS.bin`, and a data path (rmnet) — a large project on its own. |
 | **Touch on other variants** | the same vendor build also ships `focaltech_8725_fw.bin` + `focaltech_ft8720/8725_hx.ini`, i.e. some Redmi 12 5G variants use a **FocalTech** controller instead of the Novatek NT36672C — another reason the touch recipe here is JP-unit specific |
-| **Bluetooth (WCN6750)** | M9, not started | `hci_qca` already matches `qcom,wcn6750-bt`; needs `enable-gpios`, the BT firmware from the vendor partition and the WPSS/AON state that Wi-Fi already sets up. |
 | **Fingerprint** | no driver | the vendor DT carries **two** variants: `fpc,fpc1020` and `goodix,fingerprint` (side-mounted). The vendor split-firmware also has `fpctzappfingerprint.b*` (TEE app), so the sensor itself is likely FPC on this unit. |
 | **NFC** | no driver | **NXP SN100/SN220** — the vendor image ships `libnfc-SN220.conf`, `libnfc-mtp-SN100*.conf`, `nfc_nci.nqx.default.hw.so`, `vendor.nxp.hardware.nfc@2.0-service` and `init_nfc_sn1xxx.rc`; our DT has only the `nfc_enable` pinctrl group. Mainline has no SN100 driver (only `nfcsim`/PN544 class). |
 | **Haptics (linear motor)** | no driver | `aw8695` (AWINIC) appears in the vendor image; the motor is not modelled in our DT. |

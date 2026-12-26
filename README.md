@@ -24,6 +24,16 @@ Linux system on top of it.
 
 Everything here was developed and verified on real hardware.
 
+> **Current state (2026-12-26):** the phone boots a **Debian 13 (trixie) arm64 rootfs**
+> from the `userdata` partition straight into an **Xfce desktop** (LightDM autologin,
+> user `sky` / password `sky`) with NetworkManager-managed Wi-Fi (scanning works),
+> Bluetooth (WCN3950, HCI over UART2), zram swap and working touch input.  The boot
+> image is **not flashed**: `boot_a`/`boot_b` still hold stock Android and the kernel is
+> started temporarily with `fastboot boot out/sky-debian/sky-debian-boot-v4.img`.
+> Details: [`docs/m10-userland.md`](docs/m10-userland.md),
+> [`docs/m9-bluetooth.md`](docs/m9-bluetooth.md),
+> [`docs/roadmap-debian-sky.zh.md`](docs/roadmap-debian-sky.zh.md).
+
 ---
 
 ## Status
@@ -37,9 +47,10 @@ Everything here was developed and verified on real hardware.
 | **M4** UFS storage | ✅ works | `userdata` (ext4, 108 GiB) mounted read/write, persistent logs |
 | **M5** display (DPU/DSI/panel) | ✅ works | DPU 8.6 + DSI 2.6 + `m19` panel at 1080x2460@90 with DSC, KTD3136 backlight, fbcon on `msmdrmfb` — [details](docs/m5-display.md) |
 | **M6** power / charging | ✅ works | ADSP firmware + QRTR + pd-mapper + pmic-glink, `battery`/`qcom-battmgr-*` power supplies — [details](docs/m6-power.md) |
-| **M7** touch (Novatek SPI) | 🚧 **partial** | NT36672C (Tianma M19) on QUPv3 wrapper 1 SE1 via GPI DMA, mainline regmap driver, SPI soft reset, bounded first-frame wait and runtime recovery. Verified **only on the `m19` panel** and **only from raw `/dev/input/event3` (`dd`) output** — never yet through a desktop/window manager, and the IC can still enter its own reset state once per long session (it heals itself in ≈1.3 s) — [details](docs/m7-touch.md), [2026-11-06 handoff](docs/handoff-20261106.md) |
+| **M7** touch (Novatek SPI) | ✅ works | NT36672C (Tianma M19) on QUPv3 wrapper 1 SE1 via GPI DMA, mainline regmap driver, SPI soft reset, bounded first-frame wait, ESD health poll and runtime recovery; now driven through Xfce/libinput (`Novatek NT36XXX Touchscreen`, keyed to the landscape rotation via libinput `CalibrationMatrix`) — [details](docs/m7-touch.md), [2026-11-06 handoff](docs/handoff-20261106.md), [M10](docs/m10-userland.md) |
 | **M8** Wi-Fi (WCN6750) | ✅ works *(still being optimised — bugs can appear at any time)* | Wi-Fi works through the out-of-tree **`qcacld-3.0`** stack ported to this kernel: [`sky-qcacld-3.0-mainline`](https://github.com/orange200213/sky-qcacld-3.0-mainline). The pure-mainline `ath11k` route is **closed** (hardware: the APSS cannot reach the CE/UMAC registers on this SNOC variant) — [why](docs/wifi-handoff/FINDINGS-session9-shadow-reg-confirmed.md), [qcacld handoff](docs/wifi-handoff/HANDOFF-qcacld-mainline.md), [status log](docs/m8-wifi.md) |
-| **M9** Bluetooth (WCN6750) | ⬜ not started | `hci_qca`/`btqca` support `qcom,wcn6750-bt` and the stack is built in; the `bluetooth` node is `disabled` and still uses vendor-style properties, and the `qca/msbtfw*.mbn` + `qca/msnv*.bin` firmware has to be pulled from the `bt_firmware` partition — [handoff](docs/bt-handoff/HANDOFF.md) |
+| **M9** Bluetooth | ✅ works | The controller on this board is a **WCN3950** (SOC version `0x40074130`, ROM `0x103`; the vendor DT node is misleadingly named `bt_wcn3990`), **not** a WCN6750: `compatible = "qcom,wcn3950-bt"`, firmware `qca/cmbtfw13.tlv` + `qca/cmnv13t.bin` from the `bluetooth_a` partition, four rails (l21b_1p8 / l23b_1p8 / l14b_1p15 / l7e_3), `local-bd-address` from the unit's real address, two small `hci_qca` fixes (drop the baudrate-change vendor event; keep IBS disabled because the firmware never sends WAKE_ACK), BlueZ + `sky-bt.service`; `hci0` is up and `bluetoothctl scan on` lists devices — [details](docs/m9-bluetooth.md) |
+| **M10** userland / desktop | ✅ works | Debian 13 arm64 rootfs: **NetworkManager** (wlan0 managed, D-Bus-activated wpa_supplicant, AP scan verified; usb0/p2p0/wifi-aware0 unmanaged), **zram** (`systemd-zram-generator`, zstd, 1.1 GiB swap, swappiness 100), **Xfce4 + LightDM** autologin (`sky`/`sky`), landscape output with matching libinput touch calibration matrix, firefox-esr / thunar / xfce4-terminal / onboard / nm-applet / fonts-noto-cjk, "Reboot to Android" helper — [details](docs/m10-userland.md), [roadmap](docs/roadmap-debian-sky.zh.md) |
 
 Current boot chain:
 
@@ -82,14 +93,16 @@ tools/         payload/boot-image packers and the DTS build helper
    and writes a small header the shim understands.
 4. **Boot image**: `shim/build-sky.sh` wraps the payload into an Android v4
    boot image with the shim as the "kernel".
-5. Flash **`boot_a` only**:
+5. Boot the current Debian image **without flashing** (`boot_a`/`boot_b` stay stock
+   Android; this is the policy since M9/M10):
 
 ```bash
-fastboot flash boot_a out/sky-shim-boot-v4.img
-fastboot reboot
+adb reboot bootloader
+fastboot boot out/sky-debian/sky-debian-boot-v4.img
 ```
 
-Recovery is always:
+(The original bring-up shim can still be flashed to `boot_a` as
+`fastboot flash boot_a out/sky-shim-boot-v4.img`; recovery is always:)
 
 ```bash
 fastboot flash boot_a /path/to/stock/boot.img
@@ -103,7 +116,7 @@ fastboot flash boot_a /path/to/stock/boot.img
 |------|-------|
 | SoC | Qualcomm SM4450 (ravelin), 4×A55 + 4×A78 |
 | RAM | 4 GB unit tested: five segments declared, **~3.2 GB usable** (`free -m` → 3259 MB); low bank at `0x80000000` |
-| Display | 1080×2460 LCD, `m19` panel, DSI, KTD3136 backlight |
+| Display | 1080×2460 LCD, `m19` panel, DSI, KTD3136 backlight; **rounded corners r = 110 px (40 dp)**, top-centre cutout 70×104 px, 440 dpi density, 30/48/60/90 Hz — [panel / corner / HiDPI notes](docs/display-corners-hidpi.md) |
 | Framebuffer left by ABL | `0xb8000000`, stride 4320, 43 MiB "splash region" |
 | Storage | UFS 4.0, 2 lanes, `/dev/sda` = 117 GiB LUN with `userdata` (108 GiB) |
 | USB | dwc3 + SNPS femto HS PHY (no USB3 here) |
@@ -113,7 +126,7 @@ fastboot flash boot_a /path/to/stock/boot.img
 
 Firmware inventory (what exists on the phone and where): `docs/firmware-inventory.md`.
 
-Still missing (sensors, camera, audio, modem, BT, fingerprint, NFC, haptics, GPU, video):
+Still missing (sensors, camera, audio, modem, fingerprint, NFC, haptics, GPU, video):
 `docs/status-unimplemented.md` — includes the sensor and camera part numbers identified from
 the stock firmware.
 
@@ -167,7 +180,22 @@ deliberately minimal.
 
 ### Bluetooth (M9)
 
-* `docs/bt-handoff/HANDOFF.md` - the `uart2` + `qcom,wcn6750-bt` node as built, what
-  `hci_qca` really needs (enable-gpios, nine mainline rail names), the firmware naming for
-  `QCA_WCN6750` and how to iterate with DT overlays instead of flashing
-* `docs/bt-handoff/NEXT-PROMPT.md` - ready-to-paste brief for a fresh session
+* `docs/m9-bluetooth.md` - **result**: the chip is a WCN3950 (`0x40074130`),
+  `qcom,wcn3950-bt` + `qca/cmbtfw13.tlv`/`qca/cmnv13t.bin`, four rails,
+  `local-bd-address`, the two `hci_qca` WCN3950 quirks; `hci0` up, `bluetoothctl scan on`
+  works
+* `docs/bt-handoff/HANDOFF.md`, `docs/bt-handoff/NEXT-PROMPT.md` - historical
+  `qcom,wcn6750-bt` handoff kept as a record (the controller turned out not to be a
+  WCN6750; its firmware files are not used)
+
+### Debian userland / desktop (M10)
+
+* `docs/m10-userland.md` - NetworkManager (wlan0 managed, usb0/p2p0/wifi-aware0
+  unmanaged), zram (zstd, `zram-size = ram`, swappiness 100), Xfce4 + LightDM autologin
+  (`sky`/`sky`), landscape output + libinput touch calibration matrix,
+  `sky-reboot-android`, package list and verification log
+* `docs/roadmap-debian-sky.zh.md` - the M9–M19 roadmap with current status
+* `docs/display-corners-hidpi.md` - panel metrics from Android dumpsys: rounded
+  corners (110 px / 40 dp), cutout, modes/density; X11 corner-mask helper
+  (`tools/sky-corners.py`) and HiDPI options (xsettings 2×, xrandr `--scale`,
+  per-toolkit env vars)
