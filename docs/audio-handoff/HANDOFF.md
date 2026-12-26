@@ -461,3 +461,59 @@ probe）。
 * 设备当前状态：Linux Xfce 桌面（横屏 2460×1080，Sky 用户 `sky`/`sky`），网络 usb0 SSH 可用，
   Wi-Fi 扫描正常但未连 AP（无凭据）；圆角遮罩 demo 进程（`/tmp/sky-corners.py`）还在跑，
   重启会消失（未持久化）。
+
+---
+
+## 8. 进展记录（2026-12-26 深夜，M11-02 已上机 + Phase 0/1）
+
+**已并入的改动（未提交时的中间状态）**：
+* `tools/build-sky.sh`：打开 §2 全部音频配置并加入校验列表（`SOUND SND_SOC SND_SOC_QCOM
+  SND_SOC_SC8280XP SND_SOC_WCD937X_SDW SND_SOC_QDSP6 SND_SOC_LPASS_{RX,TX,VA}_MACRO
+  SOUNDWIRE SOUNDWIRE_QCOM QCOM_APR PINCTRL_LPASS_LPI PINCTRL_SM8450_LPASS_LPI`）。
+* Codex 第一轮（M11-02）：`kernel/patches-build/extra/0005-ASoC-qcom-sc8280xp-add-sm4450-sndcard.patch`
+  （`sm4450_priv_data` driver_name `"sm4450"` + `qcom,sm4450-sndcard`）与
+  `dts/sm4450-xiaomi-sky.dts`（`sound` 节点 WCD Playback / WCD Capture / VA Capture 三条
+  dai-link、`lpass_tlmm` `core`+`audio` 时钟、rx/tx/va macro 时钟修正）。
+* `tools/build-sky-debian.sh`：预加 `alsa-utils,alsa-ucm-conf,pipewire,pipewire-pulse,
+  pipewire-alsa,wireplumber,pavucontrol`（新 `pkg_id` → 13.9 min mmdebstrap 一次）。
+* `audio-topology/`：拷入上游 **linux-msm/audioreach-topology** 快照（commit
+  `592149f12d1606ba905f4a70dfa4d436c3aac160`，无 `.git`/`build`，约 0.5 MB），WSL 已装
+  `cmake/m4/alsa-utils(alsatplg)`，`cmake -B build && cmake --build build` 可离线编译所有
+  参考 `-tplg.bin`（含 `qcm6490/QCM6490-IDP-tplg.bin`）。
+
+**上机日志**（`docs/audio-handoff/logs/`）：
+* `20261226-2305-phase0-kernel.txt`：开机 37 s。
+* `20261226-2308-phase1-card.txt` / `...phase1-pcm-tests.txt`：临时装上参考拓扑并 bind 后。
+
+**实测结果**：
+1. ✅ ADSP + `msm/adsp/audio_pd` PDR、`qcom,q6apm`(2:1)/`q6prm`(2:2)、SoundWire master
+   `3210000.soundwire`/`33b0000.soundwire`、WCD9370 SDW slave 绑定
+   （`sdw:2:0:0217:010a:00:4`/`...:3:`）、`vreg_l20b_1p7`/`vreg_l21b_1p8` 全正常。
+2. ❌ 缺拓扑：`tplg firmware loading qcom/sm4450/Xiaomi Redmi 12 5G-tplg.bin failed -2`
+   → 卡注册失败（`kernel: qcom/<driver_name>/<card->name>-tplg.bin`，`driver_name="sm4450"`，
+   `card->name` = `sound` 节点 `model`）。
+3. ✅ 临时把 `audio-topology` 的 `QCM6490-IDP-tplg.bin` 放到
+   `/lib/firmware/qcom/sm4450/Xiaomi Redmi 12 5G-tplg.bin` 并
+   `echo sound > /sys/bus/platform/drivers/snd-sc8280xp/bind` 后：
+   `card 0 [X5G]: sm4450 - Xiaomi Redmi 12 5G` 注册成功；PCM
+   `MultiMedia1 Playback`(dev0) / `MultiMedia2 Capture`(dev1) / `MultiMedia3 Playback`(dev2) /
+   `MultiMedia4 Capture`(dev3)；`Xiaomi Redmi 12 5G Headset Jack` input 出现；
+   `amixer -c0 scontrols` 有全部 WCD937x 控件（HPHL/HPHR/EAR_PA/ADC/DMIC…）。
+4. ❌ 所有 PCM open 都 `-22 (Invalid argument)`；dmesg：
+   `MultiMedia1 Playback: ASoC: no backend DAIs enabled...`。原因对照参考拓扑
+   `qcm6490/QCM6490-IDP.m4`：`MultiMedia1 Playback`(stream0) → `WSA_CODEC_DMA_RX_0`
+   （本机没有 WSA 后端）；`MultiMedia3 Playback`→`RX_CODEC_DMA_RX_0`；
+   `MultiMedia2 Capture`→`VA_CODEC_DMA_TX_0`；`MultiMedia4 Capture`→`TX_CODEC_DMA_TX_3`
+   → 需要自建 sm4450-sky 拓扑把 playback 指到 RX_CODEC_DMA_RX_0。
+5. ❌ `qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1` ×4 → 解码为
+   `PRM_CMD_REQUEST_HW_RSC (0x0100100F)` 返回 `ADSP_EFAILED (1)`，即 ADSP 拒绝
+   `q6prm_vote_lpass_core_hw()` 的 `LPASS_HW_MACRO_VOTE`/`LPASS_HW_DCODEC_VOTE` 投票
+   → 4 个 `__pm_clk_enable ... error -22`（va_macro/tx_macro/rx_macro/lpass-lpi-pinctrl）。
+6. 其它告警：`va_macro: supply vdd-micb not found, using dummy regulator`；soundwire
+   `din/dout-ports` 与 controller 读数不一致（rx 应 1/6，tx 应 4）；WCD937x 静态通道映射
+   告警；`APM_CMD_GET_SPF_STATE (0x0101021)` 开机一次 5 s 超时（之后仍能载 tplg/注册卡）。
+
+**下一步**：`docs/audio-handoff/NEXT-PROMPT-codex.md` 已更新为第二轮（M11-03）：
+自建 `audio-topology/sm4450/sm4450-sky.m4`（WCD RX/TX + VA，去 WSA）、DTS 小修
+（`model = "sm4450-sky"`、`vdd-micb-supply`、swr din/dout ports）、以及针对
+`PRM_CMD_REQUEST_HW_RSC` 被拒的 `0006-*.patch` 方案。

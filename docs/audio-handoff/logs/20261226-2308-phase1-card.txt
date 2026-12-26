@@ -1,0 +1,99 @@
+== cards ==
+ 0 [X5G            ]: sm4450 - Xiaomi Redmi 12 5G
+                      Xiaomi Redmi 12 5G
+== pcm ==
+00-00: MultiMedia1 Playback (*) :  : playback 1
+00-01: MultiMedia2 Capture (*) :  : capture 1
+00-02: MultiMedia3 Playback (*) :  : playback 1
+00-03: MultiMedia4 Capture (*) :  : capture 1
+== aplay -l ==
+**** List of PLAYBACK Hardware Devices ****
+card 0: X5G [Xiaomi Redmi 12 5G], device 0: MultiMedia1 Playback (*) []
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+card 0: X5G [Xiaomi Redmi 12 5G], device 2: MultiMedia3 Playback (*) []
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+== arecord -l ==
+**** List of CAPTURE Hardware Devices ****
+card 0: X5G [Xiaomi Redmi 12 5G], device 1: MultiMedia2 Capture (*) []
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+card 0: X5G [Xiaomi Redmi 12 5G], device 3: MultiMedia4 Capture (*) []
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+== amixer scontrols ==
+Simple mixer control 'ADC1',0
+Simple mixer control 'ADC1_MIXER',0
+Simple mixer control 'ADC2',0
+Simple mixer control 'ADC2 MUX',0
+Simple mixer control 'ADC2_MIXER',0
+Simple mixer control 'ADC3',0
+Simple mixer control 'AUX_HPF',0
+Simple mixer control 'AUX_RDAC',0
+Simple mixer control 'CLSH PA',0
+Simple mixer control 'DEC0 MODE',0
+Simple mixer control 'DEC0_BCS',0
+Simple mixer control 'DEC1 MODE',0
+Simple mixer control 'DEC2 MODE',0
+Simple mixer control 'DEC3 MODE',0
+Simple mixer control 'DEC4 MODE',0
+Simple mixer control 'DEC5 MODE',0
+Simple mixer control 'DEC6 MODE',0
+Simple mixer control 'DEC7 MODE',0
+Simple mixer control 'DMIC0',0
+Simple mixer control 'DMIC1',0
+Simple mixer control 'DMIC2',0
+Simple mixer control 'DMIC3',0
+Simple mixer control 'DMIC4',0
+Simple mixer control 'DMIC5',0
+Simple mixer control 'DSD_L',0
+Simple mixer control 'DSD_R',0
+Simple mixer control 'EAR_PA',0
+Simple mixer control 'EAR_RDAC',0
+Simple mixer control 'HPH Type',0
+Simple mixer control 'HPHL',0
+Simple mixer control 'HPHL Impedance',0
+Simple mixer control 'HPHL_COMP',0
+Simple mixer control 'HPHL_RDAC',0
+Simple mixer control 'HPHR',0
+Simple mixer control 'HPHR Impedance',0
+Simple mixer control 'HPHR_COMP',0
+Simple mixer control 'HPHR_RDAC',0
+Simple mixer control 'IIR0 INP0',0
+Simple mixer control 'IIR0 INP0 MUX',0
+Simple mixer control 'IIR0 INP1',0
+== speaker-test 5s ==
+
+speaker-test 1.2.14
+
+Playback device is hw:0,0
+Stream parameters are 48000Hz, S16_LE, 2 channels
+Sine wave rate is 440.0000Hz
+Playback open error: -22,Invalid argument
+== dmesg after playback ==
+[   61.937308] [schedu][0x519a0b8e][19:39:05.335056] wlan: [1115:I:OSIF] vdev 0, scan id 40964 type COMPLETED(1) reason COMPLETED(1) scan found 7 bss
+[   69.026475] [schedu][0x59b6f339][19:39:12.424225] wlan: [1115:I:OSIF] scan start scan id 40965
+[   70.945311] [schedu][0x5be91bd9][19:39:14.343059] wlan: [1115:I:OSIF] vdev 0, scan id 40965 type COMPLETED(1) reason COMPLETED(1) scan found 5 bss
+[   82.031725] [schedu][0x6899133e][19:39:25.429452] wlan: [1115:I:OSIF] scan start scan id 40966
+[   83.948147] [schedu][0x6aca85ce][19:39:27.345859] wlan: [1115:I:OSIF] vdev 0, scan id 40966 type COMPLETED(1) reason COMPLETED(1) scan found 6 bss
+[  101.036990] [schedu][0x7e5907d0][19:39:44.434739] wlan: [1115:I:OSIF] scan start scan id 40967
+[  102.955255] [schedu][0x808b05a4][19:39:46.353003] wlan: [1115:I:OSIF] vdev 0, scan id 40967 type COMPLETED(1) reason COMPLETED(1) scan found 6 bss
+[  129.045732] [schedu][0x9e66b775][19:40:12.443481] wlan: [1115:I:OSIF] scan start scan id 40968
+[  130.965041] [schedu][0xa0990390][19:40:14.362789] wlan: [1115:I:OSIF] vdev 0, scan id 40968 type COMPLETED(1) reason COMPLETED(1) scan found 6 bss
+[  164.197290] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[  164.197325] va_macro 33f0000.codec: __pm_clk_enable: failed to enable clk 000000002932694e, error -22
+[  164.198058] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[  164.198078] tx_macro 3220000.codec: __pm_clk_enable: failed to enable clk 00000000c3014991, error -22
+[  164.198313] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[  164.198328] qcom-sm8450-lpass-lpi-pinctrl 3440000.pinctrl: __pm_clk_enable: failed to enable clk 00000000513789d2, error -22
+[  164.199016] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[  164.199034] rx_macro 3200000.codec: __pm_clk_enable: failed to enable clk 0000000019b95253, error -22
+[  164.217024] snd-sc8280xp sound: ASoC: Parent card not yet available, widget card binding deferred
+[  164.218604] va_macro 33f0000.codec: supply vdd-micb not found, using dummy regulator
+[  164.227847] ALSA: Control name 'stream0.vol_ctrl0 MultiMedia1 Playback Volume' truncated to 'stream0.vol_ctrl0 MultiMedia1 Playback Volu'
+[  164.228168] ALSA: Control name 'stream2.vol_ctrl2 MultiMedia3 Playback Volume' truncated to 'stream2.vol_ctrl2 MultiMedia3 Playback Volu'
+[  164.233049] input: Xiaomi Redmi 12 5G Headset Jack as /devices/platform/sound/sound/card0/input2
+[  172.021147] [schedu][0xcf952b87][19:40:55.418895] wlan: [1115:I:OSIF] scan start scan id 40969
+[  173.938699] [schedu][0xd1c6f3dd][19:40:57.336446] wlan: [1115:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 4 bss
+[  181.005888]  MultiMedia1 Playback: ASoC: no backend DAIs enabled for MultiMedia1 Playback, possibly missing ALSA mixer-based routing or UCM profile

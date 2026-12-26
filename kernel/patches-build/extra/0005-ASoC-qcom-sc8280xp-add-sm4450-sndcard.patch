@@ -1,0 +1,31 @@
+Subject: [PATCH] ASoC: qcom: sc8280xp: add SM4450 sound card support
+
+Use the same DAPM widgets and WCD jack handling as QCM6490 IDP.
+Give SM4450 its own driver name so AudioReach looks for the board
+topology under qcom/sm4450/.
+
+---
+--- a/sound/soc/qcom/sc8280xp.c
++++ b/sound/soc/qcom/sc8280xp.c
+@@ -505,6 +505,13 @@ static const struct qcom_snd_soc_common sc8280xp_priv_data = {
+ 	.wcd_jack = true,
+ };
+ 
++static const struct qcom_snd_soc_common sm4450_priv_data = {
++	.driver_name = "sm4450",
++	.dapm_widgets = sc8280xp_dapm_widgets,
++	.num_dapm_widgets = ARRAY_SIZE(sc8280xp_dapm_widgets),
++	.wcd_jack = true,
++};
++
+ static const struct qcom_snd_soc_common sm8450_priv_data = {
+ 	.driver_name = "sm8450",
+ 	.dapm_widgets = sc8280xp_dapm_widgets,
+@@ -571,6 +578,7 @@ static const struct of_device_id snd_sc8280xp_dt_match[] = {
+ 	{ .compatible = "qcom,qcs9075-sndcard", .data = &qcs9100_priv_data },
+ 	{ .compatible = "qcom,qcs9100-sndcard", .data = &qcs9100_priv_data },
+ 	{ .compatible = "qcom,sc8280xp-sndcard", .data = &sc8280xp_priv_data },
++	{ .compatible = "qcom,sm4450-sndcard", .data = &sm4450_priv_data },
+ 	{ .compatible = "qcom,sm8450-sndcard", .data = &sm8450_priv_data },
+ 	{ .compatible = "qcom,sm8475-sndcard", .data = &sm8475_priv_data },
+ 	{ .compatible = "qcom,sm8550-sndcard", .data = &sm8550_priv_data },

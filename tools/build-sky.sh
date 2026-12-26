@@ -215,14 +215,25 @@ tr -d '\r' < "$repo/kernel/configs/sky-m1.config" > "$config"
     --enable SM_DISPCC_4450 --enable SM_GPUCC_4450 \
     --enable BT --enable BT_LE --enable BT_HCIUART --enable BT_HCIUART_QCA \
     --enable RFKILL --enable HID --enable UHID --enable BT_HIDP \
-    --enable ZRAM --enable ZRAM_BACKEND_ZSTD --enable ZRAM_BACKEND_LZO
+    --enable ZRAM --enable ZRAM_BACKEND_ZSTD --enable ZRAM_BACKEND_LZO \
+    --enable SOUND --enable SND --enable SND_SOC \
+    --enable SND_SOC_QCOM --enable SND_SOC_QCOM_COMMON --enable SND_SOC_QCOM_SDW \
+    --enable QCOM_APR --enable SOUNDWIRE --enable SOUNDWIRE_QCOM \
+    --enable SND_SOC_SC8280XP --enable SND_SOC_WCD937X_SDW \
+    --enable SND_SOC_LPASS_RX_MACRO --enable SND_SOC_LPASS_TX_MACRO \
+    --enable SND_SOC_LPASS_VA_MACRO --enable SND_SOC_LPASS_MACRO_COMMON \
+    --enable PINCTRL_LPASS_LPI --enable PINCTRL_SM8450_LPASS_LPI
 
 "${kmake[@]}" olddefconfig
 for symbol in MODULES PACKET CFG80211 QRTR QRTR_SMD IIO QCOM_QMI_HELPERS QCOM_Q6V5_PAS \
               QCOM_PMIC_GLINK BATTERY_QCOM_BATTMGR QCOM_PD_MAPPER \
               INTERCONNECT_QCOM_SM4450 SCSI_UFS_QCOM DRM_MSM DRM_PANEL_XIAOMI_M19 \
               BACKLIGHT_KTD3136 TOUCHSCREEN_NT36XXX_ML BT BT_HCIUART_QCA RFKILL \
-              HID UHID BT_HIDP ZRAM ZRAM_BACKEND_ZSTD; do
+              HID UHID BT_HIDP ZRAM ZRAM_BACKEND_ZSTD \
+              SOUND SND_SOC SND_SOC_QCOM SND_SOC_SC8280XP SND_SOC_WCD937X_SDW \
+              SND_SOC_QDSP6 SND_SOC_LPASS_RX_MACRO SND_SOC_LPASS_TX_MACRO \
+              SND_SOC_LPASS_VA_MACRO SOUNDWIRE SOUNDWIRE_QCOM QCOM_APR \
+              PINCTRL_LPASS_LPI PINCTRL_SM8450_LPASS_LPI; do
     grep -qx "CONFIG_$symbol=y" "$config" || die "Kconfig did not enable $symbol."
 done
 "${kmake[@]}" -j"$jobs" Image qcom/sm4450-xiaomi-sky.dtb modules

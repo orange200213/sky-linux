@@ -1,0 +1,41 @@
+== wav formats ==
+-rw-r--r-- 1 root root 137134 Apr 14  2025 /usr/share/sounds/alsa/Front_Center.wav
+== 1) aplay hw:0,2 (MultiMedia3 = WCD playback) ==
+aplay: main:850: audio open error: Invalid argument
+[  164.227847] ALSA: Control name 'stream0.vol_ctrl0 MultiMedia1 Playback Volume' truncated to 'stream0.vol_ctrl0 MultiMedia1 Playback Volu'
+[  164.228168] ALSA: Control name 'stream2.vol_ctrl2 MultiMedia3 Playback Volume' truncated to 'stream2.vol_ctrl2 MultiMedia3 Playback Volu'
+[  164.233049] input: Xiaomi Redmi 12 5G Headset Jack as /devices/platform/sound/sound/card0/input2
+[  172.021147] [schedu][0xcf952b87][19:40:55.418895] wlan: [1115:I:OSIF] scan start scan id 40969
+[  173.938699] [schedu][0xd1c6f3dd][19:40:57.336446] wlan: [1115:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 4 bss
+[  181.005888]  MultiMedia1 Playback: ASoC: no backend DAIs enabled for MultiMedia1 Playback, possibly missing ALSA mixer-based routing or UCM profile
+== 2) arecord hw:0,3 (MultiMedia4 = WCD capture) 1s ==
+arecord: main:850: audio open error: Invalid argument
+ls: cannot access '/tmp/rec3.wav': No such file or directory
+[  164.227847] ALSA: Control name 'stream0.vol_ctrl0 MultiMedia1 Playback Volume' truncated to 'stream0.vol_ctrl0 MultiMedia1 Playback Volu'
+[  164.228168] ALSA: Control name 'stream2.vol_ctrl2 MultiMedia3 Playback Volume' truncated to 'stream2.vol_ctrl2 MultiMedia3 Playback Volu'
+[  164.233049] input: Xiaomi Redmi 12 5G Headset Jack as /devices/platform/sound/sound/card0/input2
+[  172.021147] [schedu][0xcf952b87][19:40:55.418895] wlan: [1115:I:OSIF] scan start scan id 40969
+[  173.938699] [schedu][0xd1c6f3dd][19:40:57.336446] wlan: [1115:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 4 bss
+[  181.005888]  MultiMedia1 Playback: ASoC: no backend DAIs enabled for MultiMedia1 Playback, possibly missing ALSA mixer-based routing or UCM profile
+== 3) arecord hw:0,1 (MultiMedia2 = VA capture) 1s ==
+arecord: main:850: audio open error: Invalid argument
+ls: cannot access '/tmp/rec1.wav': No such file or directory
+[  164.227847] ALSA: Control name 'stream0.vol_ctrl0 MultiMedia1 Playback Volume' truncated to 'stream0.vol_ctrl0 MultiMedia1 Playback Volu'
+[  164.228168] ALSA: Control name 'stream2.vol_ctrl2 MultiMedia3 Playback Volume' truncated to 'stream2.vol_ctrl2 MultiMedia3 Playback Volu'
+[  164.233049] input: Xiaomi Redmi 12 5G Headset Jack as /devices/platform/sound/sound/card0/input2
+[  172.021147] [schedu][0xcf952b87][19:40:55.418895] wlan: [1115:I:OSIF] scan start scan id 40969
+[  173.938699] [schedu][0xd1c6f3dd][19:40:57.336446] wlan: [1115:I:OSIF] vdev 0, scan id 40969 type COMPLETED(1) reason COMPLETED(1) scan found 4 bss
+[  181.005888]  MultiMedia1 Playback: ASoC: no backend DAIs enabled for MultiMedia1 Playback, possibly missing ALSA mixer-based routing or UCM profile
+== 4) amixer hphl/hphr status ==
+Simple mixer control 'HPHL',0
+  Capabilities: volume volume-joined pswitch pswitch-joined
+  Playback channels: Mono
+  Capture channels: Mono
+  Limits: 0 - 20
+  Mono: 20 [100%] [1.40dB] Playback [off]
+Simple mixer control 'HPHL_RDAC',0
+  Capabilities: pswitch pswitch-joined
+  Playback channels: Mono
+  Mono: Playback [off]
+== full aplay --dump-hw-params hw:0,2 ==
+aplay: main:850: audio open error: Invalid argument

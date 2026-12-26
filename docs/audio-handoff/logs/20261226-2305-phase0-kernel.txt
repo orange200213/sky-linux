@@ -1,0 +1,134 @@
+===== M11 audio probe: 2026-04-13 19:38:40 uptime=37.20s =====
+== kernel ==
+7.3.0-sky
+== dmesg (audio/apr/q6apm/q6prm/lpass/soundwire/wcd937x/aw87) ==
+[    0.000000] OF: reserved mem: 0x0000000087300000..0x0000000089bfffff (41984 KiB) nomap non-reusable adsp@87300000
+               adsp@87300000 (0x0000000087300000--0x0000000089c00000) overlaps with ipa-fw@89400000 (0x0000000089400000--0x0000000089410000)
+[    0.015417] CPU features: detected: RCpc load-acquire (LDAPR)
+[    0.046416] Advanced Linux Sound Architecture Driver Initialized.
+[    0.334428] remoteproc remoteproc0: adsp is available
+[    0.334654] remoteproc remoteproc0: Direct firmware load for qcom/sm4450/xiaomi-sky/adsp.mdt failed with error -2
+[    0.334706] remoteproc remoteproc0: powering up adsp
+[    0.334761] remoteproc remoteproc0: Direct firmware load for qcom/sm4450/xiaomi-sky/adsp.mdt failed with error -2
+[    1.009832]   No soundcards found.
+[    6.209619] remoteproc remoteproc0: powering up adsp
+[    6.213147] remoteproc remoteproc0: Booting fw image qcom/sm4450/xiaomi-sky/adsp.mdt, size 7164
+[    6.490890] remoteproc remoteproc0: remote processor adsp is now up
+[    6.522575] PDR: Indication received from msm/adsp/audio_pd, state: 0x1fffffff, trans-id: 1
+[    6.527319] PDR: Indication received from msm/adsp/charger_pd, state: 0x1fffffff, trans-id: 1
+[    6.528544] qcom,apr 3000000.remoteproc:glink-edge.adsp_apps.-1.-1: Adding APR/GPR dev: gprsvc:service:2:1
+[   11.743422] qcom-apm gprsvc:service:2:1: CMD timeout for [1001021] opcode
+[   11.744233] platform 3000000.remoteproc:glink-edge:gpr:service@1:dais: Adding to iommu group 9
+[   11.758182] qcom,apr 3000000.remoteproc:glink-edge.adsp_apps.-1.-1: Adding APR/GPR dev: gprsvc:service:2:2
+[   11.786886] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[   11.795538] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[   11.801986] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[   11.808990] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[   11.809042] qcom-sm8450-lpass-lpi-pinctrl 3440000.pinctrl: __pm_clk_enable: failed to enable clk 00000000513789d2, error -22
+[   11.814616] qcom-soundwire 3210000.soundwire: din-ports (0) mismatch with controller (1)
+[   11.814664] qcom-soundwire 3210000.soundwire: dout-ports (5) mismatch with controller (6)
+[   11.817893] wcd9370-codec sdw:2:0:0217:010a:00:4: Static channel mapping not specified using device channel maps
+[   11.823921] qcom-soundwire 33b0000.soundwire: din-ports (3) mismatch with controller (4)
+[   11.829568] wcd9370-codec sdw:3:0:0217:010a:00:3: Static channel mapping not specified using device channel maps
+[   11.834905] wcd937x_codec audio-codec: bound sdw:2:0:0217:010a:00:4 (ops wcd_sdw_component_ops)
+[   11.835026] wcd937x_codec audio-codec: bound sdw:3:0:0217:010a:00:3 (ops wcd_sdw_component_ops)
+[   11.859577] qcom-apm gprsvc:service:2:1: Direct firmware load for qcom/sm4450/Xiaomi Redmi 12 5G-tplg.bin failed with error -2
+[   11.859637] qcom-apm gprsvc:service:2:1: tplg firmware loading qcom/sm4450/Xiaomi Redmi 12 5G-tplg.bin failed -2
+[   11.859651] qcom-apm gprsvc:service:2:1: ASoC error (-2): at snd_soc_component_probe() on gprsvc:service:2:1
+[   11.859728] snd-sc8280xp sound: ASoC: failed to instantiate card -2
+[   11.861904] snd-sc8280xp sound: probe with driver snd-sc8280xp failed with error -2
+== /proc/asound ==
+--- no soundcards ---
+ 33:        : timer
+== aplay -l / arecord -l ==
+/usr/bin/aplay
+/usr/bin/amixer
+/usr/bin/speaker-test
+/usr/bin/arecord
+aplay: device_list:279: no soundcards found...
+arecord: device_list:279: no soundcards found...
+== amixer controls (if any) ==
+Invalid card number '0'.
+== soundwire bus ==
+sdw-master-2-0
+sdw-master-3-0
+sdw:2:0:0217:010a:00:4
+sdw:3:0:0217:010a:00:3
+--- /sys/bus/soundwire/devices/sdw:2:0:0217:010a:00:4/
+Attached
+consumer:platform:audio-codec
+dev-properties
+device_number
+dp0_sink
+dp1_sink
+dp2_sink
+dp3_sink
+dp4_sink
+driver
+modalias
+of_node
+power
+--- /sys/bus/soundwire/devices/sdw:3:0:0217:010a:00:3/
+Attached
+consumer:platform:audio-codec
+consumer:soundwire:sdw:2:0:0217:010a:00:4
+dev-properties
+device_number
+dp0_src
+dp1_src
+dp2_src
+dp3_src
+dp4_src
+driver
+modalias
+of_node
+== asoc debugfs ==
+components
+dais
+dapm_pop_time
+== regulators used by codec ==
+vreg_l20b_1p7: state=enabled microvolts=1800000 users=1
+vreg_l21b_1p8: state=enabled microvolts=1800000 users=4
+== sound-related sysfs ==
+timer
+===== end =====
+
+== full dmesg audio/machine lines ==
+[    0.000000] OF: reserved mem: 0x0000000087300000..0x0000000089bfffff (41984 KiB) nomap non-reusable adsp@87300000
+               adsp@87300000 (0x0000000087300000--0x0000000089c00000) overlaps with ipa-fw@89400000 (0x0000000089400000--0x0000000089410000)
+[    0.015417] CPU features: detected: RCpc load-acquire (LDAPR)
+[    0.046416] Advanced Linux Sound Architecture Driver Initialized.
+[    0.334428] remoteproc remoteproc0: adsp is available
+[    0.334654] remoteproc remoteproc0: Direct firmware load for qcom/sm4450/xiaomi-sky/adsp.mdt failed with error -2
+[    0.334706] remoteproc remoteproc0: powering up adsp
+[    0.334761] remoteproc remoteproc0: Direct firmware load for qcom/sm4450/xiaomi-sky/adsp.mdt failed with error -2
+[    1.009832]   No soundcards found.
+[    6.209619] remoteproc remoteproc0: powering up adsp
+[    6.213147] remoteproc remoteproc0: Booting fw image qcom/sm4450/xiaomi-sky/adsp.mdt, size 7164
+[    6.490890] remoteproc remoteproc0: remote processor adsp is now up
+[    6.522575] PDR: Indication received from msm/adsp/audio_pd, state: 0x1fffffff, trans-id: 1
+[    6.527319] PDR: Indication received from msm/adsp/charger_pd, state: 0x1fffffff, trans-id: 1
+[    6.528544] qcom,apr 3000000.remoteproc:glink-edge.adsp_apps.-1.-1: Adding APR/GPR dev: gprsvc:service:2:1
+[   11.743422] qcom-apm gprsvc:service:2:1: CMD timeout for [1001021] opcode
+[   11.744233] platform 3000000.remoteproc:glink-edge:gpr:service@1:dais: Adding to iommu group 9
+[   11.758182] qcom,apr 3000000.remoteproc:glink-edge.adsp_apps.-1.-1: Adding APR/GPR dev: gprsvc:service:2:2
+[   11.786886] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[   11.795538] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[   11.801986] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[   11.808990] qcom-prm gprsvc:service:2:2: DSP returned error[100100f] 1
+[   11.809042] qcom-sm8450-lpass-lpi-pinctrl 3440000.pinctrl: __pm_clk_enable: failed to enable clk 00000000513789d2, error -22
+[   11.814616] qcom-soundwire 3210000.soundwire: din-ports (0) mismatch with controller (1)
+[   11.814664] qcom-soundwire 3210000.soundwire: dout-ports (5) mismatch with controller (6)
+[   11.817893] wcd9370-codec sdw:2:0:0217:010a:00:4: Static channel mapping not specified using device channel maps
+[   11.823921] qcom-soundwire 33b0000.soundwire: din-ports (3) mismatch with controller (4)
+[   11.829568] wcd9370-codec sdw:3:0:0217:010a:00:3: Static channel mapping not specified using device channel maps
+[   11.834905] wcd937x_codec audio-codec: bound sdw:2:0:0217:010a:00:4 (ops wcd_sdw_component_ops)
+[   11.835026] wcd937x_codec audio-codec: bound sdw:3:0:0217:010a:00:3 (ops wcd_sdw_component_ops)
+[   11.859577] qcom-apm gprsvc:service:2:1: Direct firmware load for qcom/sm4450/Xiaomi Redmi 12 5G-tplg.bin failed with error -2
+[   11.859637] qcom-apm gprsvc:service:2:1: tplg firmware loading qcom/sm4450/Xiaomi Redmi 12 5G-tplg.bin failed -2
+[   11.859651] qcom-apm gprsvc:service:2:1: ASoC error (-2): at snd_soc_component_probe() on gprsvc:service:2:1
+[   11.859728] snd-sc8280xp sound: ASoC: failed to instantiate card -2
+[   11.861904] snd-sc8280xp sound: probe with driver snd-sc8280xp failed with error -2
+
+== uptime ==
+37.50
