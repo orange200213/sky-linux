@@ -1,0 +1,463 @@
+# M11 音频 Handoff — WCD937x + LPASS AudioReach + SoundWire + AW87xxx PA
+
+状态：**准备完成，尚未开始改代码**（2026-12-26）。基础：M9 蓝牙、M10 桌面（Debian 13 + Xfce，
+NetworkManager + zram）已完成；设备通过 `fastboot boot out/sky-debian/sky-debian-boot-v4.img`
+启动（`boot_a`/`boot_b` 仍为原厂 Android，**不刷写**）。
+
+相关文件：`docs/audio-handoff/vendor-audio-nodes.dts`（原厂 DT 音频节点摘录）、
+`docs/audio-handoff/WORKFLOW.md`（operator/Codex 分工与流程）、
+`docs/audio-handoff/NEXT-PROMPT-codex.md`（给 Codex 的第一份任务书）、
+`tools/audio-check.sh`（设备端探测脚本）、`dts/sm4450-xiaomi-sky.dts`（完整板级 DTS，
+已从 patch 模式迁移为文件，可直接编辑）、`tools/build-sky.sh`（内核配置/构建）、
+`tools/build-sky-debian.sh`（rootfs 包）。
+
+---
+
+## 0. 结论（TL;DR）
+
+* **Codec**：WCD9370（SoundWire 版，vendor DT `qcom,wcd937x-codec` / 两个 slave
+  `qcom,wcd937x-rx-slave`、`wcd937x-tx-slave`；输出 HPH（3.5mm 耳机+MBHC 耳机检测）+ 麦克风
+  ADC / DMIC；**不负责喇叭**）。
+* **喇叭智能 PA**：AWINIC **AW87xxx**（vendor `awinic,aw87xxx_pa`，**I2C1 = i2c@984000 地址
+  0x58**，`aw-rx-port-id = <0x4000>`、`aw-rx-topo-id = <0x1000ff01>`，调音文件
+  `aw87xxx_acf.bin`（本仓库尚无）；原厂另有第二供应商 foursemi `fs15xx@34`（同样 I2C1）。
+  主线**没有** aw87xxx 驱动 → 喇叭要后续单独写最小驱动（见 §5 Phase 3）。
+* **SoC 音频子系统**：LPASS AudioReach（ADSP 固件内，GPR；`qcom,q6apm` / `qcom,q6prm` /
+  `qcom,q6apm-dais` / `qcom,q6apm-lpass-dais` / `qcom,q6prm-lpass-clocks`），LPASS 宏
+  rx/tx/va macro，SoundWire master ×2（RX = `soundwire@3210000`、TX = `soundwire@33b0000`）。
+* **巨大进展**：`dts/sm4450-xiaomi-sky.dts`（ROCKNIX SM4450 基础 + 我们迁移成完整文件）**已经
+  包含** ADSP remoteproc+glink+gpr+q6apm/q6prm 节点、`lpass_tlmm` pinctrl、`lpass_rxmacro`
+  (`codec@3200000`)、`swr_rx` (`soundwire@3210000`)、`lpass_txmacro` (`codec@3220000`)、
+  `swr_tx` (`soundwire@33b0000`)、`lpass_vamacro` (`codec@33f0000`)、`wcd937x` codec 节点
+  （supplies、`reset-gpios = <&tlmm 96 GPIO_ACTIVE_LOW>`、micbias、`qcom,rx-device`/
+  `qcom,tx-device`、MBHC 阈值）、`wcd_default` pinctrl(gpio96) 以及 `&lpass_tlmm` 下的
+  `rx_swr_active`/`tx_swr_active`/`lpi_i2s2_default` pinctrl。
+* **缺的三块**：
+  1. **内核配置全关**：当前 `.config` 是 `# CONFIG_SOUND is not set`（整个 sound 子系统、APR、
+     SoundWire、LPASS pinctrl 全没开）。
+  2. **没有 `sound` 机器节点**，且 machine 驱动 `sc8280xp.c` 的 compatible 表里没有 SM4450
+     （只有 `qcom,qcm6490-idp-sndcard`、`qcom,sc8280xp-sndcard` 等）。
+  3. **DTS 里几处时钟/属性与主线驱动期望不一致**（§3.3，需 Codex 改 dts）。
+* **主线 7.3 驱动齐全**（`SND_SOC_SC8280XP` machine + `SND_SOC_WCD937X_SDW` +
+  `SND_SOC_LPASS_{RX,TX,VA}_MACRO` + `SOUNDWIRE_QCOM` + `QCOM_APR` + `SND_SOC_QDSP6*`），
+  上游 **`qcm6490-idp.dts` + `qcs6490-audioreach.dtsi`** 是同款 WCD9370 + rx/tx/va macro +
+  SoundWire 的现成 DT 模板（见 §4.2）。
+* **ADSP 固件已经在跑**（M6：remoteproc adsp + `qcom/sm4450/xiaomi-sky/adsp.mdt` 已部署/加载，
+  pmic-glink/QRTR 正常）；音频 PD `avs/audio` / `msm/adsp/audio_pd` 由 ADSP 固件 + pd-mapper
+  提供（ROCKNIX 0005 已加 sm4450 pd-mapper 支持）。**不需要另找 LPASS 固件**（除非实测 q6apm
+  probe 报找不到 PD）。
+* ROCKNIX SM4450 补丁集中**已经自带**以下音频相关补丁（构建时自动应用到缓存树）：
+  0030 `sc8280xp: add MI2S clock and format support`、0031–0034 aw88166 改进、
+  0039 `soundwire: qcom: use EE0 link manager`、0056 `wcd937x: fix HPHL/HPHR Volume dB scale`。
+  （0031–0034 只对 aw88166 有效，本机是 aw87xxx，暂不相干。）
+
+---
+
+## 1. 硬件事实（来自原厂 Android 14 DT 与 dumpsys）
+
+完整原厂音频节点摘录在 `docs/audio-handoff/vendor-audio-nodes.dts`。
+
+### 1.1 声卡（vendor `sound` 节点，`/soc/spf_core_platform/sound`）
+
+```
+compatible = "qcom,waipio-asoc-snd";
+qcom,model = "ravelin-qrd-snd-card";
+asoc-codec = <&stub_codec>, <&lpass_cdc>, <&wcd937x_codec>, <&wsa881x_right>;
+asoc-codec-names = "msm-stub-codec.1", "lpass-cdc", "wcd937x_codec", "wsa-codec1";
+qcom,upd_backends_used = "wcd";
+qcom,wsa-max-devs = <0x0>;          /* 不用 WSA 音箱功放 */
+qcom,wsa881x-support = <0x1>;        /* wsa881x@21170213 okay，但 wsa-macro disabled */
+qcom,msm-mbhc-hphl-swh = <1>; qcom,msm-mbhc-gnd-swh = <1>;
+qcom,msm-mbhc-usbc-audio-supported = <0>;
+qcom,cdc-dmic01/23/45-gpios = <...>;
+qcom,mi2s-audio-intf = <1>; qcom,auxpcm-audio-intf = <1>; qcom,wcn-btfm = <1>;
+qcom,afe-rxtx-lb = <0>; qcom,ext-disp-audio-rx = <0>;
+clocks = <&lpass_audio_hw_vote>; clock-names = "lpass_audio_hw_vote";
+fsa4480-i2c-handle = <&fsa4480>;     /* USB-C 模拟开关，耳机/充电复用，可选 */
+audio-routing = "AMIC1","Analog Mic1", "AMIC1","MIC BIAS1",
+                "AMIC2","Analog Mic2", "AMIC2","MIC BIAS2",
+                "AMIC3","Analog Mic3", "AMIC3","MIC BIAS3",
+                "TX DMIC0","Digital Mic0", ... "TX DMIC3","Digital Mic3",
+                "IN1_HPHL","HPHL_OUT", "IN2_HPHR","HPHR_OUT", "IN3_AUX","AUX_OUT",
+                "RX_TX DEC0_INP","TX DEC0 MUX", ... "RX_TX DEC3_INP","TX DEC3 MUX",
+                "TX SWR_INPUT","WCD_TX_OUTPUT", "VA SWR_INPUT","VA_SWR_CLK",
+                "VA SWR_INPUT","WCD_TX_OUTPUT", "VA_AIF1 CAP","VA_SWR_CLK", ...
+```
+（vendor 的 routing 里**没有** Spkr/WSA 条目；喇叭走 AW87xxx 模拟功放。）
+
+### 1.2 原厂 LPASS/lpass-cdc 拓扑（`spf_core_platform/lpass-cdc`，`qcom,lpass-cdc`）
+
+* `lpass-cdc-clk-rsc-mngr`：时钟名 `tx_core_clk, rx_core_clk, wsa_core_clk, va_core_clk,
+  wsa2_core_clk, rx_tx_core_clk, wsa_tx_core_clk, wsa2_tx_core_clk`。
+* `va-macro@33F0000`（okay）：`qcom,lpass-cdc-va-macro`，`va_swr_master`（`qcom,swr-mstr`,
+  `swr_master_id=3`，`swrm-io-base=0x33b0000`，irq 0x1f0+0x208 [GIC SPI 496/520]，
+  ports 1–3）→ `wcd937x-tx-slave`（reg `<0x0a 0x1170223>`，okay；`wcd938x-tx-slave` disabled）。
+* `tx-macro@3220000`（okay）：`qcom,lpass-cdc-tx-macro`。
+* `rx-macro@3200000`（okay）：`qcom,lpass-cdc-rx-macro`，`rx_swr_master`（`swr_master_id=2`，
+  `swrm-io-base=0x3210000`，irq GIC SPI 155，ports 1–6）→ `wcd937x-rx-slave`
+  （reg `<0x0a 0x1170224>`，okay）。
+* `wsa-macro@3240000` / `wsa2-macro@31E0000`：**disabled**（所以 wsa883x/wsa881x 不用）。
+* `wcd937x-codec`（okay）：compatible `qcom,wcd937x-codec`，`qcom,split-codec = <1>`，
+  slave 引用 `qcom,rx-slave`/`qcom,tx-slave`，`qcom,wcd-rst-gpio-node =
+  /soc/msm_cdc_pinctrl@54`；电源：`cdc-vdd-buck`（= pm6450? 1.8V，`0x1b7740`）、
+  `cdc-vdd-rxtx` 1.8V、`cdc-vddpx` 1.8V、`cdc-vdd-mic-bias` 3.7V（`0x387520`）；
+  micbias1/2/3 = 2700mV（0xa8c）；`qcom,tx_swr_ch_map` / `qcom,rx_swr_ch_map` 通道映射
+  （见 vendor-audio-nodes.dts，主线 DT 不需要这些映射表）。
+* `wcd938x-codec` disabled（同封装双版本，本机是 937x）。
+* 模拟开关 `fsa4480`（I2C，vendor `fsa4480-i2c-handle` 在 sound 节点；原厂 fsa4480 节点需查
+  vendor DT，主线有 `drivers/usb/typec/mux/fsa4480.c`，可后配）。
+* `spkr_1_sd_n` / `spkr_2_sd_n` pinctrl（gpio）只给 WSA 用，本机 wsa-macro disabled → 不用。
+
+### 1.3 喇叭 PA：AW87xxx（I2C1 `i2c@984000`）
+
+* vendor 节点（在 `i2c@984000` = 我们 DTS 里的 **`i2c1: i2c@984000`** 下）：
+  ```
+  aw87xxx_pa@58 {
+      compatible = "awinic,aw87xxx_pa";
+      reg = <0x58>;
+      status = "okay";
+      aw-rx-port-id = <0x4000>;
+      aw-rx-topo-id = <0x1000ff01>;
+      dev_index = <0x0>;
+  };
+  fs15xx_pa@34 { compatible = "foursemi,fs15xx"; reg = <0x34>; status = "okay"; };
+  ```
+  （第二供应商 foursemi FS15xx 也在同一 I2C 总线上；我们板子实际用 AW87xxx，按 vendor 原厂
+  `aw87xxx_pa@58` okay 为准。）
+* AW87xxx 是**模拟输入智能功放**（取 WCD937x 的 HPH/AUX 模拟输出 → 驱动喇叭，带 ACD 保护 &
+  I2C 控音量/模式）；原厂用户态/内核驱动是 out-of-tree 的 `aw87xxx`（Xiaomi 的 awinic 驱动，
+  有 `aw87xxx_acf.bin` 调音文件——**本仓库 firmware/ 还没有这个文件**，需要从手机
+  `/vendor/firmware/`（或 `/odm/firmware/`）拉，设备回 Android 时可直接 `adb pull`/`dd`，或用
+  Magisk root 拷出来）。
+* 主线只有 awinic 的 I2S 智能功放 `aw88166.c`/`aw88261.c`/`aw88399.c`（不是同一个芯片）。
+  最小可用方案：写一个极小 I2C 驱动（probe / regmap / GPIO 或寄存器使能 + 可选 ACF 解析），
+  或先只靠 I2C 写入使能序列（需要 vendor 寄存器表：可从 Xiaomi 开源源码/ aw87xxx out-of-tree
+  驱动获取）。**Phase 3 再做**；Phase 1–2 先做耳机（WCD937x HPHL/HPHR + MBHC）与麦克风。
+
+### 1.4 供电/GPIO/总线（映射到我们 DTS）
+
+| 信号 | 原厂（vendor DT） | 主线 DTS（`dts/sm4450-xiaomi-sky.dts`，已存在） |
+|---|---|---|
+| WCD937x 复位 | `qcom,wcd-rst-gpio-node` = `/soc/msm_cdc_pinctrl@54` | `wcd937x: audio-codec` 节点 `reset-gpios = <&tlmm 96 GPIO_ACTIVE_LOW>`，`wcd_default` pinctrl（line 1652，gpio96 output-high drive 8） |
+| codec buck | `cdc-vdd-buck` 1.8V | `vdd-buck-supply = <&vreg_l20b_1p7>`（1.7–1.9V，`regulator-initial-mode HPM`，line 402） |
+| codec rxtx / vddpx | 1.8V | `vdd-rxtx-supply = <&vreg_l21b_1p8>`、`vdd-px-supply = <&vreg_l21b_1p8>`（line 408） |
+| mic bias | 3.7V | `vdd-mic-bias-supply = <&vph_pwr>`（`regulator-vph-pwr` 3.7V fixed）；`qcom,micbias{1,2,3}-microvolt = <1800000>` |
+| SWR RX 引脚 | LPI gpio 3(clk)/4,5(data) | `rx_swr_active` pinctrl（`&lpass_tlmm`，line 2331） |
+| SWR TX 引脚 | LPI gpio 0(clk)/1,2,14(data) | `tx_swr_active` pinctrl（line 2349） |
+| LPASS 宏基址 | rx 0x3200000 / tx 0x3220000 / va 0x33f0000；SWR io 0x3210000 / 0x33b0000；`lpass_tlmm` 0x3440000(+0x34d0000) | 同（已存在） |
+| 喇叭 PA | I2C1 `i2c@984000` @0x58（+fs15xx@34） | `i2c1: i2c@984000` 已存在（line 1956），**还没有 aw87xxx 子节点** |
+
+### 1.5 ADSP/固件
+
+* ADSP remoteproc 已启用：`remoteproc_adsp: remoteproc@3000000`（`compatible =
+  "qcom,sm4450-adsp-pas"`，line 695），固件 `qcom/sm4450/xiaomi-sky/adsp.mdt`（本地
+  `firmware/qcom/sm4450/xiaomi-sky/adsp.*`，已装进 rootfs `/lib/firmware`，M6 起加载正常），
+  `memory-region = <&adsp_mem>`，`qcom,qmp = <&aoss_qmp>`。
+* `glink-edge`（`label = "lpass"`）下已有 `gpr` 节点（`qcom,gpr`、`qcom,glink-channels =
+  "adsp_apps"`、`qcom,domain = <GPR_DOMAIN_ID_ADSP>`）→ `q6apm: service@1`
+  （`qcom,q6apm`、`qcom,protection-domain = "avs/audio", "msm/adsp/audio_pd"`，
+  子节点 `q6apmdai` = `qcom,q6apm-dais`、`q6apmbedai` = `qcom,q6apm-lpass-dais`）和
+  `q6prm: service@2`（`qcom,q6prm` + `q6prmcc` = `qcom,q6prm-lpass-clocks`）。
+* 结论：**ADSP 固件 + GPR 树已在 DT 里**，只差内核配置打开（GPR/q6apm 驱动）和 sound 节点。
+* `aw87xxx_acf.bin`：不在仓库（`firmware/` 无此文件）→ Phase 3 时从 Android 拉取
+  （记住：`firmware/` 在 .gitignore 里，不会进 git；需要时在 `firmware/SHA256SUMS` 记录）。
+
+### 1.6 用户态现状
+
+* Debian rootfs 已装 `bluez`、`NetworkManager`、`Xfce` 等（M9/M10）；**还没装 alsa-utils /
+  pipewire**（本次已在 `tools/build-sky-debian.sh` 的包列表预先加入
+  `alsa-utils,alsa-ucm-conf,pipewire,pipewire-pulse,pipewire-alsa,wireplumber,pavucontrol`。
+  ⚠️ 新增包会改变 `pkg_id` → 下次 rootfs 构建会重新跑 mmdebstrap bootstrap（约 13 分钟），
+  这是预期的一次性成本）。
+* `alsa-ucm-conf` 里没有 SM4450 的 UCM；先 `aplay/amixer` 验证，之后可以写
+  `/usr/share/alsa/ucm2/conf.d/...` 或直接 `alsactl` + 简单 UCM，或让 PipeWire 走 ALSA。
+
+---
+
+## 2. 当前内核状态与需要打开的配置
+
+`out/sky-debian/kernel/.config`（`7.3.0-sky`）当前：**`# CONFIG_SOUND is not set`**，
+`CONFIG_QCOM_APR=m`（无模块加载机制 → 必须 `=y`），`CONFIG_SOUNDWIRE` 未开，
+`CONFIG_PINCTRL_SM8450_LPASS_LPI=m`（应 `=y`），`CONFIG_PINCTRL_LPASS_LPI=m`（应 `=y`）。
+已有：`RPMSG=y`、`RPMSG_QCOM_GLINK_SMEM=y`、`CONFIG_QCOM_Q6V5_PAS=y`、`CONFIG_QRTR=y`、
+`CONFIG_QCOM_PD_MAPPER=y`、`CONFIG_QCOM_PMIC_GLINK=y`、`CONFIG_COMMON_CLK=y`、
+`CONFIG_QCOM_SMDUMP/RPROC` 相关、`CONFIG_MODULES=y`（但 rootfs 不装模块，全部要 `=y`）。
+
+`tools/build-sky.sh` 的 `--enable` 列表与校验列表需加入（Codex 输出 diff 给 operator 也可，
+但这是配置项，建议 operator 直接改）：
+
+```
+--enable SOUND --enable SND --enable SND_SOC \
+--enable SND_SOC_QCOM --enable SND_SOC_QCOM_COMMON --enable SND_SOC_QCOM_SDW \
+--enable QCOM_APR --enable SOUNDWIRE --enable SOUNDWIRE_QCOM \
+--enable SND_SOC_SC8280XP \
+--enable SND_SOC_WCD937X_SDW \
+--enable SND_SOC_LPASS_RX_MACRO --enable SND_SOC_LPASS_TX_MACRO \
+--enable SND_SOC_LPASS_VA_MACRO --enable SND_SOC_LPASS_MACRO_COMMON \
+--enable PINCTRL_LPASS_LPI --enable PINCTRL_SM8450_LPASS_LPI
+```
+
+校验（`grep -qx CONFIG_$symbol=y`）建议：`SOUND SND_SOC SND_SOC_SC8280XP SND_SOC_WCD937X_SDW
+SOUNDWIRE_QCOM SND_SOC_QDSP6 SND_SOC_LPASS_RX_MACRO SND_SOC_LPASS_TX_MACRO
+SND_SOC_LPASS_VA_MACRO QCOM_APR PINCTRL_SM8450_LPASS_LPI`。
+（`SND_SOC_SC8280XP` select `SND_SOC_QDSP6`，后者再 select QDSP6_COMMON/CORE/AFE/ADM/ASM/
+APM/PRM/TOPOLOGY 等；`SND_SOC_WCD937X_SDW` select `SND_SOC_WCD937X`/`WCD_MBHC`/`WCD_COMMON`/
+`WCD_CLASSH` 由 WCD937X select；`SOUNDWIRE_QCOM` 是 `qcom,soundwire` 驱动，symbol 名
+`CONFIG_SOUNDWIRE_QCOM`。）
+`SND_SOC_LPASS_WSA_MACRO` 可不加（DTS 没有 wsa macro；加了也无害）。
+
+依赖确认：`SND_SOC_SC8280XP` 依赖 `QCOM_APR && SOUNDWIRE`；`QCOM_APR` 依赖 `RPMSG`（已 y）；
+`SND_SOC_QDSP6` 依赖 `QCOM_APR && COMMON_CLK`（已 y）。
+
+---
+
+## 3. 需要写的代码/DT（Codex 任务，operator 验收）
+
+### 3.1 机器驱动 compatible（内核补丁）
+
+`sound/soc/qcom/sc8280xp.c` 的 `snd_sc8280xp_dt_match[]` 没有 SM4450。加一项：
+
+```c
+{ .compatible = "qcom,sm4450-sndcard", .data = &qcm6490_priv_data },
+```
+（`qcm6490_priv_data` = `.driver_name = "qcm6490"`, `sc8280xp_dapm_widgets`,
+`.wcd_jack = true`，与 qcm6490-idp（同 WCD9370 + rx/tx/va macro）一致；也可以新增
+`sm4450_priv_data` 照抄 `qcm6490_priv_data` 换 driver_name。）
+补丁文件放 `kernel/patches-build/extra/0005-ASoC-qcom-sc8280xp-add-sm4450-sndcard.patch`
+（`build-sky.sh` 会幂等应用到缓存树，且**不进 patch_id** → 增量重编，不会全量重建）。
+
+### 3.2 `sound` 节点（DTS，`dts/sm4450-xiaomi-sky.dts`）
+
+模板 = 上游 `arch/arm64/boot/dts/qcom/qcm6490-idp.dts` 的 `&sound`（§4.2，只有 WCD/VA 部分，
+去掉 WSA 两条）：
+
+```dts
+/ {
+    sound: sound {
+        compatible = "qcom,sm4450-sndcard";
+        model = "Xiaomi Redmi 12 5G";
+        audio-routing = "IN1_HPHL", "HPHL_OUT",
+                        "IN2_HPHR", "HPHR_OUT",
+                        "AMIC1", "MIC BIAS1",
+                        "AMIC2", "MIC BIAS2",
+                        "AMIC3", "MIC BIAS3",
+                        "TX DMIC0", "MIC BIAS3",
+                        "TX DMIC1", "MIC BIAS3",
+                        "TX DMIC2", "MIC BIAS1",
+                        "TX DMIC3", "MIC BIAS1",
+                        "TX SWR_ADC1", "ADC2_OUTPUT",
+                        "VA DMIC0", "VA MIC BIAS3",
+                        "VA DMIC1", "VA MIC BIAS3",
+                        "VA DMIC2", "VA MIC BIAS1",
+                        "VA DMIC3", "VA MIC BIAS1";
+
+        wcd-playback-dai-link {
+            link-name = "WCD Playback";
+            codec    { sound-dai = <&wcd937x 0>, <&swr_rx 0>, <&lpass_rxmacro 0>; };
+            cpu      { sound-dai = <&q6apmbedai RX_CODEC_DMA_RX_0>; };
+            platform { sound-dai = <&q6apm>; };
+        };
+
+        wcd-capture-dai-link {
+            link-name = "WCD Capture";
+            codec    { sound-dai = <&wcd937x 1>, <&swr_tx 0>, <&lpass_txmacro 0>; };
+            cpu      { sound-dai = <&q6apmbedai TX_CODEC_DMA_TX_3>; };
+            platform { sound-dai = <&q6apm>; };
+        };
+
+        va-dai-link {
+            link-name = "VA Capture";
+            codec    { sound-dai = <&lpass_vamacro 0>; };
+            cpu      { sound-dai = <&q6apmbedai VA_CODEC_DMA_TX_0>; };
+            platform { sound-dai = <&q6apm>; };
+        };
+    };
+};
+```
+
+注意：
+* `qcom_snd_parse_of()` 解析 `sound` 节点：需要 `model`、子节点 `*-dai-link { link-name;
+  codec { sound-dai = ... }; cpu { sound-dai = ... }; platform { sound-dai = ... }; }`。
+* 宏 `RX_CODEC_DMA_RX_0` / `TX_CODEC_DMA_TX_3` / `VA_CODEC_DMA_TX_0` 已在
+  `#include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>`（DTS line 64 已有）。
+* 节点标签名必须是 `wcd937x` / `swr_rx` / `swr_tx` / `lpass_rxmacro` / `lpass_txmacro` /
+  `lpass_vamacro` / `q6apm` / `q6apmbedai`（DTS 已用这些 label）。
+* 上游 `qcm6490-idp.dts` 用的是 `wcd9370`（label 不同）与 `swr0`/`swr1`，我们 DTS 用 §上述
+  label。
+
+### 3.3 DTS 需要修正的既有节点（对齐主线驱动/绑定期望）
+
+1. **`lpass_tlmm: pinctrl@3440000`（line 2162）** 缺 `core` 时钟：主线绑定
+   `qcom,sm8450-lpass-lpi-pinctrl.yaml` 要求 `clocks` 两项、`clock-names = "core","audio"`：
+   ```dts
+   clocks = <&q6prmcc LPASS_HW_MACRO_VOTE LPASS_CLK_ATTRIBUTE_COUPLE_NO>,
+            <&q6prmcc LPASS_HW_DCODEC_VOTE LPASS_CLK_ATTRIBUTE_COUPLE_NO>;
+   clock-names = "core", "audio";
+   ```
+   （现在只有 `clocks = <&q6prmcc LPASS_HW_DCODEC_VOTE ...>; clock-names = "audio";`，
+   驱动 `of_pm_clk_add_clks` 会按名字取，缺 core 会 probe 失败。）
+   参考 `qcs6490-audioreach.dtsi` 的 `&lpass_tlmm`。
+2. **`lpass_rxmacro`（line 2174）与 `lpass_txmacro`（line 2227）**：现在 `clocks` 第 3 项
+   `macro` 写的是 `LPASS_HW_DCODEC_VOTE`，上游用法为 `LPASS_HW_MACRO_VOTE`（第 3 项 = macro，
+   第 4 项 = dcodec）。对齐为：
+   ```
+   clocks = <&q6prmcc LPASS_CLK_ID_RX_CORE_TX_MCLK ...>,     /* mclk */
+            <&q6prmcc LPASS_CLK_ID_RX_CORE_TX_2X_MCLK ...>,  /* npl  */
+            <&q6prmcc LPASS_HW_MACRO_VOTE ...>,              /* macro */
+            <&q6prmcc LPASS_HW_DCODEC_VOTE ...>,             /* dcodec */
+            <&lpass_vamacro>;                                /* fsgen */
+   clock-names = "mclk", "npl", "macro", "dcodec", "fsgen";
+   ```
+   tx: `LPASS_CLK_ID_TX_CORE_MCLK` / `LPASS_CLK_ID_TX_CORE_NPL_MCLK` 同理。
+3. **`lpass_vamacro`（line 2282）**：主线 va-macro 绑定要求 `clock-names = "mclk","macro",
+   "dcodec"`（`npl` 可选？按 `lpass-va-macro.yaml` 确认）：现在 4 项 `mclk,macro,dcodec,npl`
+   且 `macro` 也写了 `DCODEC_VOTE` → `macro` 应为 `LPASS_HW_MACRO_VOTE`，`mclk` =
+   `LPASS_CLK_ID_VA_CORE_MCLK`（现在写了 `TX_CORE_MCLK`？见 DTS line 2286：当前是
+   `LPASS_CLK_ID_TX_CORE_MCLK`，上游 qcs6490 用 `LPASS_CLK_ID_VA_CORE_MCLK`），并按绑定精简
+   时钟名。
+4. （可选，Phase 3）`i2c1: i2c@984000`（line 1956）下加 AW87xxx 子节点（`awinic,aw87xxx_pa`
+   reg 0x58；主线无驱动，先不用加，或加 `status = "disabled"` 占位）。
+5. 其他原厂节点信息（`wcd937x` supplies、reset-gpios、micbias、mbhc 阈值、rx/tx device
+   refs、`sdw20217010a00` 子节点 `wcd937x_rx`/`wcd937x_tx`、`swr_rx`/`swr_tx` 参数）已经
+   在 DTS 里，先按现状测；如果 `wcd937x` probe 报 regulator/micbias 不对再对照 vendor 值微调
+   （vendor: buck 1.8V；我们 `vreg_l20b_1p7` 范围 1.7–1.9V，驱动会 `regulator_set_voltage`
+   到其期望值；micbias vendor 2.7V，我们 DTS 写 1.8V——注意主线 wcd937x 驱动的
+   `qcom,micbiasN-microvolt` 取值限制，先看 probe log）。
+
+### 3.4 可能的后续修补（Phase 2 视日志而定）
+
+* `sound/soc/qcom/qdsp6` / `q6apm` 的 SM4450 兼容（大概率不用）。
+* `wcd937x` MBHC 耳机检测（`qcom,wcd-rst-gpio-node` / jack 设置：`sc8280xp.c` 的
+  `qcom_snd_wcd_jack_setup` 走 `wcd_jack` 路径；若 jack 不工作，看 `qcom_snd_wcd_jack_setup`
+  需要的 DT `qcom,jack-*` 属性）。
+* 喇叭 AW87xxx 驱动（Phase 3）：最小 I2C 驱动（probe、使能、音量寄存器、ACF 解析可选）。
+* 主线 `wcd937x.c` 的 `qcom,micbias`/`vdd-buck` 校验、`q6apm` PD 名字（`avs/audio` +
+  `msm/adsp/audio_pd`）不匹配时的修补。
+
+---
+
+## 4. 参考（主线源码/上游 DT）
+
+### 4.1 关键源码位置（缓存树 `/root/sky-build/linux-7.3-2d2255712702`，7.3.0-sky）
+
+| 作用 | 文件 |
+|---|---|
+| machine 驱动（兼容表/priv_data/DT 解析） | `sound/soc/qcom/sc8280xp.c`、`sound/soc/qcom/common.c`（`qcom_snd_parse_of`）、`sound/soc/qcom/sdw.c` |
+| WCD937x codec | `sound/soc/codecs/wcd937x.c`（`qcom,wcd9370-codec` / `qcom,wcd9375-codec`）、`wcd937x-sdw.c`（`SDW_SLAVE_ENTRY(0x0217, 0x10a)`，device name `wcd9370-codec`） |
+| LPASS 宏 | `sound/soc/codecs/lpass-rx-macro.c`、`lpass-tx-macro.c`、`lpass-va-macro.c`（`qcom,sc8280xp-lpass-*-macro` 都在兼容表里）、`lpass-macro-common.c` |
+| QDSP6/AudioReach | `sound/soc/qcom/qdsp6/{q6apm.c,q6apm-dai.c,q6apm-lpass-dais.c,q6prm.c,q6prm-clocks.c,...}` |
+| SoundWire master | `drivers/soundwire/qcom.c`（`qcom,soundwire-v1.7.0` → `swrm_v1_5_data`） |
+| APR/GPR | `drivers/soc/qcom/apr.c`（`QCOM_APR`）、`sound/soc/qcom/qdsp6/topology.c` 依赖 |
+| LPASS LPI pinctrl | `drivers/pinctrl/qcom/pinctrl-lpass-lpi.c`（`CONFIG_PINCTRL_SM8450_LPASS_LPI`） |
+| 上游同款 DT 模板 | `arch/arm64/boot/dts/qcom/qcm6490-idp.dts`（`&sound`、`&swr0`、`&swr1`、`wcd9370`、`lpass_*_macro`、`&lpass_tlmm`）、`qcs6490-audioreach.dtsi`（时钟修正/宏节点） |
+| Kconfig | `sound/soc/qcom/Kconfig`、`sound/soc/codecs/Kconfig`、`drivers/soundwire/Kconfig`、`drivers/soc/qcom/Kconfig` |
+| 上游 DT 绑定 | `Documentation/devicetree/bindings/sound/qcom,wcd937x*.yaml`、`qcom,lpass-rx-macro.yaml`、`qcom,lpass-va-macro.yaml`、`qcom,lpass-tx-macro.yaml`、`Documentation/devicetree/bindings/pinctrl/qcom,sm8450-lpass-lpi-pinctrl.yaml` |
+| ROCKNIX 已应用音频补丁 | `/root/sky-build/downloads/rocknix/projects/ROCKNIX/devices/SM4450/patches/linux/0030-*`、`0039-*`、`0056-*`（树里已含） |
+
+### 4.2 上游 `qcm6490-idp.dts` 的 `&sound` + `&swr0`/`&swr1`（模板，节选）
+
+```dts
+&sound {
+	compatible = "qcom,qcm6490-idp-sndcard";
+	model = "QCM6490-IDP";
+	audio-routing = "SpkrLeft IN", "WSA_SPK1 OUT", ... /* 去掉 WSA 两项 */
+	wcd-playback-dai-link {
+		link-name = "WCD Playback";
+		codec { sound-dai = <&wcd9370 0>, <&swr0 0>, <&lpass_rx_macro 0>; };
+		cpu { sound-dai = <&q6apmbedai RX_CODEC_DMA_RX_0>; };
+		platform { sound-dai = <&q6apm>; };
+	};
+	wcd-capture-dai-link { link-name = "WCD Capture";
+		codec { sound-dai = <&wcd9370 1>, <&swr1 0>, <&lpass_tx_macro 0>; };
+		cpu { sound-dai = <&q6apmbedai TX_CODEC_DMA_TX_3>; };
+		platform { sound-dai = <&q6apm>; }; };
+	va-dai-link { link-name = "VA Capture";
+		codec { sound-dai = <&lpass_va_macro 0>; };
+		cpu { sound-dai = <&q6apmbedai VA_CODEC_DMA_TX_0>; };
+		platform { sound-dai = <&q6apm>; }; };
+};
+&swr0 { status = "okay"; wcd937x_rx: codec@0,4 { compatible = "sdw20217010a00";
+		reg = <0 4>; qcom,rx-port-mapping = <1 2 3 4 5>; }; };
+&swr1 { status = "okay"; wcd937x_tx: codec@0,3 { compatible = "sdw20217010a00";
+		reg = <0 3>; qcom,tx-port-mapping = <1 1 2 3>; }; };
+```
+（我们 DTS 已有 `swr_rx`/`swr_tx` 与两个 `sdw20217010a00` 子节点，参数一致。）
+
+---
+
+## 5. 分阶段计划与验收
+
+**Phase 0（operator，先做）**：开配置（§2）+ 增量编内核 + 重编 rootfs（新包：alsa-utils 等；
+⚠️ 新包导致 13 分钟 bootstrap）+ 部署 + `fastboot boot`。验收：`tools/audio-check.sh` 里
+`qcom,q6apm`/`q6prm`/`lpass_*macro`/`soundwire`/`wcd937x` probe 日志出现（即使 sound 节点还
+没加，宏和 SWR master 应能 probe；`wcd937x` 节点在 DTS 没有 status=disabled，会在有驱动时
+probe）。
+
+**Phase 1（Codex 补丁 → operator 构建/启动）**：§3.1 machine compatible 补丁 + §3.2 sound
+节点 + §3.3 三处时钟修复。验收：`dmesg` 无 probe 失败；`/proc/asound/cards` 出现声卡
+（名字来自 `model` 或 driver_name `qcm6490`）；`aplay -l` 列出 `WCD Playback` / `WCD Capture`
+（`hw:0,0` 等）PCM；`/sys/bus/soundwire/devices/` 有 `wcd9370-codec` slave 且枚举成功。
+
+**Phase 2（operator 测，必要时 Codex 再修）**：`amixer -c0 scontrols`（确认 kcontrols 存在）、
+`speaker-test -D hw:0,0 -c2 -t sine -l1` / `aplay`（**耳机**，3.5mm）；`arecord -D hw:0,1 ...`
+（板载麦克风）。收集 `dmesg`、`/sys/kernel/debug/asoc/*`（dapm 状态）、
+`/proc/asound/card0/pcm*/sub0/hw_params`。
+
+**Phase 3（Codex：AW87xxx 最小驱动；operator：拉取 ACF/测试）**：喇叭播放。需要
+`aw87xxx_acf.bin`（从 Android `/vendor/firmware/` 或 `/odm/firmware/` 拉，放
+`firmware/aw87xxx_acf.bin` 并让 build-sky-debian.sh 校验/安装）；I2C1 0x58 节点 + 驱动。
+备选：如果 AW87xxx 寄存器表难搞，先只验证模拟通路（WCD937x HPH→PA 使能脚/固定寄存器）。
+
+**Phase 4（operator）**：PipeWire/WirePlumber/UCM/桌面音量（pavucontrol、xfce4-pulseaudio-plugin
+后续加）、BT A2DP（M9 蓝牙 + bluez 已就绪，需 pipewire 后测）。
+
+---
+
+## 6. 测试工具与命令
+
+* 设备端探测脚本：`tools/audio-check.sh`（`ssh root@192.168.7.1 'sh /tmp/audio-check.sh'`，
+  需先 scp；或直接 `ssh ... sh -s < tools/audio-check.sh`）。
+* 常用验证：
+  ```sh
+  cat /proc/asound/cards; cat /proc/asound/devices; aplay -l; arecord -l
+  amixer -c0 scontrols; amixer -c0 contents | head -40
+  speaker-test -D hw:0,0 -c2 -t sine -l 1 -f 440     # 耳机（3.5mm）
+  aplay -D hw:0,0 -f S16_LE -r 48000 -c 2 /usr/share/sounds/alsa/Front_Center.wav  # 需要示例 wav
+  arecord -D hw:0,1 -d 3 -f S16_LE -r 48000 -c 2 /tmp/rec.wav && ls -l /tmp/rec.wav
+  dmesg | grep -iE 'asoc|snd|audio|apr|q6apm|q6prm|lpass|swr|soundwire|wcd93|aw87'
+  ls /sys/bus/soundwire/devices/; ls /sys/kernel/debug/asoc/ 2>/dev/null
+  ```
+* 构建/启动循环见 `docs/audio-handoff/WORKFLOW.md`。
+
+---
+
+## 7. 风险 / 已知坑
+
+* **不要**读 `/sys/kernel/debug/gpio`、`gpioinfo`（TLMM XPU 保护会 hang，见 M10 文档/历史）；
+  需要 GPIO 状态看 `/sys/kernel/debug/pinctrl/*/pins` 也要谨慎（未验证，尽量别碰）。
+* **不要**删内核缓存树 `/root/sky-build/linux-7.3-2d2255712702`（只能增量）；新增内核代码
+  补丁放 `kernel/patches-build/extra/`（不进 patch_id，不会触发全量重编）；不要动
+  `kernel/patches-build/*.patch`（会改 patch_id）。
+* **不要**刷 `boot_a/boot_b`；只 `fastboot boot out/sky-debian/sky-debian-boot-v4.img`。
+  从 Linux 回 Android 用 `sky-reboot-android`（桌面菜单/SSH 均可）或
+  `echo spi0.0 > /sys/bus/spi/drivers/nt36xxx-ml/unbind; echo 4 > /sys/class/graphics/fb0/blank;
+  sleep 1; sync; reboot -f`。
+* WSL 被 `wsl --terminate` 后 binfmt_misc 里的 qemu-aarch64 可能失效，重新注册：
+  `echo -1 > /proc/sys/fs/binfmt_misc/qemu-aarch64; cat /usr/lib/binfmt.d/qemu-aarch64.conf >
+  /proc/sys/fs/binfmt_misc/register`（mmdebstrap/chroot 前）。
+* 每次部署 rootfs 后 SSH host key 会变 → `ssh-keygen -f /root/.ssh/known_hosts_sky -R
+  192.168.7.1` 再连（`ssh-dev.sh` 假定无变更 key）。
+* 改 rootfs 包列表 = 13 分钟 mmdebstrap 重来；M11 的包（alsa-utils/pipewire 等）已一次性
+  加进 `tools/build-sky-debian.sh`。
+* `CONFIG_SND_SOC_QDSP6` 等一堆符号被 select，校验列表只需查顶层（§2）。
+* 声卡 probe 失败常见点：LPASS pinctrl 的 `core` clock 缺失（§3.3-1）、va-macro 的
+  `mclk` 时钟 ID 写错（§3.3-3）、`qcom,protection-domain` 名字（`avs/audio` +
+  `msm/adsp/audio_pd`）与 pd-mapper 不匹配、ADSP 未起（正常会起）、WCD 的 reset gpio 96 被
+  别的 pinctrl 占用（wcd_default 在 line 1652）。
+* 主线 `wcd937x` 的 SDW ID 是 `(0x0217, 0x10a)`，DTS 的 `compatible = "sdw20217010a00"`
+  正是 2021:7010a00 → `(0x0217, 0x10a)` ✓。
+* 现阶段没有 `fsa4480`/耳机插拔检测配置；3.5mm 插入检测靠 WCD937x MBHC（`qcom_snd_wcd_jack_setup`
+  需要 sound 节点相关 `qcom,jack-*` / `wcd_jack`，Phase 2 再看）。
+* 设备当前状态：Linux Xfce 桌面（横屏 2460×1080，Sky 用户 `sky`/`sky`），网络 usb0 SSH 可用，
+  Wi-Fi 扫描正常但未连 AP（无凭据）；圆角遮罩 demo 进程（`/tmp/sky-corners.py`）还在跑，
+  重启会消失（未持久化）。

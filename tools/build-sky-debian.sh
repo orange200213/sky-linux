@@ -157,6 +157,8 @@ packages+=,xfce4-taskmanager,xfce4-screenshooter,xfce4-power-manager,xfce4-notif
 packages+=,thunar-archive-plugin,file-roller,onboard
 packages+=,fonts-noto-cjk,fonts-dejavu-core,fonts-noto-color-emoji
 packages+=,firefox-esr,git,vim,nano,less,unzip,zip,htop,tmux,curl,wget
+# M11 audio bring-up / userspace (ALSA tools first, PipeWire stack afterwards).
+packages+=,alsa-utils,alsa-ucm-conf,pipewire,pipewire-pulse,pipewire-alsa,wireplumber,pavucontrol
 # Keep older bootstrap caches around; a changed package set gets its own dir.
 pkg_id=$(printf '%s\n' "$packages" | sha256sum | cut -c1-12)
 base=$work/base-$pkg_id

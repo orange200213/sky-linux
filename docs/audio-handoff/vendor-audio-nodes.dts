@@ -1,0 +1,418 @@
+// Vendor (Android 14, HyperOS 1.0.13) audio nodes, extracted from the live
+// device tree of the Japanese Redmi 12 5G (sky).  Source: out/tmp/android-live.dts
+// (dtc -I dtb -O dts of the running Android DT), line numbers kept in comments.
+// Only audio-relevant nodes are included; phandles are as in that dump.
+
+// ==== I2C1 (i2c@984000) @ line 14060: speaker smart PA (AW87xxx, I2C 0x58) ====
+		i2c@984000 {
+			compatible = "qcom,i2c-geni";
+			reg = <0x984000 0x4000>;
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			interrupts = <0x00 0x25a 0x04>;
+			clock-names = "se-clk", "m-ahb", "s-ahb";
+			clocks = <0x24 0x40 0x24 0x54 0x24 0x55>;
+			pinctrl-names = "default", "sleep";
+			pinctrl-0 = <0x1a2 0x1a3>;
+			pinctrl-1 = <0x1a4>;
+			dmas = <0x1a1 0x00 0x01 0x03 0x40 0x02 0x1a1 0x01 0x01 0x03 0x40 0x02>;
+			dma-names = "tx", "rx";
+			qcom,wrapper-core = <0x19a>;
+			status = "okay";
+			phandle = <0x330>;
+
+			aw87xxx_pa@58 {
+				status = "okay";
+				aw-rx-port-id = <0x4000>;
+				aw-rx-topo-id = <0x1000ff01>;
+				dev_index = <0x00>;
+				reg = <0x58>;
+				compatible = "awinic,aw87xxx_pa";
+			};
+
+			fs15xx_pa@34 {
+				status = "okay";
+				reg = <0x34>;
+				compatible = "foursemi,fs15xx";
+			};
+
+			ktd3136@36 {
+				compatible = "ktd,ktd3136";
+				reg = <0x36>;
+				ktd,hwen-gpio = <0x51c 0x06 0x01>;
+				status = "okay";
+
+// ==== spf_core_platform @ 17309: sound card node @ 20157 ====
+			sound {
+				phandle = <0x619>;
+				qcom,wsa881x-support = <0x01>;
+				qcom,upd_ear_pa_reg_addr = <0x300a>;
+				qcom,upd_lpass_reg_addr = <0x418 0x33b0300>;
+				qcom,upd_backends_used = "wcd";
+				qcom,msm_audio_ssr_devs = <0x3d9 0x3da 0x3c9>;
+				qcom,wsa-max-devs = <0x00>;
+				asoc-codec-names = "msm-stub-codec.1", "lpass-cdc", "wcd937x_codec", "wsa-codec1";
+				asoc-codec = <0x3d6 0x3c9 0x577 0x578>;
+				qcom,cdc-dmic45-gpios = <0x576>;
+				qcom,cdc-dmic23-gpios = <0x575>;
+				qcom,cdc-dmic01-gpios = <0x574>;
+				qcom,msm-mbhc-gnd-swh = <0x01>;
+				qcom,msm-mbhc-hphl-swh = <0x01>;
+				qcom,msm-mbhc-usbc-audio-supported = <0x00>;
+				qcom,audio-routing = "AMIC1", "Analog Mic1", "AMIC1", "MIC BIAS1", "AMIC2", "Analog Mic2", "AMIC2", "MIC BIAS2", "AMIC3", "Analog Mic3", "AMIC3", "MIC BIAS3", "TX DMIC0", "Digital Mic0", "TX DMIC0", "MIC BIAS3", "TX DMIC1", "Digital Mic1", "TX DMIC1", "MIC BIAS3", "TX DMIC2", "Digital Mic2", "TX DMIC2", "MIC BIAS1", "TX DMIC3", "Digital Mic3", "TX DMIC3", "MIC BIAS1", "IN1_HPHL", "HPHL_OUT", "IN2_HPHR", "HPHR_OUT", "IN3_AUX", "AUX_OUT", "RX_TX DEC0_INP", "TX DEC0 MUX", "RX_TX DEC1_INP", "TX DEC1 MUX", "RX_TX DEC2_INP", "TX DEC2 MUX", "RX_TX DEC3_INP", "TX DEC3 MUX", "TX SWR_INPUT", "WCD_TX_OUTPUT", "VA SWR_INPUT", "VA_SWR_CLK", "VA SWR_INPUT", "WCD_TX_OUTPUT", "VA_AIF1 CAP", "VA_SWR_CLK", "VA_AIF2 CAP", "VA_SWR_CLK", "VA_AIF3 CAP", "VA_SWR_CLK";
+				qcom,mi2s-clk-attribute = <0x01 0x01 0x01 0x01 0x01 0x01>;
+				qcom,tdm-clk-attribute = <0x01 0x01 0x01 0x01 0x01 0x01>;
+				qcom,wcn-btfm = <0x01>;
+				qcom,tdm-max-slots = <0x08>;
+				qcom,mi2s-tdm-is-hw-vote-needed = <0x01 0x00 0x01 0x00 0x00 0x00>;
+				qcom,msm-mi2s-master = <0x01 0x01 0x01 0x01 0x01 0x01>;
+				qcom,model = "ravelin-qrd-snd-card";
+				fsa4480-i2c-handle = <0x33c>;
+				clocks = <0x3ba 0x00>;
+				clock-names = "lpass_audio_hw_vote";
+				qcom,afe-rxtx-lb = <0x00>;
+				qcom,ext-disp-audio-rx = <0x00>;
+				qcom,wcn-bt = <0x00>;
+				qcom,auxpcm-audio-intf = <0x01>;
+				qcom,mi2s-audio-intf = <0x01>;
+				compatible = "qcom,waipio-asoc-snd";
+			};
+
+			wsa_swr_clk_data_pinctrl {
+
+// ==== lpass-cdc @ 19845: macros, SWR masters, WCD937x / WCD938x codec nodes ====
+			lpass-cdc {
+				phandle = <0x3c9>;
+				#size-cells = <0x01>;
+				#address-cells = <0x01>;
+				qcom,lpass-cdc-version = <0x06>;
+				qcom,num-macros = <0x03>;
+				clocks = <0x3bb 0x00 0x3ba 0x00>;
+				clock-names = "lpass_core_hw_vote", "lpass_audio_hw_vote";
+				compatible = "qcom,lpass-cdc";
+
+				lpass-cdc-clk-rsc-mngr {
+					clocks = <0x55e 0x00 0x55f 0x00 0x560 0x00 0x561 0x00 0x562 0x00 0x563 0x00 0x564 0x00 0x565 0x00>;
+					clock-names = "tx_core_clk", "rx_core_clk", "wsa_core_clk", "va_core_clk", "wsa2_core_clk", "rx_tx_core_clk", "wsa_tx_core_clk", "wsa2_tx_core_clk";
+					qcom,va_mclk_mode_muxsel = <0x3420000>;
+					qcom,wsa_mclk_mode_muxsel = <0x33a20e0>;
+					qcom,rx_mclk_mode_muxsel = <0x33a40d8>;
+					qcom,fs-gen-sequence = <0x3000 0x01 0x01 0x3004 0x03 0x03 0x3004 0x03 0x01 0x3080 0x02 0x02>;
+					compatible = "qcom,lpass-cdc-clk-rsc-mngr";
+				};
+
+				va-macro@33F0000 {
+					phandle = <0x60b>;
+					qcom,va-swr-gpios = <0x566>;
+					qcom,is-used-swr-gpio = <0x01>;
+					qcom,default-clk-id = <0x00>;
+					qcom,va-island-mode-muxsel = <0x3420000>;
+					qcom,va-clk-mux-select = <0x01>;
+					qcom,va-dmic-sample-rate = <0x927c0>;
+					clocks = <0x3ba 0x00>;
+					clock-names = "lpass_audio_hw_vote";
+					reg = <0x33f0000 0x00>;
+					compatible = "qcom,lpass-cdc-va-macro";
+
+					va_swr_master {
+						phandle = <0x60c>;
+						qcom,is-always-on = <0x01>;
+						qcom,swr-mstr-irq-wakeup-capable = <0x01>;
+						qcom,swr-clock-stop-mode0 = <0x01>;
+						qcom,swr-num-dev = <0x05>;
+						qcom,swr-port-mapping = <0x01 0x22 0x01 0x01 0x23 0x02 0x01 0x24 0x04 0x01 0x25 0x08 0x02 0x26 0x01 0x02 0x27 0x02 0x02 0x28 0x04 0x02 0x29 0x08 0x03 0x2a 0x01 0x03 0x2b 0x02 0x03 0x2c 0x04 0x03 0x2d 0x08>;
+						qcom,swr-num-ports = <0x03>;
+						qcom,swr-wakeup-required = <0x01>;
+						interrupt-names = "swr_master_irq", "swr_wake_irq";
+						interrupts = <0x00 0x1f0 0x04 0x00 0x208 0x04>;
+						swrm-io-base = <0x33b0000 0x00>;
+						qcom,mipi-sdw-block-packing-mode = <0x01>;
+						qcom,swr_master_id = <0x03>;
+						clocks = <0x3ba 0x00>;
+						clock-names = "lpass_audio_hw_vote";
+						#size-cells = <0x00>;
+						#address-cells = <0x02>;
+						compatible = "qcom,swr-mstr";
+
+						wcd938x-tx-slave {
+							phandle = <0x573>;
+							status = "disabled";
+							reg = <0x0d 0x1170223>;
+							compatible = "qcom,wcd938x-slave";
+						};
+
+						wcd937x-tx-slave {
+							phandle = <0x571>;
+							reg = <0x0a 0x1170223>;
+							compatible = "qcom,wcd937x-slave";
+							status = "okay";
+						};
+					};
+				};
+
+				tx-macro@3220000 {
+					phandle = <0x60d>;
+					qcom,is-used-swr-gpio = <0x00>;
+					qcom,tx-dmic-sample-rate = <0x249f00>;
+					qcom,default-clk-id = <0x00>;
+					reg = <0x3220000 0x00>;
+					compatible = "qcom,lpass-cdc-tx-macro";
+				};
+
+				rx-macro@3200000 {
+					phandle = <0x60e>;
+					clocks = <0x568 0x00>;
+					clock-names = "rx_mclk2_2x_clk";
+					qcom,default-clk-id = <0x05>;
+					qcom,rx-bcl-pmic-params = [00 03 48];
+					qcom,rx_mclk_mode_muxsel = <0x33a40d8>;
+					qcom,rx-swr-gpios = <0x567>;
+					reg = <0x3200000 0x00>;
+					compatible = "qcom,lpass-cdc-rx-macro";
+
+					rx_swr_master {
+						phandle = <0x60f>;
+						qcom,swr-clock-stop-mode0 = <0x01>;
+						qcom,swr-num-dev = <0x02>;
+						qcom,swr-port-mapping = <0x01 0x09 0x01 0x01 0x0a 0x02 0x02 0x0d 0x01 0x03 0x0b 0x01 0x03 0x0c 0x02 0x04 0x0e 0x01 0x05 0x0f 0x01 0x05 0x10 0x02 0x06 0x21 0x01>;
+						qcom,swr-num-ports = <0x06>;
+						interrupt-names = "swr_master_irq";
+						interrupts = <0x00 0x9b 0x04>;
+						swrm-io-base = <0x3210000 0x00>;
+						qcom,mipi-sdw-block-packing-mode = <0x01>;
+						qcom,swr_master_id = <0x02>;
+						clocks = <0x3ba 0x00>;
+						clock-names = "lpass_audio_hw_vote";
+						#size-cells = <0x00>;
+						#address-cells = <0x02>;
+						compatible = "qcom,swr-mstr";
+
+						wcd938x-rx-slave {
+							phandle = <0x572>;
+							status = "disabled";
+							reg = <0x0d 0x1170224>;
+							compatible = "qcom,wcd938x-slave";
+						};
+
+						wcd937x-rx-slave {
+							phandle = <0x570>;
+							reg = <0x0a 0x1170224>;
+							compatible = "qcom,wcd937x-slave";
+							status = "okay";
+						};
+					};
+				};
+
+				wsa-macro@3240000 {
+					phandle = <0x610>;
+					#cooling-cells = <0x02>;
+					qcom,thermal-max-state = <0x0b>;
+					qcom,default-clk-id = <0x06>;
+					qcom,wsa-bcl-pmic-params = [00 03 48];
+					qcom,wsa-swr-gpios = <0x569>;
+					reg = <0x3240000 0x00>;
+					compatible = "qcom,lpass-cdc-wsa-macro";
+					status = "disabled";
+
+					wsa_swr_master {
+						phandle = <0x611>;
+						qcom,dynamic-port-map-supported = <0x00>;
+						qcom,swr-num-dev = <0x01>;
+						qcom,swr-port-mapping = <0x01 0x01 0x01 0x02 0x02 0x0f 0x03 0x03 0x03 0x04 0x05 0x01 0x05 0x06 0x0f 0x06 0x07 0x03 0x07 0x04 0x03 0x08 0x08 0x03>;
+						qcom,swr-clock-stop-mode0 = <0x00>;
+						qcom,swr-num-ports = <0x08>;
+						interrupt-names = "swr_master_irq";
+						interrupts = <0x00 0xaa 0x04>;
+						swrm-io-base = <0x3250000 0x00>;
+						qcom,mipi-sdw-block-packing-mode = <0x00>;
+						qcom,swr_master_id = <0x01>;
+						clocks = <0x3ba 0x00>;
+						clock-names = "lpass_audio_hw_vote";
+						#size-cells = <0x00>;
+						#address-cells = <0x02>;
+						compatible = "qcom,swr-mstr";
+
+						wsa883x@02170221 {
+							phandle = <0x612>;
+							sound-name-prefix = "SpkrLeft";
+							qcom,cdc-static-supplies = "cdc-vdd-1p8";
+							qcom,cdc-vdd-1p8-current = <0x4e20>;
+							qcom,cdc-vdd-1p8-voltage = <0x1b7740 0x1b7740>;
+							cdc-vdd-1p8-supply = <0x127>;
+							qcom,lpass-cdc-handle = <0x3c9>;
+							qcom,spkr-sd-n-node = <0x56a>;
+							reg = <0x02 0x2170221>;
+							compatible = "qcom,wsa883x";
+							status = "disabled";
+						};
+
+						wsa883x@02170222 {
+							phandle = <0x613>;
+							sound-name-prefix = "SpkrRight";
+							qcom,cdc-static-supplies = "cdc-vdd-1p8";
+							qcom,cdc-vdd-1p8-current = <0x4e20>;
+							qcom,cdc-vdd-1p8-voltage = <0x1b7740 0x1b7740>;
+							cdc-vdd-1p8-supply = <0x127>;
+							qcom,lpass-cdc-handle = <0x3c9>;
+							qcom,spkr-sd-n-node = <0x56b>;
+							reg = <0x02 0x2170222>;
+							compatible = "qcom,wsa883x";
+							status = "disabled";
+						};
+
+						wsa881x@21170213 {
+							phandle = <0x578>;
+							sound-name-prefix = "SpkrRight";
+							qcom,cdc-static-supplies = "cdc-vdd-1p8";
+							qcom,cdc-vdd-1p8-current = <0x4e20>;
+							qcom,cdc-vdd-1p8-voltage = <0x1b7740 0x1b7740>;
+							cdc-vdd-1p8-supply = <0x127>;
+							wsa_dev_index = <0x01>;
+							qcom,lpass-cdc-handle = <0x3c9>;
+							qcom,spkr-sd-n-node = <0x56a>;
+							reg = <0x10 0x21170213>;
+							compatible = "qcom,wsa881x";
+							status = "okay";
+						};
+					};
+				};
+
+				wsa2-macro@31E0000 {
+					phandle = <0x614>;
+					status = "disabled";
+					#cooling-cells = <0x02>;
+					qcom,thermal-max-state = <0x0b>;
+					qcom,default-clk-id = <0x07>;
+					qcom,wsa2-bcl-pmic-params = [00 03 48];
+					qcom,wsa2-swr-gpios = <0x56c>;
+					reg = <0x31e0000 0x00>;
+					compatible = "qcom,lpass-cdc-wsa2-macro";
+
+					wsa2_swr_master {
+						phandle = <0x615>;
+						qcom,dynamic-port-map-supported = <0x00>;
+						qcom,swr-num-dev = <0x02>;
+						qcom,swr-port-mapping = <0x01 0x01 0x01 0x02 0x02 0x0f 0x03 0x03 0x03 0x04 0x05 0x01 0x05 0x06 0x0f 0x06 0x07 0x03 0x07 0x04 0x03 0x08 0x08 0x03>;
+						qcom,swr-clock-stop-mode0 = <0x01>;
+						qcom,swr-num-ports = <0x08>;
+						interrupt-names = "swr_master_irq";
+						interrupts = <0x00 0xab 0x04>;
+						swrm-io-base = <0x31f0000 0x00>;
+						qcom,mipi-sdw-block-packing-mode = <0x00>;
+						qcom,swr_master_id = <0x04>;
+						clocks = <0x3ba 0x00>;
+						clock-names = "lpass_audio_hw_vote";
+						#size-cells = <0x00>;
+						#address-cells = <0x02>;
+						compatible = "qcom,swr-mstr";
+
+						wsa883x@02170221 {
+							phandle = <0x616>;
+							sound-name-prefix = "Spkr2Left";
+							qcom,cdc-static-supplies = "cdc-vdd-1p8";
+							qcom,cdc-vdd-1p8-current = <0x4e20>;
+							qcom,cdc-vdd-1p8-voltage = <0x1b7740 0x1b7740>;
+							cdc-vdd-1p8-supply = <0x127>;
+							qcom,lpass-cdc-handle = <0x3c9>;
+							qcom,spkr-sd-n-node = <0x56d>;
+							reg = <0x02 0x2170221>;
+							compatible = "qcom,wsa883x_2";
+						};
+
+						wsa883x@02170222 {
+							phandle = <0x617>;
+							sound-name-prefix = "Spkr2Right";
+							qcom,cdc-static-supplies = "cdc-vdd-1p8";
+							qcom,cdc-vdd-1p8-current = <0x4e20>;
+							qcom,cdc-vdd-1p8-voltage = <0x1b7740 0x1b7740>;
+							cdc-vdd-1p8-supply = <0x127>;
+							qcom,lpass-cdc-handle = <0x3c9>;
+							qcom,spkr-sd-n-node = <0x56e>;
+							reg = <0x02 0x2170222>;
+							compatible = "qcom,wsa883x_2";
+						};
+					};
+				};
+
+				wcd937x-codec {
+					phandle = <0x577>;
+					qcom,cdc-on-demand-supplies = "cdc-vdd-buck";
+					qcom,cdc-static-supplies = "cdc-vdd-rxtx", "cdc-vddpx";
+					qcom,cdc-micbias3-mv = <0xa8c>;
+					qcom,cdc-micbias2-mv = <0xa8c>;
+					qcom,cdc-micbias1-mv = <0xa8c>;
+					qcom,cdc-vdd-mic-bias-current = <0x1a68>;
+					qcom,cdc-vdd-mic-bias-voltage = <0x387520 0x387520>;
+					qcom,cdc-vdd-buck-current = <0x58296>;
+					qcom,cdc-vdd-buck-voltage = <0x1b7740 0x1b7740>;
+					cdc-vdd-buck-supply = <0x2a4>;
+					qcom,cdc-vddpx-current = <0x3642>;
+					qcom,cdc-vddpx-voltage = <0x1b7740 0x1b7740>;
+					cdc-vddpx-supply = <0x127>;
+					qcom,cdc-vdd-rxtx-current = <0x3642>;
+					qcom,cdc-vdd-rxtx-voltage = <0x1b7740 0x1b7740>;
+					cdc-vdd-rxtx-supply = <0x127>;
+					qcom,tx-slave = <0x571>;
+					qcom,rx-slave = <0x570>;
+					qcom,wcd-rst-gpio-node = <0x56f>;
+					qcom,swr-tx-port-params = <0x01 0x00 0x00 0x01 0x01 0x00 0x01 0x00 0x00 0x01 0x01 0x00 0x01 0x00 0x01 0x00 0x00 0x01 0x02 0x00 0x01 0x00 0x02 0x00 0x01 0x00 0x01 0x00 0x01 0x00 0x01 0x00>;
+					qcom,tx_swr_ch_map = <0x00 0x12 0x01 0x493e00 0x22 0x01 0x13 0x01 0x493e00 0x26 0x01 0x14 0x02 0x493e00 0x27 0x02 0x16 0x01 0x00 0x25 0x02 0x17 0x02 0x00 0x26 0x02 0x11 0x04 0x493e00 0x27 0x03 0x18 0x01 0x00 0x28 0x03 0x19 0x02 0x00 0x29 0x03 0x1a 0x04 0x00 0x2a 0x03 0x1b 0x08 0x00 0x2b>;
+					qcom,rx_swr_ch_map = <0x00 0x09 0x01 0x00 0x09 0x00 0x0a 0x02 0x00 0x0a 0x01 0x0d 0x01 0x00 0x0d 0x02 0x0b 0x01 0x00 0x0b 0x02 0x0c 0x02 0x00 0x0c 0x03 0x0e 0x01 0x00 0x0e 0x04 0x0f 0x01 0x00 0x0f 0x04 0x10 0x02 0x00 0x10>;
+					qcom,split-codec = <0x01>;
+					compatible = "qcom,wcd937x-codec";
+					status = "okay";
+				};
+
+				wcd938x-codec {
+					phandle = <0x618>;
+					status = "disabled";
+					qcom,cdc-static-supplies = "cdc-vdd-rxtx", "cdc-vddio", "cdc-vdd-buck";
+					qcom,cdc-micbias4-mv = <0xa8c>;
+					qcom,cdc-micbias3-mv = <0xa8c>;
+					qcom,cdc-micbias2-mv = <0xa8c>;
+					qcom,cdc-micbias1-mv = <0xa8c>;
+					qcom,cdc-vdd-mic-bias-current = <0x7530>;
+					qcom,cdc-vdd-mic-bias-voltage = "", "2K", "", "2K";
+					qcom,cdc-vdd-buck-current = <0x9eb10>;
+					qcom,cdc-vdd-buck-voltage = <0x1b7740 0x1b7740>;
+					cdc-vdd-buck-supply = <0x2a4>;
+					qcom,cdc-vddio-current = <0x7530>;
+					qcom,cdc-vddio-voltage = <0x1b7740 0x1b7740>;
+					cdc-vddio-supply = <0x127>;
+					qcom,cdc-vdd-rxtx-current = <0x7530>;
+					qcom,cdc-vdd-rxtx-voltage = <0x1b7740 0x1b7740>;
+					cdc-vdd-rxtx-supply = <0x127>;
+					qcom,tx-slave = <0x573>;
+					qcom,rx-slave = <0x572>;
+					qcom,wcd-rst-gpio-node = <0x56f>;
+					qcom,swr-tx-port-params = <0x00 0x01 0x00 0x02 0x01 0x00 0x01 0x00 0x00 0x01 0x01 0x00 0x01 0x00 0x01 0x00 0x00 0x01 0x02 0x00 0x01 0x00 0x02 0x00 0x01 0x00 0x01 0x00 0x01 0x00 0x01 0x00>;
+					qcom,tx_swr_ch_map = <0x00 0x12 0x01 0x00 0x22 0x00 0x13 0x02 0x00 0x23 0x01 0x14 0x01 0x00 0x24 0x01 0x15 0x02 0x00 0x25 0x02 0x16 0x01 0x00 0x26 0x02 0x17 0x02 0x00 0x27 0x02 0x11 0x04 0x00 0x28 0x02 0x18 0x04 0x00 0x28 0x02 0x19 0x08 0x00 0x29 0x03 0x1a 0x01 0x00 0x2a 0x03 0x1b 0x02 0x00 0x2b 0x03 0x1c 0x04 0x00 0x2c 0x03 0x1d 0x08 0x00 0x2d>;
+					qcom,rx_swr_ch_map = <0x00 0x09 0x01 0x00 0x09 0x00 0x0a 0x02 0x00 0x0a 0x01 0x0d 0x01 0x00 0x0d 0x02 0x0b 0x01 0x00 0x0b 0x02 0x0c 0x02 0x00 0x0c 0x03 0x0e 0x01 0x00 0x0e 0x04 0x0f 0x01 0x00 0x0f 0x04 0x10 0x02 0x00 0x10>;
+					qcom,split-codec = <0x01>;
+					compatible = "qcom,wcd938x-codec";
+				};
+			};
+
+
+// ==== wcd_rst_gpio = /soc/msm_cdc_pinctrl@54 (phandle 0x56f) @ 20310 ====
+			status = "disabled";
+		};
+
+		wsa2_spkr_en2_pinctrl {
+			phandle = <0x56e>;
+			pinctrl-1 = <0x2f5>;
+			pinctrl-0 = <0x2f6>;
+			pinctrl-names = "aud_active", "aud_sleep";
+			compatible = "qcom,msm-cdc-pinctrl";
+			status = "disabled";
+		};
+
+		msm_cdc_pinctrl@54 {
+			phandle = <0x56f>;
+			pinctrl-1 = <0x2f8>;
+			pinctrl-0 = <0x2f7>;
+			pinctrl-names = "aud_active", "aud_sleep";
+			compatible = "qcom,msm-cdc-pinctrl";
+		};
+
+		va_core_clk {

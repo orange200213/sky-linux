@@ -45,7 +45,7 @@
 |---|---|---|---|
 | **M9 蓝牙** | ✅ 已完成（2026-12-26）：实测芯片是 **WCN3950**（`SOC Version 0x40074130`），`compatible = "qcom,wcn3950-bt"` + `cmbtfw13.tlv`/`cmnv13t.bin` + 4 路 rail（l21b_1p8/l23b_1p8/l14b_1p15/l7e_3）+ `local-bd-address`；`hci0` up、`bluetoothctl scan on` 发现设备。见 `docs/m9-bluetooth.md` | — | 完成 |
 | **M10 用户态** | ✅ 已完成（2026-12-26）：NetworkManager 接管 wlan0（扫描到 AP）、zram(zstd) 1.1G swap、Xfce + LightDM 自动登录（用户 `sky`，密码 `sky`）、触摸/键盘 libinput、firefox-esr 等；见 `docs/m10-userland.md` | — | 完成 |
-| **M11 音频** | WCD937x + LPASS + ASoC machine + PA + PipeWire/UCM（顺带解锁 BT 音频） | M9 可选 | 大 |
+| **M11 音频** | ⏳ 准备完成，待开始：详细 handoff 见 `docs/audio-handoff/HANDOFF.md`（WCD9370 SDW + LPASS rx/tx/va macro + SoundWire + `sc8280xp` machine 加 sm4450 compatible + `sound` 节点；AW87xxx PA 为 Phase 3；rootfs 音频包已预加）。分工/流程见 `docs/audio-handoff/WORKFLOW.md`，给 Codex 的首轮任务书 `docs/audio-handoff/NEXT-PROMPT-codex.md` | — | 大 |
 | **M12 GPU** | Adreno 613：DT + zap/GMU 固件 + SMMU + OPP + Mesa | 无 | 中大 |
 | **M13 电源与稳定性** | suspend/resume、thermals/DVFS、reboot hang 根因、日志/看门狗 | 无 | 中 |
 | **M14 传感器** | SSC via QMI（libssc）+ iio-sensor-proxy | ADSP（已有） | 中大（不确定） |
