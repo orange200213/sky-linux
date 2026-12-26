@@ -30,3 +30,7 @@ __pycache__/
 *.cmd
 *.tar.gz
 docs/wifi-handoff/artifacts/
+
+# local device firmware blobs and partition backups (never commit)
+firmware/
+backup/

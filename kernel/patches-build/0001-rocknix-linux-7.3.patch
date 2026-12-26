@@ -1,0 +1,20 @@
+--- a/drivers/soc/qcom/ubwc_config.c
++++ b/drivers/soc/qcom/ubwc_config.c
+@@ -148,6 +148,7 @@
+ 	{ .compatible = "qcom,sdm845", .data = &ubwc_2_0_hbb15, },
+ 	{ .compatible = "qcom,shikra", .data = &ubwc_0_0_hbb15, },
+ 	{ .compatible = "qcom,sm4250", .data = &ubwc_1_0_hbb14, },
++	{ .compatible = "qcom,sm4450", .data = &ubwc_2_0_hbb14, },
+ 	{ .compatible = "qcom,sm6115", .data = &ubwc_1_0_hbb14, },
+ 	{ .compatible = "qcom,sm6125", .data = &ubwc_1_0_hbb14, },
+ 	{ .compatible = "qcom,sm6150", .data = &ubwc_2_0_hbb14, },
+--- a/drivers/regulator/qcom-rpmh-regulator.c
++++ b/drivers/regulator/qcom-rpmh-regulator.c
+@@ -69,6 +69,7 @@
+ 
+ #define RPMH_REGULATOR_REG_VRM_MODE		0x8
+ #define RPMH_REGULATOR_MODE_MASK		GENMASK(2, 0)
++#define RPMH_REGULATOR_REG_PBS_ENABLE		0x0
+ 
+ #define PMIC4_LDO_MODE_RETENTION		4
+ #define PMIC4_LDO_MODE_LPM			5

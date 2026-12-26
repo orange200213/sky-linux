@@ -11,10 +11,12 @@
  */
 #include <linux/backlight.h>
 #include <linux/delay.h>
+#include <linux/devm-helpers.h>
 #include <linux/gpio/consumer.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/regulator/consumer.h>
+#include <linux/workqueue.h>
 #include <video/mipi_display.h>
 
 #include <drm/display/drm_dsc.h>
@@ -33,11 +35,44 @@ struct m19_panel {
 	struct backlight_device *bl;
 	struct drm_dsc_config dsc;
 	bool prepared;
+	struct delayed_work health_work;
+	bool health_on;
 };
+
+#define M19_HEALTH_MS	1000
 
 static unsigned int clock_khz = 276180;
 module_param(clock_khz, uint, 0644);
 MODULE_PARM_DESC(clock_khz, "pixel clock in kHz (DSI rate sweep)");
+
+/*
+ * Keep an eye on the DDIC while the panel is enabled.  Booting the touch MCU
+ * (NT36672C firmware start) makes the DDIC clear its DISPLAY bit (power mode
+ * 0x9c -> 0x98) without resetting anything; one DCS display-on brings the
+ * picture straight back.  Poll the power mode and do that automatically.
+ */
+static void m19_health_work(struct work_struct *work)
+{
+	struct m19_panel *ctx = container_of(to_delayed_work(work),
+					     struct m19_panel, health_work);
+	u8 pm = 0;
+	int ret;
+
+	if (!ctx->health_on)
+		return;
+	ret = mipi_dsi_dcs_read(ctx->dsi, MIPI_DCS_GET_POWER_MODE, &pm, 1);
+	if (ret == 1 && !(pm & MIPI_DSI_DCS_POWER_MODE_DISPLAY)) {
+		int r = mipi_dsi_dcs_set_display_on(ctx->dsi);
+
+		pr_info("sky-m19: DDIC display bit cleared (pm=%02x), display on ret=%d\n",
+			pm, r);
+	} else if (ret < 0) {
+		pr_info("sky-m19: DDIC power mode read failed: %d\n", ret);
+	}
+	if (ctx->health_on)
+		schedule_delayed_work(&ctx->health_work,
+				      msecs_to_jiffies(M19_HEALTH_MS));
+}
 
 static const struct drm_display_mode m19_mode = {
 	.clock = 276180,   /* 90 Hz with the vendor porches */
@@ -380,14 +415,24 @@ static int m19_prepare(struct drm_panel *panel)
 static int m19_enable(struct drm_panel *panel)
 {
 	struct m19_panel *ctx = container_of(panel, struct m19_panel, panel);
+	int ret;
 
-	return m19_on(ctx);
+	ret = m19_on(ctx);
+	if (!ret) {
+		ctx->health_on = true;
+		schedule_delayed_work(&ctx->health_work,
+				      msecs_to_jiffies(M19_HEALTH_MS));
+	}
+	return ret;
 }
 
 static int m19_disable(struct drm_panel *panel)
 {
 	struct m19_panel *ctx = container_of(panel, struct m19_panel, panel);
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
+
+	ctx->health_on = false;
+	cancel_delayed_work_sync(&ctx->health_work);
 
 	mipi_dsi_dcs_set_display_off_multi(&dsi_ctx);
 	mipi_dsi_msleep(&dsi_ctx, 20);
@@ -400,6 +445,9 @@ static int m19_disable(struct drm_panel *panel)
 static int m19_unprepare(struct drm_panel *panel)
 {
 	struct m19_panel *ctx = container_of(panel, struct m19_panel, panel);
+
+	ctx->health_on = false;
+	cancel_delayed_work_sync(&ctx->health_work);
 
 	if (!ctx->prepared)
 		return 0;
@@ -477,6 +525,10 @@ static int m19_probe(struct mipi_dsi_device *dsi)
 		return PTR_ERR(ctx);
 
 	pr_info("sky-m19: probe enter\n");
+	ret = devm_delayed_work_autocancel(dev, &ctx->health_work,
+					   m19_health_work);
+	if (ret)
+		return ret;
 	ctx->supplies[0].supply = "vddio";
 	ctx->supplies[1].supply = "avdd";
 	ctx->supplies[2].supply = "ibb";
@@ -534,7 +586,6 @@ static int m19_probe(struct mipi_dsi_device *dsi)
 
 static void m19_remove(struct mipi_dsi_device *dsi)
 {
-	struct m19_panel *ctx = mipi_dsi_get_drvdata(dsi);
 	int ret;
 
 	ret = mipi_dsi_detach(dsi);

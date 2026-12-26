@@ -28,9 +28,9 @@ fi
 
 echo "==> pushing files to $HOST"
 if [ "$WITH_INIT" = yes ]; then
-	tar -C "$overlay" -cf - .
+	tar -C "$overlay" -cf - --exclude=./debian .
 else
-	tar -C "$overlay" -cf - --exclude=./init .
+	tar -C "$overlay" -cf - --exclude=./init --exclude=./debian .
 fi | ssh_d 'cd / && tar xf - --no-same-owner'
 
 ssh_d 'chmod 0755 /etc/init.d/sky-* /etc/init.d/sshd /etc/init.d/dev

@@ -1,5 +1,36 @@
 # Kernel build guide
 
+## WSL 一键编译
+
+在 Windows PowerShell 中运行。首次加 `--install-deps` 安装 Debian Trixie 的交叉编译依赖。
+
+```powershell
+wsl -d debian-trixie -- bash /mnt/d/redmi125g/tools/build-sky.sh --install-deps
+```
+
+源码缓存、编译中间文件和 `build.log` 位于 Trixie 内的 `~/sky-build`。成品位于
+`D:\redmi125g\out\sky`，包括 ARM64 `Image`、`sm4450-xiaomi-sky.dtb`、
+`.config`、`Module.symvers` 和 `kernelrelease`。其中 `wifi/` 包含同一内核
+编译出的 `wlan_firmware_service.ko`、`cnss_utils.ko`、`icnss2.ko`、`wlan.ko`。
+
+脚本固定 Linux 7.3、ROCKNIX SM4450 补丁、Wi‑Fi 移植仓库和 MiCode `fw-api`
+的版本。主仓库的 DTS 链接不可读时，从固定的 Wi‑Fi 移植仓库取板级 DTS，
+并应用 [4 GB 型号交接文档](../docs/handoff-20261106.zh.md) 的内存、USB DMA 和触控复位配置。
+默认构建普通 `Image`。要内嵌准备好的 ARM64 initramfs，可以这样运行。
+
+```powershell
+wsl -d debian-trixie -- bash /mnt/d/redmi125g/tools/build-sky.sh --initramfs /root/sky-initramfs
+```
+
+只重建并导出 WLAN 模块、完全不碰 `Image`/DTB（复用已配置的内核缓存树）时加 `--modules-only`：
+
+```powershell
+wsl -d debian-trixie -- bash /mnt/d/redmi125g/tools/build-sky.sh --modules-only
+```
+
+可用环境变量 `JOBS` 调节并行度，用 `SKY_BUILD_DIR` 和 `SKY_OUTPUT_DIR` 指定路径。
+运行 Wi‑Fi 所需的 WPSS 固件、BDF 和 INI 路径见 [Wi‑Fi 文档](../docs/m8-wifi.md)。
+
 ## 1. Base tree
 
 ```bash
