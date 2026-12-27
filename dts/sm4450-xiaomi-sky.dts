@@ -3458,14 +3458,20 @@
 };
 
 
-/* mainline's sm4450.dtsi expects the bootloader to fill /memory in; the shim
- * passes the DTB as-is, so provide the low bank here (M1 placeholder: first
- * region of sky's vendor /memory, see docs/C-sky-hw-params.md section 2). */
+/* The shim passes the DTB as-is. Use the five banks of the 4 GiB sky variant
+ * (read back from the live Android device tree; MemTotal ~3.3 GB).
+ * Note: the 4 GB fix of 6d8857b lived in dts/sky-wifi-snapshot-4g.patch and was
+ * dropped from there by b7d08d9; when the full dts file took over in 1fc507b
+ * the low-bank placeholder came back. Keep these five ranges here. */
 / {
 	/delete-node/ memory@a0000000;
 
 	memory@80000000 {
 		device_type = "memory";
-		reg = <0x0 0x80000000 0x0 0x68e00000>;
+		reg = <0x0 0x80000000 0x0 0x68e00000>,
+		      <0x0 0xf1300000 0x0 0x0ed00000>,
+		      <0x8 0x00000000 0x0 0x3fe00000>,
+		      <0x8 0x40000000 0x0 0x3c700000>,
+		      <0x8 0x7cd00000 0x0 0x01e00000>;
 	};
 };
