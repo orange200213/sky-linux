@@ -1,0 +1,204 @@
+[   59.077747] qcom-venus-decoder aa00000.video-codec:video-decoder: open by ffmpeg[1432]
+[   59.078517] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[   59.078566] qcom-venus aa00000.video-codec: T2r6 vdec_close exit
+[   59.079064] qcom-venus-decoder aa00000.video-codec:video-decoder: open by ffmpeg[1432]
+[   59.112394] qcom-venus aa00000.video-codec: T2r6 vcodec0 ON hwmode=0 pwr_stat=0x3 pwr_ctrl=0x0 clk_cfg=0x3
+[   59.112745] qcom-venus aa00000.video-codec: T2r6 preset 0xb0080 0x3 -> 0x0
+[   59.114813] qcom-venus aa00000.video-codec: T2r6 resume gen2 dbg=0 pwr=0
+[   59.114844] qcom-venus aa00000.video-codec: T2r6 pm_get ret=0 dec_active=1 core_active=1
+[   59.114847] venus_flush_debug_queue: 42 callbacks suppressed
+[   59.114860] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000004:00> HFI_CMD_POWER_COLLAPSE
+[   59.114880] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000005 AVC 640x368
+[   59.114897] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=336 op=0x1000003 port=0 ret=0
+[   59.114912] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=337 op=0x3000100 port=0 ret=0
+[   59.114926] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=338 op=0x3000102 port=0 ret=0
+[   59.114940] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=339 op=0x3000168 port=1 ret=0
+[   59.115086] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=341 op=0x300010a port=0 ret=0
+[   59.115143] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=342 op=0x300015b port=1 ret=0
+[   59.115159] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=343 op=0x3000123 port=1 ret=0
+[   59.116500] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=348 op=0x100000b port=1 ret=0
+[   59.116529] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=349 op=0x3000103 port=1 ret=0
+[   59.116543] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=350 op=0x3000105 port=1 ret=0
+[   59.116557] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=351 op=0x3000120 port=1 ret=0
+[   59.116570] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=352 op=0x3000124 port=1 ret=0
+[   59.116584] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=353 op=0x3000128 port=1 ret=0
+[   59.116598] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=354 op=0x3000107 port=1 ret=0
+[   59.116611] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=355 op=0x3000108 port=1 ret=0
+[   59.116625] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=356 op=0x3000155 port=1 ret=0
+[   59.116639] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=357 op=0x100000b port=1 ret=0
+[   59.116653] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=358 op=0x1000005 port=1 ret=0
+[   59.116665] qcom-venus aa00000.video-codec: T2r5 START sid=40000005 port=1 scratch=5
+[   59.117080] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=0 size=1474560 used=9553
+[   59.117114] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=328 bytes=64 pkts=1
+[   59.117131] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000003 flags=0x1 pinfo=0x0 port=0 id=336 bytes=0 d0=0x0 d1=0x0
+[   59.117145] qcom-venus aa00000.video-codec: T2r5 rx sid=40000005 op=0x1000003 port=0 flags=0x1
+[   59.117162] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000004:00> HFI_PROP_DEBUG_CONFIG: 0
+[   59.117175] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000004:00> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[   59.117188] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000004:00> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[   59.117201] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000004:00> HFI_CMD_OPEN: 40000005
+[   59.117214] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000004:00> used byte before CreateSession 0x11ad4
+[   59.118011] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=1 size=1474560 used=3718
+[   59.118768] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=2 size=1474560 used=3939
+[   59.119606] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=3 size=1474560 used=3412
+[   59.120445] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=4 size=1474560 used=3457
+[   59.120463] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=340 bytes=64 pkts=1
+[   59.120479] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x100000b flags=0x1 pinfo=0x0 port=1 id=348 bytes=0 d0=0x0 d1=0x0
+[   59.120492] qcom-venus aa00000.video-codec: T2r5 rx sid=40000005 op=0x100000b port=1 flags=0x1
+[   59.120509] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000004:00> used byte after CreateSession 0x5fbf1
+[   59.120523] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:CmdDec:264d:40000005:00> HFI_PROP_SECURE: 0
+[   59.120536] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:CmdDec:264d:40000005:00> HFI_PROP_DEC_DEFAULT_HEADER: 0
+[   59.120549] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:CmdDec:264d:40000005:00> HFI_PROP_STAGE: 1
+[   59.120704] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=349 bytes=64 pkts=1
+[   59.120717] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x100000b flags=0x1 pinfo=0x0 port=1 id=357 bytes=0 d0=0x0 d1=0x0
+[   59.120730] qcom-venus aa00000.video-codec: T2r5 rx sid=40000005 op=0x100000b port=1 flags=0x1
+[   59.121141] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=5 size=1474560 used=3255
+[   59.121835] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=6 size=1474560 used=3608
+[   59.122620] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=7 size=1474560 used=3242
+[   59.122840] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=350 bytes=64 pkts=1
+[   59.122857] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000005 flags=0x1 pinfo=0x0 port=1 id=358 bytes=0 d0=0x0 d1=0x0
+[   59.122873] qcom-venus aa00000.video-codec: T2r5 rx sid=40000005 op=0x1000005 port=1 flags=0x1
+[   59.123481] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=8 size=1474560 used=3244
+[   59.124255] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=9 size=1474560 used=3341
+[   59.124591] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=340 bytes=356 pkts=9
+[   59.124606] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x100000c flags=0x0 pinfo=0x0 port=1 id=348 bytes=0 d0=0x0 d1=0x0
+[   59.124619] qcom-venus aa00000.video-codec: T2r5 rx sid=40000005 op=0x100000c port=1 flags=0x0
+[   59.124630] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000005 type=0x3000103 flags=0x0 pinfo=0xa port=1 id=348 bytes=4 d0=0x2800170 d1=0x0
+[   59.124643] qcom-venus aa00000.video-codec: T2r6 pkt[2] sid=40000005 type=0x3000105 flags=0x0 pinfo=0x3 port=1 id=348 bytes=8 d0=0x0 d1=0x8
+[   59.124656] qcom-venus aa00000.video-codec: T2r6 pkt[3] sid=40000005 type=0x3000107 flags=0x0 pinfo=0x9 port=1 id=348 bytes=4 d0=0x1 d1=0x0
+[   59.124668] qcom-venus aa00000.video-codec: T2r6 pkt[4] sid=40000005 type=0x3000108 flags=0x0 pinfo=0x9 port=1 id=348 bytes=4 d0=0x8 d1=0x0
+[   59.124680] qcom-venus aa00000.video-codec: T2r6 pkt[5] sid=40000005 type=0x3000120 flags=0x0 pinfo=0xa port=1 id=348 bytes=4 d0=0x1 d1=0x0
+[   59.124693] qcom-venus aa00000.video-codec: T2r6 pkt[6] sid=40000005 type=0x3000124 flags=0x0 pinfo=0x1 port=1 id=348 bytes=4 d0=0x5 d1=0x0
+[   59.124705] qcom-venus aa00000.video-codec: T2r6 pkt[7] sid=40000005 type=0x3000128 flags=0x0 pinfo=0x1 port=1 id=348 bytes=4 d0=0x2 d1=0x0
+[   59.124718] qcom-venus aa00000.video-codec: T2r6 pkt[8] sid=40000005 type=0x3000155 flags=0x0 pinfo=0xa port=1 id=348 bytes=4 d0=0x21202 d1=0x0
+[   59.124731] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000005 coded=640x368 crop=0,0,0,8 min=5
+[   59.124746] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=369 op=0x300010a port=0 ret=0
+[   59.124760] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=370 op=0x1000008 port=1 ret=0
+[   59.124780] qcom-venus aa00000.video-codec: T2r6 PSC done sid=40000005 ret=0
+[   59.124980] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=1 index=10 size=1474560 used=3644
+[   59.125192] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=362 bytes=64 pkts=1
+[   59.125208] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000008 flags=0x1 pinfo=0x0 port=1 id=370 bytes=0 d0=0x0 d1=0x0
+[   59.125224] qcom-venus aa00000.video-codec: T2r5 rx sid=40000005 op=0x1000008 port=1 flags=0x1
+[   59.141193] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=372 op=0x3000101 port=2 ret=0
+[   59.141233] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=373 op=0x3000104 port=2 ret=0
+[   59.141253] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=374 op=0x3000123 port=2 ret=0
+[   59.141271] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=375 op=0x100000b port=2 ret=0
+[   59.141289] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=376 op=0x3000103 port=2 ret=0
+[   59.141308] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=377 op=0x3000105 port=2 ret=0
+[   59.141325] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=378 op=0x3000120 port=2 ret=0
+[   59.141343] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=379 op=0x3000124 port=2 ret=0
+[   59.141361] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=380 op=0x3000128 port=2 ret=0
+[   59.141378] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=381 op=0x3000107 port=2 ret=0
+[   59.141397] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=382 op=0x3000108 port=2 ret=0
+[   59.141415] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=383 op=0x3000155 port=2 ret=0
+[   59.141433] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=384 op=0x100000b port=2 ret=0
+[   59.141451] qcom-venus aa00000.video-codec: T2r5 tx sid=40000005 id=385 op=0x1000005 port=2 ret=0
+[   59.141466] qcom-venus aa00000.video-codec: T2r5 START sid=40000005 port=2 scratch=5
+[   59.143587] qcom-venus aa00000.video-codec: T2r5 DPB count=5 bytes=819200
+[   59.143631] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=0 size=368640 used=0
+[   59.143650] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=1 size=368640 used=0
+[   59.143668] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=2 size=368640 used=0
+[   59.143685] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=3 size=368640 used=0
+[   59.143702] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=4 size=368640 used=0
+[   59.143718] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=5 size=368640 used=0
+[   59.143735] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=6 size=368640 used=0
+[   59.143751] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=7 size=368640 used=0
+[   59.143767] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=8 size=368640 used=0
+[   59.143783] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=9 size=368640 used=0
+[   59.143800] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=10 size=368640 used=0
+[   59.143816] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=11 size=368640 used=0
+[   59.143832] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=12 size=368640 used=0
+[   59.143848] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=13 size=368640 used=0
+[   59.143865] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=14 size=368640 used=0
+[   59.143880] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=15 size=368640 used=0
+[   59.143896] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=16 size=368640 used=0
+[   59.143913] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=17 size=368640 used=0
+[   59.143928] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000005 type=2 index=18 size=368640 used=0
+[   59.143949] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=367 bytes=64 pkts=1
+[   59.143971] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x100000b flags=0x1 pinfo=0x0 port=2 id=375 bytes=0 d0=0x0 d1=0x0
+[   59.143988] qcom-venus aa00000.video-codec: T2r5 rx sid=40000005 op=0x100000b port=2 flags=0x1
+[   59.144005] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=376 bytes=64 pkts=1
+[   59.144017] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x100000b flags=0x1 pinfo=0x0 port=2 id=384 bytes=0 d0=0x0 d1=0x0
+[   59.144033] qcom-venus aa00000.video-codec: T2r5 rx sid=40000005 op=0x100000b port=2 flags=0x1
+[   59.145998] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=377 bytes=64 pkts=1
+[   59.146021] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000005 flags=0x1 pinfo=0x0 port=2 id=385 bytes=0 d0=0x0 d1=0x0
+[   59.146040] qcom-venus aa00000.video-codec: T2r5 rx sid=40000005 op=0x1000005 port=2 flags=0x1
+[   59.157005] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=351 bytes=128 pkts=1
+[   59.157034] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=359 bytes=64 d0=0x1 d1=0x0
+[   59.157048] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000005 type=1 index=0 used=0 flags=0x0
+[   59.157587] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=383 bytes=164 pkts=2
+[   59.157611] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=391 bytes=64 d0=0x2 d1=0x0
+[   59.157625] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000005 type=2 index=0 used=368640 flags=0x0
+[   59.157642] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000005 type=0x3000162 flags=0x1 pinfo=0x1 port=2 id=0 bytes=4 d0=0x1 d1=0x0
+[   59.162101] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=352 bytes=128 pkts=1
+[   59.162131] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=360 bytes=64 d0=0x1 d1=0x1
+[   59.162146] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000005 type=1 index=1 used=0 flags=0x0
+[   59.162681] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=384 bytes=164 pkts=2
+[   59.162705] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=392 bytes=64 d0=0x2 d1=0x1
+[   59.162719] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000005 type=2 index=1 used=368640 flags=0x0
+[   59.162738] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000005 type=0x3000162 flags=0x1 pinfo=0x1 port=2 id=0 bytes=4 d0=0x2 d1=0x0
+[   59.167917] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=353 bytes=128 pkts=1
+[   59.167948] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=361 bytes=64 d0=0x1 d1=0x2
+[   59.167963] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000005 type=1 index=2 used=0 flags=0x0
+[   59.168495] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=385 bytes=164 pkts=2
+[   59.168521] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=393 bytes=64 d0=0x2 d1=0x2
+[   59.168536] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000005 type=2 index=2 used=368640 flags=0x0
+[   59.168554] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000005 type=0x3000162 flags=0x1 pinfo=0x1 port=2 id=0 bytes=4 d0=0x2 d1=0x0
+[   59.173316] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=354 bytes=128 pkts=1
+[   59.173347] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=362 bytes=64 d0=0x1 d1=0x3
+[   59.173361] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000005 type=1 index=3 used=0 flags=0x0
+[   59.173892] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=386 bytes=164 pkts=2
+[   59.173915] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=394 bytes=64 d0=0x2 d1=0x3
+[   59.173930] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000005 type=2 index=3 used=368640 flags=0x0
+[   59.173945] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000005 type=0x3000162 flags=0x1 pinfo=0x1 port=2 id=0 bytes=4 d0=0x2 d1=0x0
+[   59.178973] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=355 bytes=128 pkts=1
+[   59.179005] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=363 bytes=64 d0=0x1 d1=0x4
+[   59.179021] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000005 type=1 index=4 used=0 flags=0x0
+[   59.179581] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=387 bytes=164 pkts=2
+[   59.179613] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=395 bytes=64 d0=0x2 d1=0x4
+[   59.179636] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000005 type=0x3000162 flags=0x1 pinfo=0x1 port=2 id=0 bytes=4 d0=0x2 d1=0x0
+[   59.184705] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=356 bytes=128 pkts=1
+[   59.184732] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=364 bytes=64 d0=0x1 d1=0x5
+[   59.185330] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=388 bytes=164 pkts=2
+[   59.185350] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=396 bytes=64 d0=0x2 d1=0x5
+[   59.185368] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000005 type=0x3000162 flags=0x1 pinfo=0x1 port=2 id=0 bytes=4 d0=0x2 d1=0x0
+[   59.191680] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=357 bytes=128 pkts=1
+[   59.191703] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=365 bytes=64 d0=0x1 d1=0x6
+[   59.192269] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=414 bytes=164 pkts=2
+[   59.192283] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=422 bytes=64 d0=0x2 d1=0x0
+[   59.192303] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000005 type=0x3000162 flags=0x1 pinfo=0x1 port=2 id=0 bytes=4 d0=0x2 d1=0x0
+[   59.197133] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=358 bytes=128 pkts=1
+[   59.197155] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=366 bytes=64 d0=0x1 d1=0x7
+[   59.197826] qcom-venus aa00000.video-codec: T2r6 msg sid=40000005 hdr=415 bytes=164 pkts=2
+[   59.197843] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000005 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=423 bytes=64 d0=0x2 d1=0x1
+[   59.414446] qcom-venus aa00000.video-codec: T2r5 DRAIN sid=40000005
+[   59.516898] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=10 gen2=1
+[   59.516935] qcom-venus aa00000.video-codec: T2r6 gen2_release enter sid=40000005 out=1 cap=1
+[   59.516948] qcom-venus aa00000.video-codec: T2r6 close enter sid=40000005 started=0x6 allocated=10
+[   59.516960] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000005 hdr=513 id=521 op=0x1000006 port=1
+[   59.516975] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000005 id=521 op=0x1000006 ret=0
+[   59.518123] qcom-venus aa00000.video-codec: T2r5 STOP sid=40000005 port=1 ret=0
+[   59.518136] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000005 hdr=514 id=522 op=0x1000006 port=2
+[   59.518149] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000005 id=522 op=0x1000006 ret=0
+[   59.526111] qcom-venus aa00000.video-codec: T2r5 STOP sid=40000005 port=2 ret=0
+[   59.526139] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000005 hdr=515 id=523 op=0x1000004 port=0
+[   59.526173] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000005 id=523 op=0x1000004 ret=0
+[   59.527529] qcom-venus aa00000.video-codec: T2r5 CLOSE sid=40000005 port=0 ret=0
+[   59.527574] qcom-venus aa00000.video-codec: T2r6 close after sync_irq ret=0 sys_err=0
+[   59.529836] qcom-venus aa00000.video-codec: T2r6 close exit
+[   59.530163] qcom-venus aa00000.video-codec: T2r6 pm_put auto=1 ret=0 dec_active=1 core_active=1
+[   59.530182] qcom-venus aa00000.video-codec: T2r6 gen2_release exit
+[   59.530193] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=10
+[   59.530391] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=9 gen2=0
+[   59.530406] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=9
+[   59.553939] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[   59.554057] qcom-venus aa00000.video-codec: T2r6 vdec_close exit

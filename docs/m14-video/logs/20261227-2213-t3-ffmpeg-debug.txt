@@ -1,0 +1,131 @@
+Splitting the commandline.
+Reading option '-hide_banner' ... matched as option 'hide_banner' (do not show program banner) with argument '1'.
+Reading option '-v' ... matched as option 'v' (set logging level) with argument 'debug'.
+Reading option '-y' ... matched as option 'y' (overwrite output files) with argument '1'.
+Reading option '-c:v' ... matched as option 'c' (select encoder/decoder ('copy' to copy stream without reencoding)) with argument 'h264_v4l2m2m'.
+Reading option '-i' ... matched as input url with argument '/tmp/m14-h264/test_640x360.mp4'.
+Reading option '-pix_fmt' ... matched as option 'pix_fmt' (set pixel format) with argument 'nv12'.
+Reading option '-f' ... matched as option 'f' (force container format (auto-detected otherwise)) with argument 'framemd5'.
+Reading option '/tmp/m14-h264/dbg.hw.md5' ... matched as output url.
+Finished splitting the commandline.
+Parsing a group of options: global .
+Applying option hide_banner (do not show program banner) with argument 1.
+Applying option v (set logging level) with argument debug.
+Applying option y (overwrite output files) with argument 1.
+Successfully parsed a group of options.
+Parsing a group of options: input url /tmp/m14-h264/test_640x360.mp4.
+Applying option c:v (select encoder/decoder ('copy' to copy stream without reencoding)) with argument h264_v4l2m2m.
+Successfully parsed a group of options.
+Opening an input file: /tmp/m14-h264/test_640x360.mp4.
+[AVFormatContext @ 0xaaaaeb951d20] Opening '/tmp/m14-h264/test_640x360.mp4' for reading
+[file @ 0xaaaaeb8fca10] Setting default whitelist 'file,crypto,data'
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb951d20] Format mov,mp4,m4a,3gp,3g2,mj2 probed with size=2048 and score=100
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb951d20] ISO: File Type Major Brand: isom
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb951d20] Unknown dref type 0x206c7275 size 12
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb951d20] Processing st: 0, edit list 0 - media time: 0, duration: 30720
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb951d20] Before avformat_find_stream_info() pos: 217844 bytes read:33817 seeks:1 nb_streams:1
+[h264 @ 0xaaaaeb952900] nal_unit_type: 7(SPS), nal_ref_idc: 3
+[h264 @ 0xaaaaeb952900] Decoding VUI
+[h264 @ 0xaaaaeb952900] nal_unit_type: 8(PPS), nal_ref_idc: 3
+[h264 @ 0xaaaaeb952900] nal_unit_type: 7(SPS), nal_ref_idc: 3
+[h264 @ 0xaaaaeb952900] Decoding VUI
+[h264 @ 0xaaaaeb952900] nal_unit_type: 8(PPS), nal_ref_idc: 3
+[h264 @ 0xaaaaeb952900] nal_unit_type: 6(SEI), nal_ref_idc: 0
+[h264 @ 0xaaaaeb952900] nal_unit_type: 5(IDR), nal_ref_idc: 3
+[h264 @ 0xaaaaeb952900] Format yuv420p chosen by get_format().
+[h264 @ 0xaaaaeb952900] Reinit context to 640x368, pix_fmt: yuv420p
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb951d20] All info found
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb951d20] After avformat_find_stream_info() pos: 9564 bytes read:66585 seeks:2 frames:1
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/tmp/m14-h264/test_640x360.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf61.7.103
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 871 kb/s
+  Stream #0:0[0x1](und), 1, 1/15360: Video: h264 (Constrained Baseline), 1 reference frame (avc1 / 0x31637661), yuv420p(progressive, left), 640x360 [SAR 1:1 DAR 16:9], 0/1, 866 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+      Metadata:
+        handler_name    : VideoHandler
+        vendor_id       : [0][0][0][0]
+        encoder         : Lavc61.19.101 libx264
+Successfully opened the file.
+Parsing a group of options: output url /tmp/m14-h264/dbg.hw.md5.
+Applying option pix_fmt (set pixel format) with argument nv12.
+Applying option f (force container format (auto-detected otherwise)) with argument framemd5.
+Successfully parsed a group of options.
+Opening an output file: /tmp/m14-h264/dbg.hw.md5.
+[out#0/framemd5 @ 0xaaaaeb9caa70] No explicit maps, mapping streams automatically...
+[vost#0:0/rawvideo @ 0xaaaaeb9596a0] Created video stream from input stream 0:0
+[h264_v4l2m2m @ 0xaaaaeb9c9750] probing device /dev/video1
+[h264_v4l2m2m @ 0xaaaaeb9c9750] driver 'qcom-venus' on card 'Qualcomm Venus video decoder' in mplane mode
+[h264_v4l2m2m @ 0xaaaaeb9c9750] Using device /dev/video1
+[h264_v4l2m2m @ 0xaaaaeb9c9750] driver 'qcom-venus' on card 'Qualcomm Venus video decoder' in mplane mode
+[h264_v4l2m2m @ 0xaaaaeb9c9750] requesting formats: output=H264/none capture=NV12/yuv420p
+[h264_v4l2m2m @ 0xaaaaeb9c9750] output: H264 16 buffers initialized: 0640x0360, sizeimage 01474560, bytesperline 00000000
+[file @ 0xaaaaeb9ca3e0] Setting default whitelist 'file,crypto,data'
+Successfully opened the file.
+Stream mapping:
+  Stream #0:0 -> #0:0 (h264 (h264_v4l2m2m) -> rawvideo (native))
+[vost#0:0/rawvideo @ 0xaaaaeb9596a0] Starting thread...
+[vf#0:0 @ 0xaaaaeb959a80] Starting thread...
+[vist#0:0/h264 @ 0xaaaaeb958410] [dec:h264_v4l2m2m @ 0xaaaaeb953650] Starting thread...
+[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb8fc510] Starting thread...
+Press [q] to stop, [?] for help
+[h264_v4l2m2m @ 0xaaaaeb9c9750] VIDIOC_G_FMT ioctl
+    Last message repeated 55 times
+[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb8fc510] EOF while reading input
+[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb8fc510] Terminating thread with return code 0 (success)
+[h264_v4l2m2m @ 0xaaaaeb9c9750] VIDIOC_G_FMT ioctl
+    Last message repeated 3 times
+[vist#0:0/h264 @ 0xaaaaeb958410] [dec:h264_v4l2m2m @ 0xaaaaeb953650] Decoder thread received EOF packet
+[vist#0:0/h264 @ 0xaaaaeb958410] [dec:h264_v4l2m2m @ 0xaaaaeb953650] Decoder returned EOF, finishing
+[vist#0:0/h264 @ 0xaaaaeb958410] [dec:h264_v4l2m2m @ 0xaaaaeb953650] Terminating thread with return code 0 (success)
+detected 8 logical cores
+[graph -1 input from stream 0:0 @ 0xffff6c002d70] Setting 'video_size' to value '640x360'
+[graph -1 input from stream 0:0 @ 0xffff6c002d70] Setting 'pix_fmt' to value '0'
+[graph -1 input from stream 0:0 @ 0xffff6c002d70] Setting 'time_base' to value '1/15360'
+[graph -1 input from stream 0:0 @ 0xffff6c002d70] Setting 'pixel_aspect' to value '1/1'
+[graph -1 input from stream 0:0 @ 0xffff6c002d70] Setting 'colorspace' to value '2'
+[graph -1 input from stream 0:0 @ 0xffff6c002d70] Setting 'range' to value '0'
+[graph -1 input from stream 0:0 @ 0xffff6c002d70] Setting 'frame_rate' to value '30/1'
+[graph -1 input from stream 0:0 @ 0xffff6c002d70] w:640 h:360 pixfmt:yuv420p tb:1/15360 fr:30/1 sar:1/1 csp:unknown range:unknown
+[format @ 0xffff6c003760] Setting 'pix_fmts' to value 'nv12'
+[auto_scale_0 @ 0xffff6c004ba0] w:iw h:ih flags:'' interl:0
+[format @ 0xffff6c003760] auto-inserting filter 'auto_scale_0' between the filter 'Parsed_null_0' and the filter 'format'
+[AVFilterGraph @ 0xffff6c000dd0] query_formats: 4 queried, 6 merged, 3 already done, 0 delayed
+[auto_scale_0 @ 0xffff6c004ba0] w:640 h:360 fmt:yuv420p csp:unknown range:unknown sar:1/1 -> w:640 h:360 fmt:nv12 csp:unknown range:unknown sar:1/1 flags:0x00000004
+[auto_scale_0 @ 0xffff6c004ba0] [framesync @ 0xffff6c004c78] Selected 1/15360 time base
+[auto_scale_0 @ 0xffff6c004ba0] [framesync @ 0xffff6c004c78] Sync level 1
+[auto_scale_0 @ 0xffff6c004ba0] [framesync @ 0xffff6c004c78] Sync level 0
+[out_#0:0 @ 0xffff6c003680] EOF on sink link out_#0:0:default.
+[vf#0:0 @ 0xaaaaeb959a80] Filtergraph returned EOF, finishing
+[vf#0:0 @ 0xaaaaeb959a80] All consumers returned EOF
+[vf#0:0 @ 0xaaaaeb959ce0] No filtered frames for output stream, trying to initialize anyway.
+Output #0, framemd5, to '/tmp/m14-h264/dbg.hw.md5':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf61.7.103
+  Stream #0:0(und), 0, 1/15360: Video: rawvideo, 1 reference frame (NV12 / 0x3231564E), nv12(progressive), 640x360 [SAR 1:1 DAR 16:9], 0/1, q=2-31, 82944 kb/s, 30 fps, 15360 tbn (default)
+      Metadata:
+        handler_name    : VideoHandler
+        vendor_id       : [0][0][0][0]
+        encoder         : Lavc61.19.101 rawvideo
+[out#0/framemd5 @ 0xaaaaeb9caa70] Starting thread...
+[vost#0:0/rawvideo @ 0xaaaaeb9596a0] Encoder thread received EOF
+[vost#0:0/rawvideo @ 0xaaaaeb9596a0] Terminating thread with return code 0 (success)
+[out#0/framemd5 @ 0xaaaaeb9caa70] All streams finished
+[out#0/framemd5 @ 0xaaaaeb9caa70] Terminating thread with return code 0 (success)
+[vf#0:0 @ 0xaaaaeb959a80] Terminating thread with return code 0 (success)
+[AVIOContext @ 0xaaaaeb9daa70] Statistics: 217 bytes written, 0 seeks, 1 writeouts
+[out#0/framemd5 @ 0xaaaaeb9caa70] Output file #0 (/tmp/m14-h264/dbg.hw.md5):
+[out#0/framemd5 @ 0xaaaaeb9caa70]   Output stream #0:0 (video): 0 frames encoded; 0 packets muxed (0 bytes); 
+[out#0/framemd5 @ 0xaaaaeb9caa70]   Total: 0 packets (0 bytes) muxed
+[out#0/framemd5 @ 0xaaaaeb9caa70] video:0KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+[out#0/framemd5 @ 0xaaaaeb9caa70] Output file is empty, nothing was encoded(check -ss / -t / -frames parameters if used)
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A    
+[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb8fc510] Input file #0 (/tmp/m14-h264/test_640x360.mp4):
+[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb8fc510]   Input stream #0:0 (video): 60 packets read (216747 bytes); 0 frames decoded; 0 decode errors; 
+[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0xaaaaeb8fc510]   Total: 60 packets (216747 bytes) demuxed
+[AVIOContext @ 0xaaaaeb95a280] Statistics: 251613 bytes read, 2 seeks

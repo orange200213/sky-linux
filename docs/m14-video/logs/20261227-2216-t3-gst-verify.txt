@@ -1,0 +1,18 @@
+=== GStreamer v4l2h264dec decode -> raw NV12, compare with ffmpeg sw decode ===
+gst rc=0
+-rw-r--r-- 1 root root 22118400 Dec 27 13:16 gst.nv12
+-rw-r--r-- 1 root root 20736000 Dec 27 13:16 sw.nv12
+GST_DIFF
+gst.nv12 sw.nv12 differ: char 345601, line 22
+b05a9dbdd9fcec2283c1b90d87c3321b  gst.nv12
+6a19a596ff2a1cfad890436d1613924e  sw.nv12
+=== gst inspect v4l2h264dec proper check ===
+gst-inspect rc=0
+  Long-name                V4L2 H264 Decoder
+  Klass                    Codec/Decoder/Video/Hardware
+  Version                  1.26.2
+=== dmesg venus errors (trace off expected) ===
+[  176.755987] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=10
+[  176.763811] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[  176.763851] qcom-venus aa00000.video-codec: T2r6 vdec_close exit
+[  176.755186] qcom-venus aa00000.video-codec: T2r6 close after sync_irq ret=0 sys_err=0

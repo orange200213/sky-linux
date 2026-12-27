@@ -40,7 +40,11 @@ do_check() {
 
     echo "=== GStreamer v4l2h264dec ==="
     if have gst-inspect-1.0; then
-        gst-inspect-1.0 v4l2h264dec | head -12 || echo "v4l2h264dec unavailable (need gstreamer1.0-plugins-good)"
+        if gst-inspect-1.0 v4l2h264dec >/dev/null 2>&1; then
+            gst-inspect-1.0 v4l2h264dec | head -12
+        else
+            echo "v4l2h264dec unavailable (need gstreamer1.0-plugins-good)"
+        fi
     else
         echo "(gstreamer1.0-tools not installed)"
     fi
@@ -58,22 +62,29 @@ verify_clip() {
     local base="${clip%.*}"
 
     echo "--- Testing $clip via ffmpeg h264_v4l2m2m ---"
-    ffmpeg -hide_banner -v error -c:v h264         -i "$clip" -pix_fmt nv12 -f framemd5 "${base}.sw.md5"
-    ffmpeg -hide_banner -v error -c:v h264_v4l2m2m -i "$clip" -pix_fmt nv12 -f framemd5 "${base}.hw.md5"
+    ffmpeg -hide_banner -v error -y -c:v h264         -i "$clip" -pix_fmt nv12 -f framemd5 "${base}.sw.md5"
+    ffmpeg -hide_banner -v error -y -c:v h264_v4l2m2m -i "$clip" -pix_fmt nv12 -f framemd5 "${base}.hw.md5"
+    local rc=0
     if diff -u "${base}.sw.md5" "${base}.hw.md5"; then
         local frames
         frames=$(grep -cv '^#' "${base}.hw.md5")
         echo "PASS ffmpeg h264_v4l2m2m bit-exact: $clip ($frames frames)"
     else
-        echo "FAIL ffmpeg h264_v4l2m2m mismatch: $clip" >&2
-        return 1
+        # Known with stock Debian ffmpeg 7.1.6: its v4l2_m2m decoder treats the
+        # G_FMT(CAPTURE)=-EINVAL "source change pending" reply as fatal and
+        # finishes with 0 frames before the firmware's PSC event arrives
+        # (rpi-ffmpeg's v4l2_m2m handles this; see docs/workflow/reviews/M14-T3-review.md).
+        echo "FAIL ffmpeg h264_v4l2m2m mismatch (stock ffmpeg v4l2_m2m source-change race?): $clip" >&2
+        rc=1
     fi
 
     if have gst-launch-1.0 && gst-inspect-1.0 v4l2h264dec >/dev/null 2>&1; then
         echo "--- Testing $clip via GStreamer v4l2h264dec ---"
+        gst-launch-1.0 -q filesrc location="$clip" ! qtdemux ! h264parse ! v4l2h264dec ! videoconvert ! video/x-raw,format=NV12 ! filesink location="${base}.gst.nv12"
         gst-launch-1.0 -q filesrc location="$clip" ! qtdemux ! h264parse ! v4l2h264dec ! fakesink
-        echo "PASS gst v4l2h264dec: $clip"
+        echo "PASS gst v4l2h264dec: $clip (raw NV12 dumped to ${base}.gst.nv12)"
     fi
+    return $rc
 }
 
 do_test() {
@@ -82,15 +93,21 @@ do_test() {
     have ffmpeg || { echo "ERROR: ffmpeg is required for test mode" >&2; exit 1; }
 
     echo "=== Generating synthetic H.264 8-bit baseline clips in $dir ==="
+    local ok=0
     for res in 640x360 1280x720; do
         local out="$dir/test_${res}.mp4"
         ffmpeg -hide_banner -loglevel error -y \
             -f lavfi -i "testsrc2=size=${res}:rate=30:duration=2" \
             -pix_fmt yuv420p -c:v libx264 -profile:v baseline -bf 0 -g 30 \
             "$out"
-        verify_clip "$out"
+        verify_clip "$out" || ok=1
     done
-    echo "=== All T3 H.264 8-bit CLI checks passed ==="
+    if [ "$ok" = 0 ]; then
+        echo "=== All T3 H.264 8-bit CLI checks passed ==="
+    else
+        echo "=== T3 checks finished with failures (see above) ===" >&2
+        return 1
+    fi
 }
 
 do_play() {

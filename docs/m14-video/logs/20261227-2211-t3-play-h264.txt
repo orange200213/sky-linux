@@ -1,0 +1,142 @@
+===== check =====
+=== V4L2 devices ===
+Qualcomm Venus video decoder (plat:aa00000.video-codec:dec):
+	/dev/video1
+
+Qualcomm Venus video encoder (plat:aa00000.video-codec:enc):
+	/dev/video0
+--- /dev/video1 formats (OUT / CAP) ---
+ioctl: VIDIOC_ENUM_FMT
+	Type: Video Capture Multiplanar
+
+	[0]: 'NV12' (Y/UV 4:2:0)
+ioctl: VIDIOC_ENUM_FMT
+	Type: Video Output Multiplanar
+
+	[0]: 'H264' (H.264, compressed, dyn-resolution)
+=== Venus runtime PM & trace_probe ===
+runtime_status: active
+trace_probe:    N
+=== FFmpeg v4l2m2m ===
+ V..... h263_v4l2m2m         V4L2 mem2mem H.263 decoder wrapper (codec h263)
+ V..... h264_v4l2m2m         V4L2 mem2mem H.264 decoder wrapper (codec h264)
+ V..... hevc_v4l2m2m         V4L2 mem2mem HEVC decoder wrapper (codec hevc)
+ V..... mpeg1_v4l2m2m        V4L2 mem2mem MPEG1 decoder wrapper (codec mpeg1video)
+ V..... mpeg2_v4l2m2m        V4L2 mem2mem MPEG2 decoder wrapper (codec mpeg2video)
+ V..... mpeg4_v4l2m2m        V4L2 mem2mem MPEG4 decoder wrapper (codec mpeg4)
+ V..... vc1_v4l2m2m          V4L2 mem2mem VC1 decoder wrapper (codec vc1)
+ V..... vp8_v4l2m2m          V4L2 mem2mem VP8 decoder wrapper (codec vp8)
+ V..... vp9_v4l2m2m          V4L2 mem2mem VP9 decoder wrapper (codec vp9)
+=== GStreamer v4l2h264dec ===
+Factory Details:
+  Rank                     primary + 1 (257)
+  Long-name                V4L2 H264 Decoder
+  Klass                    Codec/Decoder/Video/Hardware
+  Description              Decodes H264 streams via V4L2 API
+  Author                   Nicolas Dufresne <nicolas.dufresne@collabora.com>
+  Documentation            https://gstreamer.freedesktop.org/documentation/video4linux2/v4l2h264dec.html
+
+Plugin Details:
+  Name                     video4linux2
+  Description              elements for Video 4 Linux
+  Filename                 /usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstvideo4linux2.so
+v4l2h264dec unavailable (need gstreamer1.0-plugins-good)
+=== mpv ===
+mpv v0.40.0 Copyright © 2000-2025 mpv/MPlayer/mplayer2 projects
+libplacebo version: v7.349.0
+===== test =====
+=== Generating synthetic H.264 8-bit baseline clips in /tmp/m14-h264 ===
+--- Testing /tmp/m14-h264/test_640x360.mp4 via ffmpeg h264_v4l2m2m ---
+--- /tmp/m14-h264/test_640x360.sw.md5	2026-04-13 19:38:28.855999990 +0000
++++ /tmp/m14-h264/test_640x360.hw.md5	2026-04-13 19:38:29.091999990 +0000
+@@ -2,69 +2,9 @@
+ #version: 2
+ #hash: MD5
+ #software: Lavf61.7.103
+-#tb 0: 1/30
++#tb 0: 1/15360
+ #media_type 0: video
+ #codec_id 0: rawvideo
+ #dimensions 0: 640x360
+ #sar 0: 1/1
+ #stream#, dts,        pts, duration,     size, hash
+-0,          0,          0,        1,   345600, b6f123fa07c74d8b87b4c97f5d037a22
+-0,          1,          1,        1,   345600, c26bc0bad0c7efb56e341ca18b13a6e8
+-0,          2,          2,        1,   345600, e92443f8e13969c72d7209167865a54c
+-0,          3,          3,        1,   345600, d36bb6a5b5d69933c5f2eddb0d8f0560
+-0,          4,          4,        1,   345600, ab01b4aa8da6349ee8807001af0847c9
+-0,          5,          5,        1,   345600, 7818d3a36b7d6e59f68081b9761af282
+-0,          6,          6,        1,   345600, b548365a85945679abaa2732024282b1
+-0,          7,          7,        1,   345600, 8b2a140a01f75b0d599af84954f5c924
+-0,          8,          8,        1,   345600, 1b61058ffcbc4bb0c606535aeed10d2b
+-0,          9,          9,        1,   345600, da055f723a40daf412aba3ff97b0f248
+-0,         10,         10,        1,   345600, 33f4acd44ec613e66bd2ffc50e0f67c1
+-0,         11,         11,        1,   345600, 9a291efb41793f304c2b5169b5a1de7f
+-0,         12,         12,        1,   345600, f9ba8f2d58221467afcc8200cc35ff84
+-0,         13,         13,        1,   345600, 68dc3fe7516c755b66bf64c926c5c789
+-0,         14,         14,        1,   345600, 10706b3c9bb3132d76fd0afd4fea518e
+-0,         15,         15,        1,   345600, b7686854d600abe4835f26dda709484d
+-0,         16,         16,        1,   345600, 94635332dd00aaf6141293ac20b0a9eb
+-0,         17,         17,        1,   345600, 5db352bcfdc79862d8999decbcf464b8
+-0,         18,         18,        1,   345600, c80fe3b489995ff1dc9578f33c07c8d0
+-0,         19,         19,        1,   345600, 99889f47bcb8f65f7b3bcbb8ee6090e2
+-0,         20,         20,        1,   345600, 739337d8d855148152e6944b74f2e377
+-0,         21,         21,        1,   345600, 1323106ad8e53a4383f7f4a77b75c25f
+-0,         22,         22,        1,   345600, 985a85c1a3e11014af286781a0c45ed1
+-0,         23,         23,        1,   345600, 64101db5a023c1e5e128b0dbab49fe0b
+-0,         24,         24,        1,   345600, 3003408157fc55bea7c937a385bd1bca
+-0,         25,         25,        1,   345600, b4a261e9aa8e188e90cdc768858c6cf7
+-0,         26,         26,        1,   345600, bf379022dfce6757e924bb4a17d1baa2
+-0,         27,         27,        1,   345600, d2b83a5f8e193c268cb36cd9061d7b22
+-0,         28,         28,        1,   345600, 695ca96bcbbb743d53c4f54aea8cee9e
+-0,         29,         29,        1,   345600, 9d6aa25e74fc88ad3887e90962190b55
+-0,         30,         30,        1,   345600, 027d8cdaa1fbaa1417fe60f422e767a1
+-0,         31,         31,        1,   345600, 2d90bd37b7914a2ae6129e72340640ea
+-0,         32,         32,        1,   345600, 988cedc29d617f7019881046c0fd33bd
+-0,         33,         33,        1,   345600, f57f5d4633229acb27d5c1bb02fb8de7
+-0,         34,         34,        1,   345600, edb0d817d2e177ede31ca4c35727aa72
+-0,         35,         35,        1,   345600, 96d777580134c0e766f7976e1c632595
+-0,         36,         36,        1,   345600, edd5abb8ae5fada519b494174a7c48ce
+-0,         37,         37,        1,   345600, 29ac28412b31a836181e977d629deac7
+-0,         38,         38,        1,   345600, 6a3f572c191cff47b8b88ae893af318f
+-0,         39,         39,        1,   345600, 0eca595b2ada5cd0a1fe4617cdd4d7af
+-0,         40,         40,        1,   345600, 77a71c834c1a78d9ea5d014f0f587634
+-0,         41,         41,        1,   345600, 80dff54bfaeb0b55affd309f44d53723
+-0,         42,         42,        1,   345600, 159380935a3b7e69d096ae0d7fc2bbd2
+-0,         43,         43,        1,   345600, 66de04433632f1f3ee7afb538f7a68fa
+-0,         44,         44,        1,   345600, 2a5247f2193aa00071919ed5c87dbb81
+-0,         45,         45,        1,   345600, 9fa79d239f20c106d4e162c3a42f3b00
+-0,         46,         46,        1,   345600, e6e63d2affbc1a96f4687d80a1aa0207
+-0,         47,         47,        1,   345600, 0fa9066dc25b9dd88108a2f7c3431c17
+-0,         48,         48,        1,   345600, 2ba6d818e7b14579bbb153847138e2e9
+-0,         49,         49,        1,   345600, 4f4edebbd544070ca88a26364474d8a1
+-0,         50,         50,        1,   345600, 59c7967974caf1eab098603efbceb4df
+-0,         51,         51,        1,   345600, a2ee2e684a9378c69dee844f1eee8248
+-0,         52,         52,        1,   345600, 5c79ce716adad85860f526977f721c36
+-0,         53,         53,        1,   345600, f17d1bcb17b9d4d2b7c15ed1733bfda9
+-0,         54,         54,        1,   345600, a9de5a0d1b428b5e073f46844f2dae0f
+-0,         55,         55,        1,   345600, 1da492675ca76dc414229cded40e0547
+-0,         56,         56,        1,   345600, 992896c36eb8b0b1300c71b3918e6963
+-0,         57,         57,        1,   345600, 9430abc7b91dd9f537b4c6fa37d10f54
+-0,         58,         58,        1,   345600, 3de5dfb4ffe6e750ea9ec968b0726432
+-0,         59,         59,        1,   345600, 046ef1a08e394762bced8c1c03551f15
+TEST_RC=1
+FAIL ffmpeg h264_v4l2m2m mismatch: /tmp/m14-h264/test_640x360.mp4
+===== dmesg (venus/errors) =====
+T2r lines: 0
+[    0.000000] printk: debug: ignoring loglevel setting.
+[    0.000000] OF: reserved mem: 0x0000000097700000..0x00000000978fffff (2048 KiB) nomap non-reusable ramoops@97700000
+[    0.000000] Kernel command line: console=tty0 fbcon=nodefer loglevel=7 ignore_loglevel nokaslr panic=15 clk_ignore_unused pd_ignore_unused
+[    0.027147] ramoops: found existing invalid buffer, size 215363, start 215491
+[    0.027371] printk: legacy console [ramoops-1] enabled
+[    0.027773] pstore: Registered ramoops as persistent store backend
+[    0.027779] ramoops: using 0x200000@0x97700000, ecc: 0
+[    0.326401] qcom-venus aa00000.video-codec: non legacy binding
+[    0.394100] qcom-venus aa00000.video-codec: venus firmware: 14:video-firmware.2.6-466e8c1821b7bcb40f3030213432bebb5cf37d1a             PROD                 :pwlabld48
+[    0.399887] qcom-venus aa00000.video-codec: venus Gen2 ready (dec=0x6002 enc=0x2002)
+[    2.301169] systemd[1]: Mounting sys-kernel-debug.mount - Kernel Debug File System...
+[    2.376538] systemd[1]: Mounted sys-kernel-debug.mount - Kernel Debug File System.
+[    7.238909] ath10k_snoc 22800000.wifi: kconfig debug 0 debugfs 0 tracing 0 dfs 0 testmode 0
+===== runtime pm & cpu =====
+active
+0.71 0.16 0.05 1/396 1121

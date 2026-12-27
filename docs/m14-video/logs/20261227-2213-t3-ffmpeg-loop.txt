@@ -1,0 +1,40 @@
+=== ffmpeg h264_v4l2m2m x6 loop (trace off) ===
+run1: rc=0 frames=0
+0
+run2: rc=0 frames=0
+0
+run3: rc=0 frames=0
+0
+run4: rc=0 frames=0
+0
+run5: rc=0 frames=0
+0
+run6: rc=0 frames=0
+0
+=== gst v4l2h264dec x2 ===
+gst run1 rc=0
+gst run2 rc=0
+=== mpv hwdec=v4l2m2m-copy (vo=null, 10 frames) ===
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+[ffmpeg/video] h264_v4l2m2m: VIDIOC_G_FMT ioctl
+Exiting... (Errors when loading file)
+MPV_RC=0
+=== dmesg venus errors (trace off) ===
+T2r: 156
+[  105.895576] qcom-venus aa00000.video-codec: T2r6 pm_put auto=1 ret=0 dec_active=1 core_active=1
+[  105.895581] qcom-venus aa00000.video-codec: T2r6 gen2_release exit
+[  105.895584] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=10
+[  105.901795] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[  105.901836] qcom-venus aa00000.video-codec: T2r6 vdec_close exit

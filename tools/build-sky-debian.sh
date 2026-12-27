@@ -163,6 +163,9 @@ packages+=,fonts-noto-cjk,fonts-dejavu-core,fonts-noto-color-emoji
 packages+=,firefox-esr,git,vim,nano,less,unzip,zip,htop,tmux,curl,wget
 # M11 audio bring-up / userspace (ALSA tools first, PipeWire stack afterwards).
 packages+=,alsa-utils,alsa-ucm-conf,pipewire,pipewire-pulse,pipewire-alsa,wireplumber,pavucontrol,dbus-user-session,libspa-0.2-bluetooth,pulseaudio-utils
+# M14 T3 video userspace (H.264 8-bit hardware decode): V4L2 tools, FFmpeg v4l2m2m, mpv, GStreamer v4l2h264dec.
+packages+=,v4l-utils,ffmpeg,libavcodec-extra61,mpv
+packages+=,gstreamer1.0-tools,gstreamer1.0-plugins-base,gstreamer1.0-plugins-good,gstreamer1.0-plugins-bad
 # Keep older bootstrap caches around; a changed package set gets its own dir.
 pkg_id=$(printf '%s\n' "$packages" | sha256sum | cut -c1-12)
 base=$work/base-$pkg_id

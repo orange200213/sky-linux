@@ -1,5 +1,8 @@
 # M14-T3：SM4450（Redmi 12 5G `sky`）H.264 8-bit 硬件解码用户态与浏览器路径调研
 
+> **实测补充（2026-12-27 T3，见 `docs/workflow/reviews/M14-T3-review.md`）**：本机 Debian 7.1.6 官方 `ffmpeg -c:v h264_v4l2m2m` 与 `mpv --hwdec=v4l2m2m-copy` **实测不可用**（稳定 0 帧；FFmpeg 上游 v4l2_m2m 在 PSC 之前对 `G_FMT(CAPTURE)=-EINVAL` 的处理时序竞态；strace 放慢后可完整解码）。**实测可用**：GStreamer `v4l2h264dec`（`gst-launch-1.0 filesrc … ! qtdemux ! h264parse ! v4l2h264dec ! videoconvert ! video/x-raw,format=NV12 ! filesink` 位精确 60/60 帧）。因此「最小立即可用」应改为 GStreamer；ffmpeg/mpv/Firefox 路径需 rpi-ffmpeg（v4l2_m2m 修复 + DRM_PRIME）或驱动侧兼容 workaround。
+
+
 日期：2026-12-27。硬件与内核基线：SM4450 AR50-Lite VPU + 主线 `qcom-venus` HFI Gen2 后端（`/dev/video1` = `qcom-venus-decoder`，`V4L2_CAP_VIDEO_M2M_MPLANE`，**stateful** V4L2 M2M，输出线性 `NV12`，输入 Annex-B `H264` 8-bit）。
 
 ---

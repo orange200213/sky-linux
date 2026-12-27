@@ -1,5 +1,8 @@
 # M14 视频硬件解码（Venus / HFI Gen2）现状交接
 
+> **2026-12-27 22:2x 更新（T3 用户态）**：rootfs 已重打并部署（+`v4l-utils ffmpeg libavcodec-extra61 mpv gstreamer1.0-tools/plugins-base/plugins-good/plugins-bad`，备份 `backup/m14/20261227-T3/`）。实测：**GStreamer `v4l2h264dec` 硬解 H.264 8-bit 位精确 PASS（60/60 帧，640×360 裁剪内容逐字节一致）**；**Debian 官方 `ffmpeg h264_v4l2m2m` 与 `mpv --hwdec=v4l2m2m-copy` 稳定 0 帧** —— 根因：FFmpeg 7.1 `v4l2_receive_frame→v4l2_try_start` 在 PSC 前 `G_FMT(CAPTURE)` 得到 `-EINVAL`（主线 venus `vdec_check_src_change` 正常行为）即丢包，60 包跑完 PSC 还没到；strace 放慢后完整解码 60 帧（证明驱动/PSC 正常）。详见 `docs/workflow/reviews/M14-T3-review.md`、状态快照 `docs/STATE-20261227.md`。下一步 T3-r1：驱动侧让 G_FMT/STREAMON(capture) 兼容（或 rpi-ffmpeg，同时解锁 Firefox DRM_PRIME）。
+
+
 > **2026-12-27 21:5x 更新（T2-r6-r1，0026）**：**多帧/多次会话 H.264 8-bit 硬解全部通过**——`tools/m14-venus-multiframe.c` 3 次 pass（首跑 / 关闭后 3.9 ms 热复用 / sleep 3 s autosuspend 后冷唤醒）均 `decoded=24/24 eos_ev=1 mismatches=0`，`PASS multiframe 24 frames x3 runs differing bytes=0 RC=0`；`trace_probe` 默认静音（0 条 T2r），无挂死/无错误。0026 修复：VCODEC0 电源绑定到 `core_power_v4()`（Gen2 下 `poweron/off_coreid` 不再单独给 VCODEC0 上下电——此前热复用窗口内会把运行中的 VCODEC0 冷复位导致固件卡死）；recovery 时 dev_dec runtime PM 释放顺序修正；测试程序补 `VIDIOC_DQEVENT` 排空 + `V4L2_EVENT_EOS` 断言。**下一步 T3 用户态**（见 `docs/m14-video/BROWSER-HWDEC.md`）：rootfs 加 `v4l-utils ffmpeg libavcodec-extra61 mpv gstreamer1.0-tools/plugins-base/plugins-good/plugins-bad`，用 `tools/m14-play-h264.sh` 验证 ffmpeg `h264_v4l2m2m` / `mpv --hwdec=v4l2m2m-copy` / GStreamer `v4l2h264dec`。
 
 
