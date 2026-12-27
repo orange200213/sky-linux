@@ -1,6 +1,5 @@
-gst bytes=22118400 frames=60 frame_size=368640 (640x384); sw bytes=20736000 frames=60 frame_size=345600 (640x360)
-frame 0: content mismatch
-frame 1: content mismatch
-frame 2: content mismatch
-frames compared=60 crop mismatches=60
-RESULT: DIFF
+# (2026-12-27 22:36 re-run with corrected layout check; original 22:16 file had a wrong UV-offset assumption)
+# GStreamer v4l2h264dec 640x360: buffer 640x384 (368640 B/frame); first 345600 B = cropped 640x360 NV12; tail 23040 B zero pad.
+gst bytes=22118400 frames=60 buf_frame=368640 (640x384); sw bytes=20736000 frames=60 frame=345600 (640x360)
+frames compared=60 cropped-content mismatches=0 pad_zero=True
+RESULT: PASS gst v4l2h264dec bit-exact (640x360 content at frame front, 23040B zero pad)

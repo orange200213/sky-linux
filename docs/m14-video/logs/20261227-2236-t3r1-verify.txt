@@ -1,0 +1,70 @@
+=== trace_probe / probe ===
+N
+[    0.272896] qcom-venus aa00000.video-codec: non legacy binding
+[    0.336092] qcom-venus aa00000.video-codec: venus firmware: 14:video-firmware.2.6-466e8c1821b7bcb40f3030213432bebb5cf37d1a             PROD                 :pwlabld48
+[    0.342995] qcom-venus aa00000.video-codec: venus Gen2 ready (dec=0x6002 enc=0x2002)
+=== m14-play-h264.sh test (fresh dir) ===
+=== Generating synthetic H.264 8-bit baseline clips in /tmp/m14-h264 ===
+--- Testing /tmp/m14-h264/test_640x360.mp4 via ffmpeg h264_v4l2m2m ---
+PASS ffmpeg h264_v4l2m2m bit-exact: /tmp/m14-h264/test_640x360.mp4 (60 frames)
+--- Testing /tmp/m14-h264/test_640x360.mp4 via GStreamer v4l2h264dec ---
+PASS gst v4l2h264dec: /tmp/m14-h264/test_640x360.mp4 (raw NV12 dumped to /tmp/m14-h264/test_640x360.gst.nv12)
+--- Testing /tmp/m14-h264/test_1280x720.mp4 via ffmpeg h264_v4l2m2m ---
+PASS ffmpeg h264_v4l2m2m bit-exact: /tmp/m14-h264/test_1280x720.mp4 (60 frames)
+--- Testing /tmp/m14-h264/test_1280x720.mp4 via GStreamer v4l2h264dec ---
+PASS gst v4l2h264dec: /tmp/m14-h264/test_1280x720.mp4 (raw NV12 dumped to /tmp/m14-h264/test_1280x720.gst.nv12)
+=== All T3 H.264 8-bit CLI checks passed ===
+TEST_RC=0
+=== ffmpeg h264_v4l2m2m loop x5 (640x360) ===
+run1: rc=0 frames=60 tb=#tb 0: 1/30
+run2: rc=0 frames=60 tb=#tb 0: 1/30
+run3: rc=0 frames=60 tb=#tb 0: 1/30
+run4: rc=0 frames=60 tb=#tb 0: 1/30
+run5: rc=0 frames=60 tb=#tb 0: 1/30
+=== ffmpeg h264_v4l2m2m x3 (1280x720) ===
+run720_1: rc=0 frames=60
+run720_2: rc=0 frames=60
+run720_3: rc=0 frames=60
+=== mpv --hwdec=v4l2m2m-copy (vo=null, 30 frames) 640x360 & 1280x720 ===
+--- mpv test_640x360.mp4 ---
+[vd] Trying hardware decoding via h264_v4l2m2m-v4l2m2m-copy.
+[vd] Using underlying hw-decoder 'h264_v4l2m2m'
+[ffmpeg/video] h264_v4l2m2m: Using device /dev/video1
+[ffmpeg/video] h264_v4l2m2m: driver 'qcom-venus' on card 'Qualcomm Venus video decoder' in mplane mode
+[ffmpeg/video] h264_v4l2m2m: requesting formats: output=H264/none capture=NV12/none
+Using hardware decoding (v4l2m2m-copy).
+VO: [null] 640x360 nv12
+Exiting... (End of file)
+mpv rc=0
+--- mpv test_1280x720.mp4 ---
+[vd] Trying hardware decoding via h264_v4l2m2m-v4l2m2m-copy.
+[vd] Using underlying hw-decoder 'h264_v4l2m2m'
+[ffmpeg/video] h264_v4l2m2m: Using device /dev/video1
+[ffmpeg/video] h264_v4l2m2m: driver 'qcom-venus' on card 'Qualcomm Venus video decoder' in mplane mode
+[ffmpeg/video] h264_v4l2m2m: requesting formats: output=H264/none capture=NV12/none
+Using hardware decoding (v4l2m2m-copy).
+VO: [null] 1280x720 nv12
+Exiting... (End of file)
+mpv rc=0
+=== GStreamer 640x360 raw dump + ffmpeg sw raw ===
+gst rc=0 size=22118400
+sw size=20736000
+=== multiframe regression (3 passes) ===
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 1] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 1] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=164ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 2] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 2] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=164ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 3] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 3] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=169ms
+PASS multiframe 24 frames x3 runs differing bytes=0
+MF_RC=0
+=== dmesg check (trace off) ===
+T2r lines: 0
+runtime_status: active
+
+0.68 0.20 0.07 2/381 1611

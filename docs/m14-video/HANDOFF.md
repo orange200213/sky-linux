@@ -1,5 +1,8 @@
 # M14 视频硬件解码（Venus / HFI Gen2）现状交接
 
+> **2026-12-27 22:4x 更新（T3-r1，0027）**：**官方 Debian `ffmpeg h264_v4l2m2m` 与 `mpv --hwdec=v4l2m2m-copy` 直接硬解 H.264 8-bit 已打通**——640×360 与 1280×720 位精确 60 帧（`m14-play-h264.sh test` 全 PASS；ffmpeg 连跑 5×/3× 稳定 60 帧、tb=1/30）；mpv 日志 `Using hardware decoding (v4l2m2m-copy)`、`VO: [null] 640x360 nv12`/`1280x720 nv12`；GStreamer 位精确 60/60；`venus-multiframe` 3 pass 回归 PASS；trace 默认静音、无错误/无挂死。0027 做法：Gen2 的 `vdec_check_src_change()` 在已 STREAMON(OUTPUT) 且已入队首包时等 `inst->reconf_wait` ≤250 ms（拿到真实后-PSC 格式），capture `STREAMON` 防御性同样等待；保持 `pix_mp.height = ALIGN(h,32)` + COMPOSE crop（FFmpeg 用 `capture->width/height` 作可见框、UV 偏移按 `bytesperline*pix_mp.height`，所以不能把 pix_mp.height 改成可见高度，否则 FFmpeg/GStreamer UV 错位）。rpi-ffmpeg 仅在后续零拷贝（`mpv --hwdec=v4l2m2m` / Firefox DRM_PRIME）才需要。
+
+
 > **2026-12-27 22:2x 更新（T3 用户态）**：rootfs 已重打并部署（+`v4l-utils ffmpeg libavcodec-extra61 mpv gstreamer1.0-tools/plugins-base/plugins-good/plugins-bad`，备份 `backup/m14/20261227-T3/`）。实测：**GStreamer `v4l2h264dec` 硬解 H.264 8-bit 位精确 PASS（60/60 帧，640×360 裁剪内容逐字节一致）**；**Debian 官方 `ffmpeg h264_v4l2m2m` 与 `mpv --hwdec=v4l2m2m-copy` 稳定 0 帧** —— 根因：FFmpeg 7.1 `v4l2_receive_frame→v4l2_try_start` 在 PSC 前 `G_FMT(CAPTURE)` 得到 `-EINVAL`（主线 venus `vdec_check_src_change` 正常行为）即丢包，60 包跑完 PSC 还没到；strace 放慢后完整解码 60 帧（证明驱动/PSC 正常）。详见 `docs/workflow/reviews/M14-T3-review.md`、状态快照 `docs/STATE-20261227.md`。下一步 T3-r1：驱动侧让 G_FMT/STREAMON(capture) 兼容（或 rpi-ffmpeg，同时解锁 Firefox DRM_PRIME）。
 
 
