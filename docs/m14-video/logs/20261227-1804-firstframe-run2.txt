@@ -1,0 +1,8 @@
+driver=qcom-venus card=Qualcomm Venus video decoder
+OUTPUT H264
+CAPTURE NV12
+OUTPUT allocated 4 buffers, 491520 bytes each
+STREAMON OUTPUT, 1191 bytes Annex B SPS/PPS/IDR
+poll revents=0
+FAIL waiting for SOURCE_CHANGE
+Timeout, server 192.168.1.186 not responding.

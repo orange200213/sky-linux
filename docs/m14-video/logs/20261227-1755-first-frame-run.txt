@@ -1,0 +1,13 @@
+== upload ==
+-rwxr-xr-x 1 root root 722072 Dec 27 08:59 /tmp/venus-first-frame
+== video nodes ==
+/sys/class/video4linux/video0/name: qcom-venus-encoder
+/sys/class/video4linux/video1/name: qcom-venus-decoder
+== run venus-first-frame ==
+driver=qcom-venus card=Qualcomm Venus video decoder
+OUTPUT H264
+CAPTURE NV12
+OUTPUT allocated 4 buffers, 491520 bytes each
+STREAMON OUTPUT, 1191 bytes Annex B SPS/PPS/IDR
+poll revents=0
+FAIL waiting for SOURCE_CHANGE

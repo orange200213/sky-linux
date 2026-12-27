@@ -1,0 +1,1178 @@
+Subject: [PATCH] media: venus: add SM4450 Gen2 stateful AVC decode
+
+Extend 0021/0022 with the Ravelin decoder port protocol. Keep the Venus
+m2m queues, AR50-Lite registers, PM and buffer completion callbacks.
+Use Gen2 only on SM4450 and expose the implemented progressive 8-bit
+H.264 to linear NV12 path. Negotiate capture after the initial source
+change. STREAMOFF tears down both firmware ports for this first-frame
+implementation. Keep the previous boot dumps behind trace_probe.
+
+References: in-tree qcom/iris/iris_hfi_gen2_{command,response}.c and
+Qualcomm's AR50-Lite video driver (including the older RESUME ABI).
+
+Link: https://android.googlesource.com/kernel/msm-extra/video-driver/+/85e9602320ab8f3df05aeda7c18efbabc41911b0/driver/vidc/src/msm_vdec.c
+Link: https://android.googlesource.com/kernel/msm-extra/video-driver/+/85e9602320ab8f3df05aeda7c18efbabc41911b0/driver/variant/ar50lt/inc/hfi_buffer_ar50lt.h
+---
+diff --git a/drivers/media/platform/qcom/venus/Makefile b/drivers/media/platform/qcom/venus/Makefile
+--- a/drivers/media/platform/qcom/venus/Makefile
++++ b/drivers/media/platform/qcom/venus/Makefile
+@@ -3,7 +3,7 @@
+ 
+ venus-core-objs += core.o helpers.o firmware.o \
+ 		   hfi_venus.o hfi_msgs.o hfi_cmds.o hfi.o \
+-		   hfi_parser.o hfi_gen2.o pm_helpers.o dbgfs.o \
++		   hfi_parser.o hfi_gen2.o hfi_gen2_dec.o pm_helpers.o dbgfs.o \
+ 		   hfi_platform.o hfi_platform_v4.o \
+ 		   hfi_platform_v6.o hfi_plat_bufs_v6.o \
+ 
+diff --git a/drivers/media/platform/qcom/venus/core.h b/drivers/media/platform/qcom/venus/core.h
+--- a/drivers/media/platform/qcom/venus/core.h
++++ b/drivers/media/platform/qcom/venus/core.h
+@@ -413,6 +413,8 @@
+  * @width:	current capture width
+  * @height:	current capture height
+  * @crop:	current crop rectangle
++ * @gen2:        SM4450 decoder protocol state
++ * @gen2_id:     firmware session identifier, zero when detached
+  * @fw_min_cnt:	 firmware minimum buffer count
+  * @out_width:	current output width
+  * @out_height:	current output height
+@@ -484,6 +486,8 @@
+ 	u32 width;
+ 	u32 height;
+ 	struct v4l2_rect crop;
++	struct venus_gen2_dec *gen2;
++	u32 gen2_id;
+ 	u32 fw_min_cnt;
+ 	u32 out_width;
+ 	u32 out_height;
+diff --git a/drivers/media/platform/qcom/venus/core.c b/drivers/media/platform/qcom/venus/core.c
+--- a/drivers/media/platform/qcom/venus/core.c
++++ b/drivers/media/platform/qcom/venus/core.c
+@@ -378,6 +378,10 @@
+ static void venus_remove_dynamic_nodes(struct venus_core *core) {}
+ #endif
+ 
++static bool trace_probe;
++module_param(trace_probe, bool, 0644);
++MODULE_PARM_DESC(trace_probe, "Trace SM4450 Venus firmware boot and queue contents");
++
+ static int venus_probe(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
+@@ -433,7 +437,7 @@
+ 	INIT_DELAYED_WORK(&core->work, venus_sys_error_handler);
+ 	init_waitqueue_head(&core->sys_err_done);
+ 
+-	core->trace_init = of_device_is_compatible(dev->of_node, "qcom,sm4450-venus");
++	core->trace_init = trace_probe && core->res->hfi_gen2;
+ 	ret = hfi_create(core, &venus_core_ops);
+ 	if (ret)
+ 		goto err_core_put;
+diff --git a/drivers/media/platform/qcom/venus/hfi_gen2.h b/drivers/media/platform/qcom/venus/hfi_gen2.h
+--- a/drivers/media/platform/qcom/venus/hfi_gen2.h
++++ b/drivers/media/platform/qcom/venus/hfi_gen2.h
+@@ -5,6 +5,10 @@
+ #include <linux/types.h>
+ 
+ struct venus_core;
++struct venus_inst;
++struct hfi_frame_data;
++
++#define GEN2_DEC_SID			0x40000000
+ 
+ /* AR50-Lite selects LX with bit 0 of SFR_ADDR as well as the INIT payload. */
+ #define GEN2_ARCH_LX			1
+@@ -54,4 +58,12 @@
+ 		      enum venus_gen2_cmd cmd);
+ int venus_gen2_response(struct venus_core *core, const void *buf, size_t len, bool trace);
+ 
++int venus_gen2_write(struct venus_core *core, struct venus_gen2_header *hdr,
++		     struct venus_gen2_packet *pkt);
++int venus_gen2_dec_open(struct venus_inst *inst, u32 codec);
++int venus_gen2_dec_start(struct venus_inst *inst, bool capture);
++void venus_gen2_dec_close(struct venus_inst *inst);
++int venus_gen2_dec_queue(struct venus_inst *inst, struct hfi_frame_data *fd);
++int venus_gen2_dec_response(struct venus_core *core, const struct venus_gen2_header *hdr);
++
+ #endif
+diff --git a/drivers/media/platform/qcom/venus/hfi.c b/drivers/media/platform/qcom/venus/hfi.c
+--- a/drivers/media/platform/qcom/venus/hfi.c
++++ b/drivers/media/platform/qcom/venus/hfi.c
+@@ -218,9 +218,12 @@
+ 	if (ret)
+ 		return ret;
+ 
+-	ret = wait_session_msg(inst);
+-	if (ret)
+-		return ret;
++	/* Ravelin pipelines OPEN, CODEC and configuration in queue order. */
++	if (!core->res->hfi_gen2) {
++		ret = wait_session_msg(inst);
++		if (ret)
++			return ret;
++	}
+ 
+ 	inst->state = INST_INIT;
+ 
+diff --git a/drivers/media/platform/qcom/venus/pm_helpers.c b/drivers/media/platform/qcom/venus/pm_helpers.c
+--- a/drivers/media/platform/qcom/venus/pm_helpers.c
++++ b/drivers/media/platform/qcom/venus/pm_helpers.c
+@@ -828,6 +828,9 @@
+ 	}
+ 
+ done:
++	/* Single AR50-Lite core. Gen2 has no legacy VIDEOCORES_USAGE. */
++	if (core->res->hfi_gen2)
++		return 0;
+ 	return hfi_session_set_property(inst, ptype, &cu);
+ }
+ 
+diff --git a/drivers/media/platform/qcom/venus/hfi_venus.c b/drivers/media/platform/qcom/venus/hfi_venus.c
+--- a/drivers/media/platform/qcom/venus/hfi_venus.c
++++ b/drivers/media/platform/qcom/venus/hfi_venus.c
+@@ -580,6 +580,20 @@
+ 	return ret;
+ }
+ 
++int venus_gen2_write(struct venus_core *core, struct venus_gen2_header *hdr,
++		     struct venus_gen2_packet *pkt)
++{
++	struct venus_hfi_device *hdev = to_hfi_priv(core);
++	int ret;
++
++	mutex_lock(&hdev->lock);
++	hdr->header_id = hdev->gen2.header_id++;
++	pkt->packet_id = hdev->gen2.packet_id++;
++	ret = venus_iface_cmdq_write_nolock(hdev, hdr, true);
++	mutex_unlock(&hdev->lock);
++	return ret;
++}
++
+ static int venus_gen2_send(struct venus_hfi_device *hdev, enum venus_gen2_cmd cmd)
+ {
+ 	struct venus_core *core = hdev->core;
+@@ -1357,7 +1371,17 @@
+ 		/* venus_read_queue verified the exact byte count against the ring. */
+ 		if (trace)
+ 			venus_gen2_trace_reply(core, hdr, hdr->size, n - 1);
+-		ret = venus_gen2_response(core, hdr, hdr->size, trace);
++		if (!hdev->gen2.pending && hdr->size >= sizeof(*hdr) &&
++		    (hdr->session_id & GEN2_DEC_SID)) {
++			/* Only this IRQ thread consumes pkt_buf. A PSC can send RESUME. */
++			mutex_unlock(&hdev->lock);
++			ret = venus_gen2_dec_response(core, hdr);
++			mutex_lock(&hdev->lock);
++			if (ret != -EHOSTDOWN)
++				continue;
++		} else {
++			ret = venus_gen2_response(core, hdr, hdr->size, trace);
++		}
+ 		if (ret < 0 && !error)
+ 			error = ret;
+ 		if (ret > 0)
+@@ -1396,6 +1420,8 @@
+ 		complete(&core->done);
+ 	}
+ 	mutex_unlock(&hdev->lock);
++	if (ret && core->state == CORE_INIT && !test_bit(0, &core->sys_error))
++		core->core_ops->event_notify(core, EVT_SYS_ERROR);
+ }
+ 
+ static irqreturn_t venus_isr_thread(struct venus_core *core)
+@@ -1568,7 +1594,7 @@
+ 	int ret;
+ 
+ 	if (inst->core->res->hfi_gen2)
+-		return -EOPNOTSUPP;
++		return venus_gen2_dec_open(inst, codec);
+ 
+ 	ret = venus_sys_set_debug(hdev, venus_fw_debug);
+ 	if (ret)
+@@ -1646,6 +1672,9 @@
+ 	u32 session_type = inst->session_type;
+ 	int ret;
+ 
++	if (inst->core->res->hfi_gen2)
++		return venus_gen2_dec_queue(inst, in_frame);
++
+ 	if (session_type == VIDC_SESSION_TYPE_DEC) {
+ 		struct hfi_session_empty_buffer_compressed_pkt pkt;
+ 
+@@ -1675,6 +1704,9 @@
+ 	struct venus_hfi_device *hdev = to_hfi_priv(inst->core);
+ 	struct hfi_session_fill_buffer_pkt pkt;
+ 	int ret;
++
++	if (inst->core->res->hfi_gen2)
++		return venus_gen2_dec_queue(inst, out_frame);
+ 
+ 	ret = pkt_session_ftb(&pkt, inst, out_frame);
+ 	if (ret)
+diff --git a/drivers/media/platform/qcom/venus/helpers.c b/drivers/media/platform/qcom/venus/helpers.c
+--- a/drivers/media/platform/qcom/venus/helpers.c
++++ b/drivers/media/platform/qcom/venus/helpers.c
+@@ -1607,7 +1607,8 @@
+ 	v4l2_m2m_for_each_dst_buf_safe(m2m_ctx, buf, n) {
+ 		ret = session_process_buf(inst, &buf->vb);
+ 		if (ret) {
+-			return_buf_error(inst, &buf->vb);
++			if (!inst->core->res->hfi_gen2)
++				return_buf_error(inst, &buf->vb);
+ 			return ret;
+ 		}
+ 	}
+@@ -1625,7 +1626,8 @@
+ 	v4l2_m2m_for_each_src_buf_safe(m2m_ctx, buf, n) {
+ 		ret = session_process_buf(inst, &buf->vb);
+ 		if (ret) {
+-			return_buf_error(inst, &buf->vb);
++			if (!inst->core->res->hfi_gen2)
++				return_buf_error(inst, &buf->vb);
+ 			return ret;
+ 		}
+ 	}
+diff --git a/drivers/media/platform/qcom/venus/vdec_ctrls.c b/drivers/media/platform/qcom/venus/vdec_ctrls.c
+--- a/drivers/media/platform/qcom/venus/vdec_ctrls.c
++++ b/drivers/media/platform/qcom/venus/vdec_ctrls.c
+@@ -77,6 +77,10 @@
+ 		ctrl->val = ctr->post_loop_deb_mode;
+ 		break;
+ 	case V4L2_CID_MIN_BUFFERS_FOR_CAPTURE:
++		if (inst->core->res->hfi_gen2) {
++			ctrl->val = inst->fw_min_cnt;
++			break;
++		}
+ 		ret = venus_helper_get_bufreq(inst, HFI_BUFFER_OUTPUT, &bufreq);
+ 		if (!ret)
+ 			ctrl->val = hfi_bufreq_get_count_min(&bufreq, ver);
+diff --git a/drivers/media/platform/qcom/venus/vdec.c b/drivers/media/platform/qcom/venus/vdec.c
+--- a/drivers/media/platform/qcom/venus/vdec.c
++++ b/drivers/media/platform/qcom/venus/vdec.c
+@@ -16,6 +16,7 @@
+ 
+ #include "hfi_venus_io.h"
+ #include "hfi_parser.h"
++#include "hfi_gen2.h"
+ #include "core.h"
+ #include "helpers.h"
+ #include "vdec.h"
+@@ -112,6 +113,13 @@
+ 
+ };
+ 
++static bool vdec_supported(struct venus_inst *inst, const struct venus_format *fmt)
++{
++	if (!inst->core->res->hfi_gen2)
++		return true;
++	return fmt->pixfmt == V4L2_PIX_FMT_H264 || fmt->pixfmt == V4L2_PIX_FMT_NV12;
++}
++
+ static const struct venus_format *
+ find_format(struct venus_inst *inst, u32 pixfmt, u32 type)
+ {
+@@ -124,7 +132,7 @@
+ 			break;
+ 	}
+ 
+-	if (i == size || fmt[i].type != type)
++	if (i == size || fmt[i].type != type || !vdec_supported(inst, &fmt[i]))
+ 		return NULL;
+ 
+ 	if (type == V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE &&
+@@ -155,7 +163,7 @@
+ 	for (i = 0; i < size; i++) {
+ 		bool valid = false;
+ 
+-		if (fmt[i].type != type)
++		if (fmt[i].type != type || !vdec_supported(inst, &fmt[i]))
+ 			continue;
+ 
+ 		if (V4L2_TYPE_IS_OUTPUT(type)) {
+@@ -956,6 +964,12 @@
+ 			return ret;
+ 	}
+ 
++	if (core->res->hfi_gen2) {
++		in_num = 4;
++		out_num = inst->fw_min_cnt;
++		goto configure;
++	}
++
+ 	ret = vdec_pm_get(inst);
+ 	if (ret)
+ 		return ret;
+@@ -972,6 +986,7 @@
+ 	if (ret)
+ 		return ret;
+ 
++configure:
+ 	switch (q->type) {
+ 	case V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE:
+ 		*num_planes = inst->fmt_out->num_planes;
+@@ -1182,6 +1197,71 @@
+ 	return ret;
+ }
+ 
++/* Keep runtime power until both ports and their DMA buffers are retired. */
++static void vdec_gen2_release(struct venus_inst *inst)
++{
++	if (!inst->gen2)
++		return;
++	venus_gen2_dec_close(inst);
++	venus_pm_load_scale(inst);
++	venus_pm_release_core(inst);
++	vdec_pm_put(inst, false);
++	inst->streamon_cap = 0;
++	inst->streamon_out = 0;
++	inst->codec_state = VENUS_DEC_STATE_DEINIT;
++	inst->reconfig = false;
++	inst->drain_active = false;
++	inst->next_buf_last = false;
++}
++
++static int vdec_gen2_start(struct venus_inst *inst, bool capture)
++{
++	int ret;
++
++	if (capture) {
++		if (!inst->streamon_out || !inst->reconfig)
++			return -EPIPE;
++		ret = venus_gen2_dec_start(inst, true);
++		if (!ret)
++			ret = venus_helper_process_initial_cap_bufs(inst);
++		if (!ret) {
++			inst->streamon_cap = 1;
++			inst->sequence_cap = 0;
++			inst->reconfig = false;
++			inst->next_buf_last = false;
++			inst->codec_state = VENUS_DEC_STATE_DECODING;
++			return 0;
++		}
++	} else {
++		if (inst->gen2)
++			return -EBUSY;
++		ret = vdec_pm_get(inst);
++		if (ret)
++			return ret;
++		ret = venus_helper_session_init(inst);
++		if (!inst->gen2) {
++			vdec_pm_put(inst, false);
++			return ret ?: -EIO;
++		}
++		if (!ret)
++			ret = venus_pm_acquire_core(inst);
++		if (!ret)
++			ret = venus_gen2_dec_start(inst, false);
++		if (!ret) {
++			inst->sequence_out = 0;
++			inst->codec_state = VENUS_DEC_STATE_INIT;
++			inst->streamon_out = 1;
++			ret = venus_helper_process_initial_out_bufs(inst);
++		}
++		if (!ret)
++			return 0;
++	}
++
++	dev_err(inst->core->dev, "T2r5 STREAMON capture=%u failed %d\n", capture, ret);
++	vdec_gen2_release(inst);
++	return ret;
++}
++
+ static int vdec_start_streaming(struct vb2_queue *q, unsigned int count)
+ {
+ 	struct venus_inst *inst = vb2_get_drv_priv(q);
+@@ -1189,7 +1269,9 @@
+ 
+ 	mutex_lock(&inst->lock);
+ 
+-	if (q->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE) {
++	if (inst->core->res->hfi_gen2) {
++		ret = vdec_gen2_start(inst, V4L2_TYPE_IS_CAPTURE(q->type));
++	} else if (q->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE) {
+ 		ret = vdec_start_capture(inst);
+ 	} else {
+ 		ret = vdec_pm_get(inst);
+@@ -1288,7 +1370,10 @@
+ 
+ 	mutex_lock(&inst->lock);
+ 
+-	if (q->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE)
++	if (inst->core->res->hfi_gen2) {
++		vdec_gen2_release(inst);
++		ret = 0;
++	} else if (q->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE)
+ 		ret = vdec_stop_capture(inst);
+ 	else
+ 		ret = vdec_stop_output(inst);
+@@ -1367,7 +1452,7 @@
+ 	mutex_unlock(&inst->lock);
+ 
+ 	inst->buf_count--;
+-	if (!inst->buf_count)
++	if (!inst->buf_count && !inst->core->res->hfi_gen2)
+ 		vdec_session_release(inst);
+ }
+ 
+@@ -1483,7 +1568,9 @@
+ 	struct device *dev = inst->core->dev_dec;
+ 	struct v4l2_format format = {};
+ 
+-	mutex_lock(&inst->lock);
++	/* Gen2 serializes the entire reply with the instance lock. */
++	if (!inst->core->res->hfi_gen2)
++		mutex_lock(&inst->lock);
+ 
+ 	format.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
+ 	format.fmt.pix_mp.pixelformat = inst->fmt_cap->pixfmt;
+@@ -1565,7 +1652,8 @@
+ 	v4l2_event_queue_fh(&inst->fh, &ev);
+ 	wake_up(&inst->reconf_wait);
+ 
+-	mutex_unlock(&inst->lock);
++	if (!inst->core->res->hfi_gen2)
++		mutex_unlock(&inst->lock);
+ }
+ 
+ static void vdec_event_notify(struct venus_inst *inst, u32 event,
+diff --git a/drivers/media/platform/qcom/venus/hfi_gen2_dec.c b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+@@ -0,0 +1,736 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* SM4450 AR50-Lite HFI Gen2 stateful H.264 decoder. */
++#include <linux/dma-mapping.h>
++#include <linux/interrupt.h>
++#include <linux/slab.h>
++
++#include "core.h"
++#include "helpers.h"
++#include "hfi_gen2.h"
++#include "pm_helpers.h"
++
++/* Ravelin HFI 2.6. In particular RESUME has no payload on this ABI. */
++#define CMD_OPEN		0x01000003
++#define CMD_CLOSE		0x01000004
++#define CMD_START		0x01000005
++#define CMD_STOP		0x01000006
++#define CMD_DRAIN		0x01000007
++#define CMD_RESUME		0x01000008
++#define CMD_BUFFER		0x01000009
++#define CMD_SUBSCRIBE		0x0100000b
++#define CMD_CHANGE		0x0100000c
++#define PROP_CODEC		0x03000100
++#define PROP_COLOR		0x03000101
++#define PROP_SECURE			0x03000102
++#define PROP_RESOLUTION		0x03000103
++#define PROP_STRIDE		0x03000104
++#define PROP_CROP		0x03000105
++#define PROP_PROFILE		0x03000107
++#define PROP_LEVEL		0x03000108
++#define PROP_STAGE		0x0300010a
++#define PROP_CODED		0x03000120
++#define PROP_MAX_COUNT		0x03000123
++#define PROP_MIN_COUNT		0x03000124
++#define PROP_POC		0x03000128
++#define PROP_SIGNAL		0x03000155
++#define PROP_ORDER		0x0300015b
++#define PROP_PICTURE		0x03000162
++#define PROP_DEFAULT_HEADER	0x03000168
++#define PROP_NO_OUTPUT		0x0300016a
++#define PROP_SUBFRAME		0x03000183
++#define INFO_CORRUPT		0x06000002
++#define INFO_OVERFLOW		0x06000004
++
++#define PORT_BS			1
++#define PORT_RAW		2
++#define BUF_BS			1
++#define BUF_RAW			2
++#define BUF_DPB			6
++#define BUF_BIN			7
++#define BUF_LINE		8
++#define BUF_COMV		10
++#define BUF_NON_COMV		11
++#define BUF_PERSIST		12
++#define BUF_LAST		BIT(28)
++#define FW_SUCCESS		BIT(0)
++#define FW_SESSION_ERROR	BIT(2)
++#define FW_SYSTEM_ERROR		BIT(3)
++#define HOST_IRQ		BIT(0)
++#define HOST_REPLY		(HOST_IRQ | BIT(1))
++#define HOST_SYNC		(HOST_REPLY | BIT(2))
++#define PAY_U32			1
++#define PAY_U64			3
++#define PAY_STRUCT		5
++#define PAY_ENUM		9
++#define PAY_PACK32		10
++#define PAY_ARRAY		11
++#define PAY_PACK64		13
++#define MAX_DPB			18
++
++struct gen2_buffer {
++	u32 type;
++	u32 index;
++	u64 base;
++	u32 addr_offset;
++	u32 size;
++	u32 offset;
++	u32 used;
++	u64 timestamp;
++	u32 flags;
++	u32 reserved[5];
++};
++
++static_assert(sizeof(struct gen2_buffer) == 64);
++
++struct gen2_mem {
++	void *cpu;
++	dma_addr_t dma;
++	u32 size;
++};
++
++struct gen2_slot {
++	u32 addr;
++	u32 size;
++};
++
++struct venus_gen2_dec {
++	struct gen2_mem mem[5 + MAX_DPB];
++	unsigned int allocated;
++	struct gen2_slot slots[2][VIDEO_MAX_FRAME];
++	u32 started;
++	u32 waiting;
++	u32 wait_port;
++	int result;
++	u32 width;
++	u32 height;
++	u32 crop[2];
++	u32 count;
++	u32 profile;
++	u32 level;
++	u32 poc;
++	u32 signal;
++	bool changed;
++	bool closing;
++	unsigned int tx_count;
++	unsigned int rx_count;
++};
++
++static atomic_t next_sid = ATOMIC_INIT(0);
++
++static int send_cmd(struct venus_inst *inst, u32 type, u32 port, u32 payload,
++		    const void *data, size_t len)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	struct {
++		struct venus_gen2_header hdr;
++		struct venus_gen2_packet pkt;
++		u8 data[sizeof(struct gen2_buffer)];
++	} msg = {};
++	int ret;
++
++	lockdep_assert_held(&inst->lock);
++	if (len > sizeof(msg.data) || !IS_ALIGNED(len, 4))
++		return -EINVAL;
++	if (test_bit(0, &inst->core->sys_error))
++		return -EIO;
++
++	msg.hdr.size = sizeof(msg.hdr) + sizeof(msg.pkt) + len;
++	msg.hdr.session_id = type == CMD_OPEN ? 0 : inst->gen2_id;
++	msg.hdr.num_packets = 1;
++	msg.pkt.size = sizeof(msg.pkt) + len;
++	msg.pkt.type = type;
++	msg.pkt.port = port;
++	msg.pkt.payload_info = payload;
++	if (type == CMD_STOP || type == CMD_CLOSE)
++		msg.pkt.flags = HOST_SYNC;
++	else if (type == CMD_BUFFER)
++		msg.pkt.flags = HOST_IRQ;
++	else if (type < PROP_CODEC)
++		msg.pkt.flags = HOST_REPLY;
++	if (len)
++		memcpy(msg.data, data, len);
++
++	ret = venus_gen2_write(inst->core, &msg.hdr, &msg.pkt);
++	if (ret || (type != CMD_BUFFER && dec->tx_count++ < 48))
++		dev_info(inst->core->dev, "T2r5 tx sid=%x id=%u op=%#x port=%u ret=%d\n",
++			 inst->gen2_id, msg.pkt.packet_id, type, port, ret);
++	return ret;
++}
++
++static int prop(struct venus_inst *inst, u32 type, u32 port, u32 kind, u32 value)
++{
++	return send_cmd(inst, type, port, kind, &value, sizeof(value));
++}
++
++static int send_buf(struct venus_inst *inst, const struct gen2_buffer *buf)
++{
++	u32 port = PORT_BS;
++
++	if (buf->type == BUF_PERSIST)
++		port = 0;
++	else if (buf->type == BUF_RAW || buf->type == BUF_DPB)
++		port = PORT_RAW;
++
++	return send_cmd(inst, CMD_BUFFER, port, PAY_STRUCT, buf, sizeof(*buf));
++}
++
++static int internal(struct venus_inst *inst, u32 type, u32 index, u32 size)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	struct gen2_buffer buf = { .type = type, .index = index };
++	struct gen2_mem *mem;
++
++	if (!size || dec->allocated >= ARRAY_SIZE(dec->mem))
++		return -EINVAL;
++
++	mem = &dec->mem[dec->allocated];
++	mem->size = ALIGN(size, SZ_4K);
++	mem->cpu = dma_alloc_attrs(inst->core->dev, mem->size, &mem->dma, GFP_KERNEL,
++				   DMA_ATTR_WRITE_COMBINE);
++	if (!mem->cpu)
++		return -ENOMEM;
++	dec->allocated++;
++	buf.base = mem->dma;
++	buf.size = mem->size;
++
++	return send_buf(inst, &buf);
++}
++
++/* AR50-Lite H264D, one pipe. Reserve COMV for the largest AVC DPB at
++ * the negotiated size, so the first settings change needs no replacement.
++ */
++static int scratch(struct venus_inst *inst)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	u32 w = dec->width / 16, h = dec->height / 16;
++	u32 rows = DIV_ROUND_UP(h, 2);
++	u32 slices = min(ALIGN(h, 2) * 12, 1800U);
++	u32 line, comv, non_comv;
++	int ret;
++
++	comv = ALIGN(w * 64 * rows * 2, 512) +
++	       ALIGN(ALIGN(w * 4, 16) * rows * 2, 512) + 512;
++	non_comv = ALIGN(slices * 128, 256) + slices * 512 + SZ_64K;
++	line = w * 512 + ALIGN(w * 16, 256) + ALIGN(h * 64, 256) +
++	       ALIGN(w * 4, 256) + ALIGN(h * 4, 256) + ALIGN(w * 64, 256) +
++	       ALIGN(w * 128, 256) + h * 1024 +
++	       ALIGN(DIV_ROUND_UP(w, 4) * DIV_ROUND_UP(h, 4) * 128, 256);
++
++	ret = internal(inst, BUF_BIN, 0, ALIGN(w * h * 384, 256) + w * h * 768);
++	if (!ret)
++		ret = internal(inst, BUF_COMV, 0, comv * MAX_DPB + 512);
++	if (!ret)
++		ret = internal(inst, BUF_NON_COMV, 0, non_comv);
++	if (!ret)
++		ret = internal(inst, BUF_LINE, 0, line);
++	return ret;
++}
++
++static int subscribe(struct venus_inst *inst, u32 port)
++{
++	static const u32 change[] = {
++		1, PROP_RESOLUTION, PROP_CROP, PROP_CODED, PROP_MIN_COUNT,
++		PROP_POC, PROP_PROFILE, PROP_LEVEL, PROP_SIGNAL,
++	};
++	static const u32 input[] = { 2, PROP_NO_OUTPUT, PROP_SUBFRAME };
++	static const u32 output[] = { 2, PROP_PICTURE };
++	struct venus_gen2_dec *dec = inst->gen2;
++	/* Force the initial input settings change even for an exact S_FMT. */
++	u32 initial_crop[] = { 0x10001, 0x10001 };
++	u32 kind = port == PORT_BS ? PAY_ENUM : PAY_U32;
++	int ret;
++
++	ret = send_cmd(inst, CMD_SUBSCRIBE, port, PAY_ARRAY, change, sizeof(change));
++	if (!ret)
++		ret = prop(inst, PROP_RESOLUTION, port, PAY_U32, dec->width << 16 | dec->height);
++	if (!ret)
++		ret = send_cmd(inst, PROP_CROP, port, PAY_PACK64,
++			       port == PORT_BS ? initial_crop : dec->crop, sizeof(dec->crop));
++	if (!ret)
++		ret = prop(inst, PROP_CODED, port, PAY_U32, 1);
++	if (!ret)
++		ret = prop(inst, PROP_MIN_COUNT, port, PAY_U32, dec->count);
++	if (!ret)
++		ret = prop(inst, PROP_POC, port, PAY_U32, dec->poc);
++	if (!ret)
++		ret = prop(inst, PROP_PROFILE, port, kind, dec->profile);
++	if (!ret)
++		ret = prop(inst, PROP_LEVEL, port, kind, dec->level);
++	if (!ret)
++		ret = prop(inst, PROP_SIGNAL, port, port == PORT_BS ? PAY_PACK32 : PAY_U32,
++			   dec->signal);
++	if (ret)
++		return ret;
++
++	if (port == PORT_BS)
++		return send_cmd(inst, CMD_SUBSCRIBE, port, PAY_ARRAY, input, sizeof(input));
++	return send_cmd(inst, CMD_SUBSCRIBE, port, PAY_ARRAY, output, sizeof(output));
++}
++
++int venus_gen2_dec_open(struct venus_inst *inst, u32 codec)
++{
++	struct venus_gen2_dec *dec;
++	u32 sid;
++	int ret;
++
++	if (inst->session_type != VIDC_SESSION_TYPE_DEC || codec != HFI_VIDEO_CODEC_H264)
++		return -EOPNOTSUPP;
++	if (inst->gen2)
++		return -EBUSY;
++	dec = kzalloc_obj(*dec);
++	if (!dec)
++		return -ENOMEM;
++	dec->width = ALIGN(inst->out_width, 16);
++	dec->height = ALIGN(inst->out_height, 16);
++	if (dec->width * dec->height > 8160 * 256) {
++		kfree(dec);
++		return -EINVAL;
++	}
++	dec->count = 4;
++	dec->level = 11;
++	inst->gen2 = dec;
++	sid = GEN2_DEC_SID | (atomic_inc_return(&next_sid) & (GEN2_DEC_SID - 1));
++	WRITE_ONCE(inst->gen2_id, sid);
++	inst->session_error = false;
++	inst->error = 0;
++
++	dev_info(inst->core->dev, "T2r5 OPEN sid=%x AVC %ux%u\n", sid, dec->width, dec->height);
++	ret = send_cmd(inst, CMD_OPEN, 0, PAY_U32, &sid, sizeof(sid));
++	if (!ret)
++		ret = prop(inst, PROP_CODEC, 0, PAY_ENUM, 1);
++	if (!ret)
++		ret = prop(inst, PROP_SECURE, 0, PAY_U32, 0);
++	if (!ret)
++		ret = prop(inst, PROP_DEFAULT_HEADER, PORT_BS, PAY_U32, 0);
++	return ret;
++}
++
++static int set_stage(struct venus_inst *inst)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++
++	return prop(inst, PROP_STAGE, 0, PAY_U32,
++		    dec->width * dec->height <= 1280 * 720 ? 1 : 2);
++}
++
++static int start_input(struct venus_inst *inst)
++{
++	int ret;
++
++	ret = internal(inst, BUF_PERSIST, 0, 288 * 512);
++	if (!ret)
++		ret = set_stage(inst);
++	if (!ret)
++		ret = prop(inst, PROP_ORDER, PORT_BS, PAY_U32, 0);
++	if (!ret)
++		ret = prop(inst, PROP_MAX_COUNT, PORT_BS, PAY_U32, VIDEO_MAX_FRAME);
++	if (!ret)
++		ret = scratch(inst);
++	return ret;
++}
++
++static int setup_raw(struct venus_inst *inst)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	u32 stride = ALIGN(dec->width, 128);
++	u32 lines = ALIGN(dec->height, 32);
++	u32 layout[] = { stride << 16 | lines, stride << 16 | (lines / 2) };
++	int ret;
++
++	if (!dec->changed || inst->fmt_cap->pixfmt != V4L2_PIX_FMT_NV12 ||
++	    inst->width != dec->width || inst->height != lines ||
++	    inst->output_buf_size < stride * lines * 3 / 2)
++		return -EINVAL;
++
++	ret = prop(inst, PROP_COLOR, PORT_RAW, PAY_U32, 1);
++	if (!ret)
++		ret = send_cmd(inst, PROP_STRIDE, PORT_RAW, PAY_U64, layout, sizeof(layout));
++	if (!ret)
++		ret = prop(inst, PROP_MAX_COUNT, PORT_RAW, PAY_U32, VIDEO_MAX_FRAME);
++	return ret;
++}
++
++int venus_gen2_dec_start(struct venus_inst *inst, bool capture)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	u32 port = capture ? PORT_RAW : PORT_BS;
++	u32 size, i;
++	int ret;
++
++	if (!dec || inst->session_error || dec->closing || (dec->started & BIT(port)))
++		return -EINVAL;
++
++	ret = capture ? setup_raw(inst) : start_input(inst);
++	if (!ret)
++		ret = subscribe(inst, port);
++	if (!ret)
++		ret = send_cmd(inst, CMD_START, port, 0, NULL, 0);
++	if (ret)
++		return ret;
++	dec->started |= BIT(port);
++	inst->state = INST_START;
++	dev_info(inst->core->dev, "T2r5 START sid=%x port=%u scratch=%u\n",
++		 inst->gen2_id, port, dec->allocated);
++	if (!capture)
++		return 0;
++
++	/* The AR50-Lite DPB layout reserves two field surfaces, each with
++	 * independently aligned Y, UV and metadata planes.
++	 */
++	size = 2 * venus_helper_get_framesz_raw(HFI_COLOR_FORMAT_NV12_UBWC,
++					       dec->width, dec->height);
++	for (i = 0; i < dec->count; i++) {
++		ret = internal(inst, BUF_DPB, i, size);
++		if (ret)
++			return ret;
++	}
++	dev_info(inst->core->dev, "T2r5 DPB count=%u bytes=%u\n", dec->count, size);
++	return 0;
++}
++EXPORT_SYMBOL_GPL(venus_gen2_dec_start);
++
++int venus_gen2_dec_queue(struct venus_inst *inst, struct hfi_frame_data *fd)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	bool raw = fd->buffer_type != HFI_BUFFER_INPUT;
++	struct gen2_buffer buf = {
++		.type = raw ? BUF_RAW : BUF_BS,
++		.index = fd->clnt_data,
++		.base = fd->device_addr,
++		.size = fd->alloc_len,
++		.offset = fd->offset,
++		.timestamp = fd->timestamp,
++	};
++	struct gen2_slot *slot;
++	int ret;
++
++	if (!dec || dec->closing || inst->session_error ||
++	    !(dec->started & BIT(raw ? PORT_RAW : PORT_BS)))
++		return -EPIPE;
++	if (!raw && !fd->filled_len && (fd->flags & HFI_BUFFERFLAG_EOS)) {
++		dev_info(inst->core->dev, "T2r5 DRAIN sid=%x\n", inst->gen2_id);
++		return send_cmd(inst, CMD_DRAIN, PORT_BS, 0, NULL, 0);
++	}
++	if (buf.index >= VIDEO_MAX_FRAME || !buf.size || fd->filled_len > buf.size ||
++	    (raw && buf.size < inst->output_buf_size) ||
++	    buf.offset > fd->filled_len)
++		return -EINVAL;
++
++	slot = &dec->slots[raw][buf.index];
++	if (slot->size)
++		return -EBUSY;
++
++	buf.used = fd->filled_len - buf.offset;
++	ret = send_buf(inst, &buf);
++	if (ret)
++		return ret;
++	slot->addr = buf.base;
++	slot->size = buf.size;
++	if (dec->tx_count++ < 64)
++		dev_info(inst->core->dev, "T2r5 QBUF sid=%x type=%u index=%u size=%u used=%u\n",
++			 inst->gen2_id, buf.type, buf.index, buf.size, buf.used);
++
++	return 0;
++}
++
++/* Both vb2 queues use ctx_q_lock. Drop the instance lock for the threaded IRQ. */
++static int sync_cmd(struct venus_inst *inst, u32 cmd, u32 port)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	unsigned long left;
++	int ret;
++
++	reinit_completion(&inst->done);
++	dec->waiting = cmd;
++	dec->wait_port = port;
++	dec->result = -ETIMEDOUT;
++	ret = send_cmd(inst, cmd, port, 0, NULL, 0);
++	if (!ret) {
++		mutex_unlock(&inst->lock);
++		left = wait_for_completion_timeout(&inst->done, msecs_to_jiffies(1000));
++		mutex_lock(&inst->lock);
++		ret = left ? dec->result : -ETIMEDOUT;
++	}
++	dec->waiting = 0;
++	dev_info(inst->core->dev, "T2r5 %s sid=%x port=%u ret=%d\n",
++		 cmd == CMD_CLOSE ? "CLOSE" : "STOP", inst->gen2_id, port, ret);
++	return ret;
++}
++
++static int stop_port(struct venus_inst *inst, u32 port)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	int ret;
++
++	if (!(dec->started & BIT(port)))
++		return 0;
++	ret = sync_cmd(inst, CMD_STOP, port);
++	if (!ret)
++		dec->started &= ~BIT(port);
++	return ret;
++}
++
++void venus_gen2_dec_close(struct venus_inst *inst)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	struct venus_core *core = inst->core;
++	unsigned int i;
++	int ret;
++
++	if (!dec)
++		return;
++	dec->closing = true;
++	stop_port(inst, PORT_BS);
++	stop_port(inst, PORT_RAW);
++	ret = sync_cmd(inst, CMD_CLOSE, 0);
++
++	/* No more callbacks for this SID before returning DMA buffers to vb2. */
++	WRITE_ONCE(inst->gen2_id, 0);
++	inst->gen2 = NULL;
++	mutex_unlock(&inst->lock);
++	synchronize_irq(core->irq);
++	if (ret) {
++		if (!test_bit(0, &core->sys_error))
++			core->core_ops->event_notify(core, EVT_SYS_ERROR);
++		flush_delayed_work(&core->work);
++	}
++	mutex_lock(&inst->lock);
++	for (i = 0; i < dec->allocated; i++) {
++		struct gen2_mem *mem = &dec->mem[i];
++
++		dma_free_attrs(core->dev, mem->size, mem->cpu, mem->dma, DMA_ATTR_WRITE_COMBINE);
++	}
++	kfree(dec);
++	inst->state = INST_UNINIT;
++}
++EXPORT_SYMBOL_GPL(venus_gen2_dec_close);
++
++static int settings_change(struct venus_inst *inst)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	struct hfi_event_data ev = {
++		.event_type = HFI_EVENT_DATA_SEQUENCE_CHANGED_INSUFFICIENT_BUF_RESOURCES,
++		.width = dec->width,
++		.height = dec->height,
++		.bit_depth = VIDC_BITDEPTH_8,
++		.pic_struct = HFI_INTERLACE_FRAME_PROGRESSIVE,
++		.buf_count = dec->count,
++	};
++	u32 left = dec->crop[0] >> 16, top = dec->crop[0] & 0xffff;
++	u32 right = dec->crop[1] >> 16, bottom = dec->crop[1] & 0xffff;
++	int ret;
++
++	dev_info(inst->core->dev, "T2r5 PSC sid=%x coded=%ux%u crop=%u,%u,%u,%u min=%u\n",
++		 inst->gen2_id, ev.width, ev.height, left, top, right, bottom, dec->count);
++
++	/* The initial scratch allocation covers this coded resolution only. */
++	if (dec->changed || !dec->count || dec->count > MAX_DPB ||
++	    ev.width < 128 || ev.height < 128 || left + right >= ev.width ||
++	    top + bottom >= ev.height || ev.width > ALIGN(inst->out_width, 16) ||
++	    ev.height > ALIGN(inst->out_height, 16))
++		return -ERANGE;
++
++	ev.input_crop.left = left;
++	ev.input_crop.top = top;
++	ev.input_crop.width = ev.width - left - right;
++	ev.input_crop.height = ev.height - top - bottom;
++	dec->changed = true;
++
++	ret = set_stage(inst);
++	if (!ret)
++		ret = send_cmd(inst, CMD_RESUME, PORT_BS, 0, NULL, 0);
++	if (!ret)
++		inst->ops->event_notify(inst, EVT_SYS_EVENT_CHANGE, &ev);
++	return ret;
++}
++
++static int buffer_done(struct venus_inst *inst, const struct venus_gen2_packet *pkt,
++		       bool corrupt)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	struct gen2_buffer buf;
++	struct gen2_slot *slot;
++	u32 flags = 0;
++	bool raw;
++
++	/* Packet payloads have only 32-bit alignment. */
++	memcpy(&buf, pkt + 1, sizeof(buf));
++	if (buf.type != BUF_BS && buf.type != BUF_RAW)
++		return 0;
++
++	raw = buf.type == BUF_RAW;
++	/* Ravelin identifies decoded pictures by address, input by index. */
++	if (raw) {
++		for (buf.index = 0; buf.index < VIDEO_MAX_FRAME; buf.index++) {
++			slot = &dec->slots[1][buf.index];
++			if (slot->size && slot->addr == buf.base)
++				break;
++		}
++	}
++	if (buf.index >= VIDEO_MAX_FRAME || pkt->port != (raw ? PORT_RAW : PORT_BS))
++		return -EPROTO;
++	slot = &dec->slots[raw][buf.index];
++	if (!slot->size || (buf.base && buf.base != slot->addr) || buf.addr_offset ||
++	    buf.offset > slot->size || buf.used > slot->size - buf.offset)
++		return -EBADMSG;
++	slot->size = 0;
++	if (raw && (buf.flags & BUF_LAST))
++		flags |= V4L2_BUF_FLAG_LAST;
++	if (dec->rx_count++ < 48)
++		dev_info(inst->core->dev, "T2r5 DONE sid=%x type=%u index=%u used=%u flags=%#x\n",
++			 inst->gen2_id, buf.type, buf.index, buf.used, buf.flags);
++	inst->ops->buf_done(inst, raw ? HFI_BUFFER_OUTPUT : HFI_BUFFER_INPUT,
++			    buf.index, buf.used + buf.offset, buf.offset, flags,
++			    corrupt ? HFI_BUFFERFLAG_DATACORRUPT : 0, buf.timestamp);
++	return 0;
++}
++
++/* Validate the whole batch before returning any userspace buffer. */
++static int decode_reply(struct venus_inst *inst, const struct venus_gen2_header *hdr)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	const struct venus_gen2_packet *pkt;
++	const void *pos = hdr + 1;
++	bool change = false, corrupt = false, ack = false;
++	u32 left = hdr->size - sizeof(*hdr);
++	unsigned int i;
++	int ret;
++
++	if (!hdr->num_packets)
++		return -EBADMSG;
++	for (i = 0; i < hdr->num_packets; i++) {
++		pkt = pos;
++		if (left < sizeof(*pkt) || pkt->size < sizeof(*pkt) ||
++		    !IS_ALIGNED(pkt->size, 4) || pkt->size > left)
++			return -EBADMSG;
++		if ((pkt->flags & (FW_SYSTEM_ERROR | FW_SESSION_ERROR)) ||
++		    pkt->type >> 24 == 4 || pkt->type >> 24 == 5 ||
++		    pkt->type == INFO_OVERFLOW) {
++			dev_err_ratelimited(inst->core->dev,
++					    "T2r5 error sid=%x type=%#x id=%u flags=%#x port=%u\n",
++					    inst->gen2_id, pkt->type, pkt->packet_id,
++					    pkt->flags, pkt->port);
++			return (pkt->flags & FW_SYSTEM_ERROR) || pkt->type >> 24 == 5 ?
++				-EHOSTDOWN : -EIO;
++		}
++		if (pkt->type == CMD_BUFFER &&
++		    pkt->size < sizeof(*pkt) + sizeof(struct gen2_buffer))
++			return -EBADMSG;
++		if (pkt->type == INFO_CORRUPT)
++			corrupt = true;
++		if (pkt->type == CMD_CHANGE && pkt->port == PORT_BS)
++			change = true;
++		left -= pkt->size;
++		pos += pkt->size;
++	}
++	if (left)
++		return -EBADMSG;
++
++	pos = hdr + 1;
++	for (i = 0; i < hdr->num_packets; i++) {
++		const u32 *data;
++		u32 bytes;
++
++		pkt = pos;
++		pos += pkt->size;
++		data = (const void *)(pkt + 1);
++		bytes = pkt->size - sizeof(*pkt);
++		if (pkt->type == CMD_BUFFER) {
++			/* STREAMOFF or failed STREAMON returns the remaining vb2 list. */
++			if (dec->closing)
++				continue;
++			ret = buffer_done(inst, pkt, corrupt);
++			if (ret)
++				return ret;
++			continue;
++		}
++		if (pkt->type >> 24 == 1) {
++			if (dec->rx_count++ < 48)
++				dev_info(inst->core->dev, "T2r5 rx sid=%x op=%#x port=%u flags=%#x\n",
++					 inst->gen2_id, pkt->type, pkt->port, pkt->flags);
++			if (pkt->type == dec->waiting && pkt->port == dec->wait_port)
++				ack = true;
++			if (pkt->type <= CMD_RESUME && !(pkt->flags & FW_SUCCESS))
++				return -EIO;
++		}
++		if (!change || pkt->port != PORT_BS || pkt->type >> 24 != 3)
++			continue;
++		if (pkt->flags & BIT(1))
++			continue;
++		if (bytes < sizeof(u32))
++			return -EBADMSG;
++		switch (pkt->type) {
++		case PROP_RESOLUTION:
++			dec->width = data[0] >> 16;
++			dec->height = data[0] & 0xffff;
++			break;
++		case PROP_CROP:
++			if (bytes < sizeof(dec->crop))
++				return -EBADMSG;
++			memcpy(dec->crop, data, sizeof(dec->crop));
++			break;
++		case PROP_CODED:
++			if (!(data[0] & BIT(0)))
++				return -EOPNOTSUPP;
++			break;
++		case PROP_MIN_COUNT:
++			dec->count = data[0];
++			break;
++		case PROP_PROFILE:
++			dec->profile = data[0];
++			break;
++		case PROP_LEVEL:
++			dec->level = data[0];
++			break;
++		case PROP_POC:
++			dec->poc = data[0];
++			break;
++		case PROP_SIGNAL:
++			dec->signal = data[0];
++			break;
++		}
++	}
++	if (ack) {
++		dec->result = 0;
++		complete(&inst->done);
++	}
++	if (change && !dec->closing)
++		return settings_change(inst);
++	return 0;
++}
++
++int venus_gen2_dec_response(struct venus_core *core, const struct venus_gen2_header *hdr)
++{
++	struct venus_inst *inst;
++	int ret = 0;
++
++	/* The queue lock is dropped before taking either of these locks.
++	 * Close clears the SID and synchronizes this IRQ before freeing inst.
++	 */
++	mutex_lock(&core->lock);
++	list_for_each_entry(inst, &core->instances, list) {
++		if (READ_ONCE(inst->gen2_id) == hdr->session_id)
++			goto found;
++	}
++	mutex_unlock(&core->lock);
++	dev_warn_ratelimited(core->dev, "T2r5 stale sid=%x\n", hdr->session_id);
++	return 0;
++found:
++	mutex_unlock(&core->lock);
++	mutex_lock(&inst->lock);
++	if (inst->gen2 && inst->gen2_id == hdr->session_id) {
++		ret = decode_reply(inst, hdr);
++		if (ret) {
++			dev_err_ratelimited(core->dev, "T2r5 reply sid=%x failed %d\n",
++					    hdr->session_id, ret);
++			inst->error = HFI_ERR_SESSION_FATAL;
++			inst->ops->event_notify(inst, EVT_SESSION_ERROR, NULL);
++			if (inst->gen2->waiting) {
++				inst->gen2->result = ret;
++				complete(&inst->done);
++			}
++		}
++	}
++	mutex_unlock(&inst->lock);
++	return ret;
++}
