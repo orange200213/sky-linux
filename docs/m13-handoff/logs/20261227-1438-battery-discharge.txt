@@ -1,0 +1,60 @@
+========== 2026-12-27 14:38, USB charger UNPLUGGED (battery discharge) ==========
+(device: Redmi 12 5G sky, Linux 7.3 + 0015, Mesa 26.3.3, XFCE/lightdm running, WiFi SSH)
+
+== pre (on battery?) ==
+  bat.status=Discharging
+  bat.capacity=99
+  bat.voltage_now=4335577
+  bat.current_now=-489813
+  bat.power_now=59071046
+  bat.temp=220
+  usb.online=0 usb.I=0
+== idle 30 s ==
+== batt-idle (30 s) ==
+samples=30 status=Discharging(30)
+battery: V=4.341 V I=-414 mA (signed, 30 neg samples) P=U*I=-1.80 W  [raw power_now avg=57.60 W]
+usb-in:  U=-0.00 V I=0 mA P=U*I=0.00 W
+gpu: 340 MHz avg, max 340 MHz | temp gpu avg 26.4 max 26.6 C | cpu6 avg 27.3 max 27.9 C
+csv: /tmp/power-batt-idle.csv
+== vkmark --run-forever 45 s ==
+== batt-vkmark (40 s) ==
+samples=40 status=Discharging(40)
+battery: V=4.299 V I=-644 mA (signed, 40 neg samples) P=U*I=-2.77 W  [raw power_now avg=50.60 W]
+usb-in:  U=-0.00 V I=0 mA P=U*I=0.00 W
+gpu: 940 MHz avg, max 955 MHz | temp gpu avg 31.2 max 31.9 C | cpu6 avg 32.2 max 33.3 C
+csv: /tmp/power-batt-vkmark.csv
+== post idle 15 s ==
+== batt-post (15 s) ==
+samples=15 status=Discharging(15)
+battery: V=4.325 V I=-436 mA (signed, 15 neg samples) P=U*I=-1.88 W  [raw power_now avg=45.97 W]
+usb-in:  U=-0.00 V I=0 mA P=U*I=0.00 W
+gpu: 381 MHz avg, max 955 MHz | temp gpu avg 27.8 max 30.9 C | cpu6 avg 28.7 max 31.9 C
+csv: /tmp/power-batt-post.csv
+== after ==
+  bat.status=Discharging
+  bat.capacity=99
+  bat.voltage_now=4326819
+  bat.current_now=-428472
+  bat.power_now=46166709
+  bat.temp=220
+== vkmark tail ==
+[texture] anisotropy=16: FPS: 871 FrameTime: 1.148 ms
+[shading] shading=gouraud: FPS: 787 FrameTime: 1.271 ms
+=======================================================
+                                   vkmark Score: 911
+=======================================================
+== dmesg tail (gpu/batt) ==
+[   27.615766] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   37.588678] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   37.591842] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   42.477089] Property qcom,vdd-1.8-xo-config doesn't exist, use default
+[   42.477260] Property qcom,vdd-1.3-rfa-config doesn't exist, use default
+[   46.433856] [kworke][0x410290fa][19:38:50.174448] wlan: [135:I:HDD] hdd_initialize_mac_address: using default MAC address
+
+Notes:
+* P=U*I values above are in W (the on-device monitor script had a mW/W label bug in that
+  print; fixed in tools/m13-power-monitor.sh afterwards: -414 mA * 4.341 V = -1.80 W,
+  -644 mA * 4.299 V = -2.77 W, -436 mA * 4.325 V = -1.88 W).
+* raw power_now (ADSP BATT_POWER_NOW) is garbage on battery too: 57.6 W idle,
+  50.6 W under load, 46 W after - inversely correlated and ~20x too large.
+* vkmark score 911, GPU boosted to 955 MHz, no faults in dmesg.

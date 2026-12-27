@@ -33,6 +33,21 @@ battery `current_now=0`，raw `power_now=62.08 W`（确认垃圾）。
 
 **待做**：用户拔 USB → 空载 30 s → `vkmark --run-forever` 30–60 s → 插回；得到电池侧空载/负载 W 与整机功耗目标。
 
+### 实测结果（2026-12-27 14:38，拔掉 USB 线，电池放电；`logs/20261227-1438-battery-discharge.txt`）
+
+| 状态 | 电池 V | 电池 I（带符号） | 整机功耗 P=U·I | GPU 频点 | gpu-thermal | cpu6-thermal |
+|---|---|---|---|---|---|---|
+| 空载 30 s（桌面/lightdm/WiFi 连着，GPU 340 MHz） | 4.341 V | −414 mA | **1.80 W** | 340 MHz | 26.4 °C（max 26.6） | 27.3 °C |
+| `vkmark --run-forever` 40 s（score 911） | 4.299 V | −644 mA | **2.77 W**（比空载 +0.97 W） | 940 avg / 955 max | 31.2 °C（max 31.9） | 32.2 °C（max 33.3） |
+| 结束空载 15 s | 4.325 V | −436 mA | 1.88 W | 381 avg | 27.8 °C | 28.7 °C |
+
+* 结论：**空载 ≈1.8 W、GPU 满载（955 MHz）≈2.8 W**；GPU 负载增量 ≈ **+1.0 W**（与此前充电输入侧 375→580 mA 的
+  +1.05 W 增量一致，互相印证）。电量 99% 全程未变可见范围。
+* `qcom-battmgr-bat power_now`（ADSP 原始值）在放电时同样是垃圾：空载 57.6 W、压测 50.6 W、结束 46 W（与真实负载反向）。
+  → 功耗测量用 `voltage_now × current_now`（µV×µA→W），电池放电态电流为负。
+* 充电状态下作为参考：USB 输入 `5.19 V × 376 mA ≈ 1.95 W`（空载） / `580 mA ≈ 3.0 W`（vkmark），含充电损耗。
+* 工具：`tools/m13-power-monitor.sh`（已修正 P=U*I 单位打印；`-2.77 W` 之类为放电）。
+
 ## 二、M13 范围与目标
 
 1. **功耗测量 & 基线**（上面）：放电空载 / 负载（vkmark、glmark2-es2、idle desktop）整机 W；记录到 HANDOFF。

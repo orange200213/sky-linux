@@ -56,7 +56,7 @@ awk -F, 'NR > 1 {
         for (s in st) printf "%s(%d) ", s, st[s]
         printf "\n"
         printf "battery: V=%.3f V I=%.0f mA (signed, %d neg samples) P=U*I=%.2f W   [raw power_now avg=%.2f W]\n", \
-            bv / n / 1e6, bi / n / 1e3, neg, (bv / n / 1e6) * (bi / n / 1e3), bp / n / 1e6
+            bv / n / 1e6, bi / n / 1e3, neg, (bv / n / 1e6) * (bi / n / 1e6), bp / n / 1e6
         printf "usb-in:  U=%.2f V I=%.0f mA P=U*I=%.2f W\n", uv / n / 1e6, ui / n / 1e3, up / n / 1e6
         printf "gpu: %.0f MHz avg, max %.0f MHz | temp gpu avg %.1f max %.1f C | cpu6 avg %.1f max %.1f C\n", \
             gf / n / 1e6, mgf / 1e6, gt / n / 1000, mgt / 1000, ct / n / 1000, mct / 1000
