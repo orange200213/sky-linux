@@ -1,0 +1,12 @@
+driver=qcom-venus card=Qualcomm Venus video decoder
+OUTPUT H264
+CAPTURE NV12
+OUTPUT allocated 4 buffers, 491520 bytes each
+STREAMON OUTPUT, 1191 bytes Annex B SPS/PPS/IDR
+SOURCE_CHANGE NV12 320x256 stride=384
+CAPTURE allocated 18 buffers, 147456 bytes each
+STREAMON CAPTURE, then DRAIN
+CAPTURE index=0 used=147456 offset=0 flags=0x4001
+OUTPUT returned index=0 flags=0x4001
+PASS NV12 320x256 differing bytes=0
+RC=0

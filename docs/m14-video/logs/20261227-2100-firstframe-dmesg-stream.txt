@@ -1,0 +1,959 @@
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+[    0.000000] Linux version 7.3.0-sky (root@DESKTOP-HVK3JOB) (aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #81 SMP PREEMPT Sun Dec 27 20:59:19 JST 2026
+[    0.000000] KASLR disabled on command line
+[    0.000000] Machine model: Xiaomi Redmi 12 5G (sky)
+[    0.000000] printk: debug: ignoring loglevel setting.
+[    0.000000] efi: UEFI not found.
+[    0.000000] OF: reserved mem: 0x0000000080860000..0x000000008087ffff (128 KiB) nomap non-reusable cmd-db@80860000
+[    0.000000] OF: reserved mem: 0x0000000080000000..0x00000000805fffff (6144 KiB) nomap non-reusable hyp@80000000
+[    0.000000] OF: reserved mem: 0x0000000080600000..0x000000008063ffff (256 KiB) nomap non-reusable xbl-dtlog@80600000
+[    0.000000] OF: reserved mem: 0x0000000080640000..0x00000000807fffff (1792 KiB) nomap non-reusable xbl-ramdump@80640000
+[    0.000000] OF: reserved mem: 0x0000000080800000..0x000000008085ffff (384 KiB) nomap non-reusable aop-image@80800000
+[    0.000000] OF: reserved mem: 0x0000000080880000..0x000000008089ffff (128 KiB) nomap non-reusable aop-config@80880000
+[    0.000000] OF: reserved mem: 0x00000000808a0000..0x00000000808dffff (256 KiB) nomap non-reusable tme-crash-dump@808a0000
+[    0.000000] OF: reserved mem: 0x00000000808e0000..0x00000000808e3fff (16 KiB) nomap non-reusable tme-log@808e0000
+[    0.000000] OF: reserved mem: 0x00000000808e4000..0x00000000808f3fff (64 KiB) nomap non-reusable uefi-log@808e4000
+[    0.000000] OF: reserved mem: 0x00000000808f4000..0x00000000808f4fff (4 KiB) nomap non-reusable chipinfo@808f4000
+[    0.000000] OF: reserved mem: 0x0000000080900000..0x0000000080afffff (2048 KiB) nomap non-reusable smem@80900000
+[    0.000000] OF: reserved mem: 0x0000000080b00000..0x0000000080bfffff (1024 KiB) nomap non-reusable cpucp-fw@80b00000
+[    0.000000] OF: reserved mem: 0x0000000082a00000..0x0000000082cfffff (3072 KiB) nomap non-reusable wlan-msa@82a00000
+[    0.000000] OF: reserved mem: 0x0000000084b00000..0x00000000852fffff (8192 KiB) nomap non-reusable camera@84b00000
+[    0.000000] OF: reserved mem: 0x0000000085300000..0x0000000086bfffff (25600 KiB) nomap non-reusable wpss@85300000
+[    0.000000] OF: reserved mem: 0x0000000086c00000..0x00000000872fffff (7168 KiB) nomap non-reusable video@86c00000
+[    0.000000] OF: reserved mem: 0x0000000087300000..0x0000000089bfffff (41984 KiB) nomap non-reusable adsp@87300000
+[    0.000000] OF: reserved mem: 0x0000000089c00000..0x0000000089c0ffff (64 KiB) nomap non-reusable ipa-fw@89c00000
+[    0.000000] OF: reserved mem: 0x0000000089c10000..0x0000000089c19fff (40 KiB) nomap non-reusable ipa-gsi@89c10000
+[    0.000000] OF: reserved mem: 0x0000000089c1a000..0x0000000089c1bfff (8 KiB) nomap non-reusable gpu-microcode@89c1a000
+[    0.000000] OF: reserved mem: 0x000000008a000000..0x00000000976fffff (220160 KiB) nomap non-reusable mpss@8a000000
+[    0.000000] OF: reserved mem: 0x00000000a6e00000..0x00000000a6e3ffff (256 KiB) nomap non-reusable xbl-sc@a6e00000
+[    0.000000] OF: reserved mem: 0x00000000a6f00000..0x00000000a6ffffff (1024 KiB) nomap non-reusable global-sync@a6f00000
+[    0.000000] OF: reserved mem: 0x00000000b8000000..0x00000000baafffff (44032 KiB) nomap non-reusable splash_region@b8000000
+[    0.000000] OF: reserved mem: 0x00000000e0600000..0x00000000e09fffff (4096 KiB) nomap non-reusable cpusys-vm@e0600000
+[    0.000000] OF: reserved mem: 0x00000000e0b00000..0x00000000e55f2fff (76748 KiB) nomap non-reusable trust-ui-vm@e0b00000
+[    0.000000] OF: reserved mem: 0x00000000e55f3000..0x00000000e55fbfff (36 KiB) nomap non-reusable trust-ui-vm-qrtr@e55f3000
+[    0.000000] OF: reserved mem: 0x00000000e55fc000..0x00000000e55fffff (16 KiB) nomap non-reusable trust-ui-vm-vblk@e55fc000
+[    0.000000] OF: reserved mem: 0x00000000e5600000..0x00000000e56fffff (1024 KiB) nomap non-reusable trust-ui-vm-swiotlb@e5600000
+[    0.000000] OF: reserved mem: 0x00000000e8800000..0x00000000e88fffff (1024 KiB) nomap non-reusable tz-stat@e8800000
+[    0.000000] OF: reserved mem: 0x00000000e8900000..0x00000000e8f7ffff (6656 KiB) nomap non-reusable tags@e8900000
+[    0.000000] OF: reserved mem: 0x00000000e8f80000..0x00000000e947ffff (5120 KiB) nomap non-reusable qtee@e8f80000
+[    0.000000] OF: reserved mem: 0x00000000e9480000..0x00000000ea67ffff (18432 KiB) nomap non-reusable trusted-apps@e9480000
+[    0.000000] OF: reserved mem: 0x0000000097700000..0x00000000978fffff (2048 KiB) nomap non-reusable ramoops@97700000
+[    0.000000] NUMA: Faking a node at [mem 0x0000000080000000-0x00000000e8dfffff]
+[    0.000000] NODE_DATA(0) allocated [mem 0xe85226c0-0xe8524ebf]
+[    0.000000] cma: Reserved 32 MiB at 0x00000000e6400000
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.1 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+[    0.000000] psci: SMC Calling Convention v1.0
+[    0.000000] psci: OSI mode supported.
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000080000000-0x00000000e8dfffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x00000000808f4fff]
+[    0.000000]   node   0: [mem 0x00000000808f5000-0x00000000808fffff]
+[    0.000000]   node   0: [mem 0x0000000080900000-0x0000000080bfffff]
+[    0.000000]   node   0: [mem 0x0000000080c00000-0x00000000829fffff]
+[    0.000000]   node   0: [mem 0x0000000082a00000-0x0000000082cfffff]
+[    0.000000]   node   0: [mem 0x0000000082d00000-0x0000000084afffff]
+[    0.000000]   node   0: [mem 0x0000000084b00000-0x0000000089c1bfff]
+[    0.000000]   node   0: [mem 0x0000000089c1c000-0x0000000089ffffff]
+[    0.000000]   node   0: [mem 0x000000008a000000-0x00000000978fffff]
+[    0.000000]   node   0: [mem 0x0000000097900000-0x00000000a6dfffff]
+[    0.000000]   node   0: [mem 0x00000000a6e00000-0x00000000a6e3ffff]
+[    0.000000]   node   0: [mem 0x00000000a6e40000-0x00000000a6efffff]
+[    0.000000]   node   0: [mem 0x00000000a6f00000-0x00000000a6ffffff]
+[    0.000000]   node   0: [mem 0x00000000a7000000-0x00000000b7ffffff]
+[    0.000000]   node   0: [mem 0x00000000b8000000-0x00000000baafffff]
+[    0.000000]   node   0: [mem 0x00000000bab00000-0x00000000e05fffff]
+[    0.000000]   node   0: [mem 0x00000000e0600000-0x00000000e09fffff]
+[    0.000000]   node   0: [mem 0x00000000e0a00000-0x00000000e0afffff]
+[    0.000000]   node   0: [mem 0x00000000e0b00000-0x00000000e56fffff]
+[    0.000000]   node   0: [mem 0x00000000e5700000-0x00000000e87fffff]
+[    0.000000]   node   0: [mem 0x00000000e8800000-0x00000000e8dfffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x00000000e8dfffff]
+[    0.000000] On node 0, zone DMA: 29184 pages in unavailable ranges
+[    0.000000] percpu: Embedded 23 pages/cpu s55768 r8192 d30248 u94208
+[    0.000000] pcpu-alloc: s55768 r8192 d30248 u94208 alloc=23*4096
+[    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 [0] 4 [0] 5 [0] 6 [0] 7 
+[    0.000000] Detected VIPT I-cache on CPU0
+[    0.000000] CPU features: detected: GICv3 CPU interface
+[    0.000000] CPU features: detected: ARM errata 1165522, 1319367, or 1530923
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: console=tty0 fbcon=nodefer loglevel=7 ignore_loglevel nokaslr panic=15 clk_ignore_unused pd_ignore_unused
+[    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+[    0.000000] Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 1MB
+[    0.000000] software IO TLB: area num 8.
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size roundup to 2MB
+[    0.000000] software IO TLB: mapped [mem 0x00000000df200000-0x00000000df400000] (2MB)
+[    0.000000] Fallback order for Node 0: 0 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 429568
+[    0.000000] Policy zone: DMA
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=8, Nodes=1
+[    0.000000] rcu: Preemptible hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU event tracing is enabled.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=512 to nr_cpu_ids=8.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=8
+[    0.000000] RCU Tasks: Setting shift to 3 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=8.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] GICv3: 988 SPIs implemented
+[    0.000000] GICv3: 0 Extended SPIs implemented
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] GICv3: GICv3 features: 16 PPIs
+[    0.000000] GICv3: GICD_CTLR.DS=1, SCR_EL3.FIQ=0
+[    0.000000] GICv3: CPU0: found redistributor 0 region 0:0x0000000017260000
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.000000] arch_timer: cp15 timer running at 19.20MHz (virt).
+[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.000000] sched_clock: 56 bits at 19MHz, resolution 52ns, wraps every 4398046511078ns
+[    0.000528] Console: colour dummy device 80x25
+[    0.000538] printk: legacy console [tty0] enabled
+[    0.001234] Calibrating delay loop (skipped), value calculated using timer frequency.. 38.40 BogoMIPS (lpj=76800)
+[    0.001253] pid_max: default: 32768 minimum: 301
+[    0.001503] Mount-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+[    0.001523] Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+[    0.001788] VFS: Finished mounting rootfs on nullfs
+[    0.003447] rcu: Hierarchical SRCU implementation.
+[    0.003458] rcu: 	Max phase no-delay instances is 1000.
+[    0.003631] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.006029] EFI services will not be available.
+[    0.006319] smp: Bringing up secondary CPUs ...
+[    0.007236] Detected VIPT I-cache on CPU1
+[    0.007376] GICv3: CPU1: found redistributor 100 region 0:0x0000000017280000
+[    0.007445] CPU1: Booted secondary processor 0x0000000100 [0x412fd050]
+[    0.008434] Detected VIPT I-cache on CPU2
+[    0.008554] GICv3: CPU2: found redistributor 200 region 0:0x00000000172a0000
+[    0.008604] CPU2: Booted secondary processor 0x0000000200 [0x412fd050]
+[    0.009503] Detected VIPT I-cache on CPU3
+[    0.009617] GICv3: CPU3: found redistributor 300 region 0:0x00000000172c0000
+[    0.009663] CPU3: Booted secondary processor 0x0000000300 [0x412fd050]
+[    0.010521] Detected VIPT I-cache on CPU4
+[    0.010635] GICv3: CPU4: found redistributor 400 region 0:0x00000000172e0000
+[    0.010678] CPU4: Booted secondary processor 0x0000000400 [0x412fd050]
+[    0.011542] Detected VIPT I-cache on CPU5
+[    0.011658] GICv3: CPU5: found redistributor 500 region 0:0x0000000017300000
+[    0.011702] CPU5: Booted secondary processor 0x0000000500 [0x412fd050]
+[    0.013892] CPU features: detected: Spectre-v4
+[    0.013896] CPU features: detected: Spectre-BHB
+[    0.013899] CPU features: detected: Broken broadcast TLBI completion
+[    0.013900] CPU features: detected: SSBS not fully self-synchronizing
+[    0.013906] Detected PIPT I-cache on CPU6
+[    0.013969] GICv3: CPU6: found redistributor 600 region 0:0x0000000017320000
+[    0.014002] CPU6: Booted secondary processor 0x0000000600 [0x411fd412]
+[    0.014992] Detected PIPT I-cache on CPU7
+[    0.015047] GICv3: CPU7: found redistributor 700 region 0:0x0000000017340000
+[    0.015081] CPU7: Booted secondary processor 0x0000000700 [0x411fd412]
+[    0.015137] smp: Brought up 1 node, 8 CPUs
+[    0.015272] SMP: Total of 8 processors activated.
+[    0.015279] CPU: All CPU(s) started at EL1
+[    0.015287] CPU features: detected: 32-bit EL0 Support
+[    0.015294] CPU features: detected: Data cache clean to the PoU not required for I/D coherence
+[    0.015305] CPU features: detected: Common not Private translations
+[    0.015313] CPU features: detected: CRC32 instructions
+[    0.015323] CPU features: detected: RCpc load-acquire (LDAPR)
+[    0.015331] CPU features: detected: LSE atomic instructions
+[    0.015339] CPU features: detected: Privileged Access Never
+[    0.015346] CPU features: detected: PMUv3
+[    0.015355] CPU features: detected: XNX
+[    0.015363] CPU features: detected: Speculative Store Bypassing Safe (SSBS)
+[    0.015415] alternatives: applying system-wide alternatives
+[    0.018282] CPU features: detected: Hardware dirty bit management on CPU6-7
+[    0.018874] Memory: 1143012K/1718272K available (18304K kernel code, 5712K rwdata, 15244K rodata, 5184K init, 1683K bss, 537932K reserved, 32768K cma-reserved)
+[    0.019738] devtmpfs: initialized
+[    0.022407] posixtimers hash table entries: 4096 (order: 4, 65536 bytes, linear)
+[    0.022456] futex hash table entries: 2048 (131072 bytes on 1 NUMA nodes, total 128 KiB, linear).
+[    0.022602] 21184 pages in range for non-PLT usage
+[    0.022604] 512704 pages in range for PLT usage
+[    0.023656] DMI: not present or invalid.
+[    0.024037] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.024352] DMA: preallocated 256 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.025194] thermal_sys: Registered thermal governor 'step_wise'
+[    0.025196] thermal_sys: Registered thermal governor 'power_allocator'
+[    0.025228] cpuidle: using governor menu
+[    0.025276] NET: Registered PF_QIPCRTR protocol family
+[    0.025328] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.025414] ASID allocator initialised with 65536 entries
+[    0.026375] Serial: AMBA PL011 UART driver
+[    0.026936] pstore: Using crash dump compression: deflate
+[    0.026945] printk: legacy console [ramoops-1] enabled
+[    0.027338] pstore: Registered ramoops as persistent store backend
+[    0.027344] ramoops: using 0x200000@0x97700000, ecc: 0
+[    0.028046] CPUidle PSCI: Initialized CPU PM domain topology using OSI mode
+[    0.029595] /soc@0/display-subsystem@ae00000/phy@ae94400: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+[    0.029607] /soc@0/clock-controller@af00000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/phy@ae94400
+[    0.029624] /soc@0/interrupt-controller@17200000: Fixed dependency cycle(s) with /soc@0/interrupt-controller@17200000
+[    0.029677] /soc@0/phy@1d87000: Fixed dependency cycle(s) with /soc@0/ufshc@1d84000
+[    0.029684] /soc@0/ufshc@1d84000: Fixed dependency cycle(s) with /soc@0/phy@1d87000
+[    0.029700] /soc@0/phy@88e8000: Fixed dependency cycle(s) with /soc@0/usb@a600000
+[    0.029707] /soc@0/usb@a600000: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+[    0.029741] /soc@0/display-subsystem@ae00000/dsi@ae94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/display-controller@ae01000
+[    0.029757] /soc@0/display-subsystem@ae00000/display-controller@ae01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/dsi@ae94000
+[    0.029774] /soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/dsi@ae94000
+[    0.029783] /soc@0/display-subsystem@ae00000/dsi@ae94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@ae00000/dsi@ae94000/panel@0
+[    0.035449] /soc@0/display-subsystem@ae00000: Fixed dependency cycle(s) with /soc@0/clock-controller@af00000
+[    0.037849] /soc@0/phy@88e8000: Fixed dependency cycle(s) with /pmic-glink/connector@0
+[    0.037865] /soc@0/usb@a600000: Fixed dependency cycle(s) with /pmic-glink/connector@0
+[    0.037875] /pmic-glink/connector@0: Fixed dependency cycle(s) with /soc@0/phy@88e8000
+[    0.037894] /pmic-glink/connector@0: Fixed dependency cycle(s) with /soc@0/usb@a600000
+[    0.039732] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.039746] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.039751] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.039755] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.039758] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.039762] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.039765] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.039769] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.040562] ACPI: Interpreter disabled.
+[    0.043067] iommu: Default domain type: Translated
+[    0.043081] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.043621] SCSI subsystem initialized
+[    0.043679] usbcore: registered new interface driver usbfs
+[    0.043695] usbcore: registered new interface driver hub
+[    0.043711] usbcore: registered new device driver usb
+[    0.044059] mc: Linux media interface: v0.10
+[    0.044070] videodev: Linux video capture interface: v2.00
+[    0.044089] pps_core: LinuxPPS API ver. 1 registered
+[    0.044093] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.044154] EDAC MC: Ver: 3.0.0
+[    0.044357] scmi_core: SCMI protocol bus registered
+[    0.044400] qcom_scm: convention: smc arm 64
+[    0.045518] qcom_scm firmware:scm: qseecom: found qseecom with version 0x1402000
+[    0.045530] qcom_scm firmware:scm: qseecom: untested machine, skipping
+[    0.046146] FPGA manager framework
+[    0.046175] Advanced Linux Sound Architecture Driver Initialized.
+[    0.046363] Bluetooth: Core ver 2.22
+[    0.046374] NET: Registered PF_BLUETOOTH protocol family
+[    0.046378] Bluetooth: HCI device and connection manager initialized
+[    0.046384] Bluetooth: HCI socket layer initialized
+[    0.046389] Bluetooth: L2CAP socket layer initialized
+[    0.046394] Bluetooth: SCO socket layer initialized
+[    0.046731] clocksource: Switched to clocksource arch_sys_counter
+[    0.046850] VFS: Disk quotas dquot_6.6.0
+[    0.046860] VFS: Dquot-cache hash table entries: 512 (4096 bytes)
+[    0.046988] pnp: PnP ACPI: disabled
+[    0.049992] NET: Registered PF_INET protocol family
+[    0.050049] IP idents hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.050561] tcp_listen_portaddr_hash hash table entries: 1024 (order: 2, 16384 bytes, linear)
+[    0.050572] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.050579] TCP established hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    0.050600] TCP bind hash table entries: 16384 (order: 7, 524288 bytes, linear)
+[    0.050686] TCP: Hash tables configured (established 16384 bind 16384)
+[    0.050753] UDP hash table entries: 1024 (order: 4, 65536 bytes, linear)
+[    0.050820] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.055376] Initialise system trusted keyrings
+[    0.055518] workingset: timestamp_bits=42 (anon: 37) max_order=19 bucket_order=0 (anon: 0)
+[    0.055835] Key type asymmetric registered
+[    0.055843] Asymmetric key parser 'x509' registered
+[    0.055858] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 241)
+[    0.055863] io scheduler mq-deadline registered
+[    0.055867] io scheduler kyber registered
+[    0.055883] io scheduler bfq registered
+[    0.061980] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.077100] vreg_l1e_0p53: Setting 528000-536000uV
+[    0.077101] vreg_s7b_1p12: Setting 1024000-1168000uV
+[    0.077477] vreg_s8b_1p352: Setting 384000-1744000uV
+[    0.077479] vreg_l3e_2p7: Setting 2704000-3200000uV
+[    0.077771] vreg_l4e_3p0: Setting 3008000-3312000uV
+[    0.077818] vreg_s9b_1p872: Setting 1856000-2032000uV
+[    0.078133] vreg_l1b_0p504: Setting 320000-648000uV
+[    0.078346] vreg_l6e_3: Setting 3008000-3312000uV
+[    0.078385] vreg_l3b_0p904: Setting 872000-968000uV
+[    0.078619] vreg_l7e_3: Setting 2504000-3544000uV
+[    0.078929] vreg_l6b_0p824: Setting 752000-824000uV
+[    0.079357] vreg_l10b_0p824: Setting 824000-896000uV
+[    0.079418] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    0.079583] vreg_l11b_0p348: Setting 320000-752000uV
+[    0.079830] vreg_l12b_1p08: Setting 1080000-1304000uV
+[    0.080421] vreg_l14b_1p15: Setting 1248000-1304000uV
+[    0.080882] vreg_l18b_1p504: Setting 1504000-2000000uV
+[    0.081066] msm_serial: driver initialized
+[    0.081342] SuperH (H)SCI(F) driver initialized
+[    0.081455] STM32 USART driver initialized
+[    0.081847] vreg_l22b_1p8: Setting 1504000-2000000uV
+[    0.082507] vreg_l26b_1p62: Setting 1624000-3296000uV
+[    0.082790] vreg_l27b_1p62: Setting 1624000-3296000uV
+[    0.083887] arm-smmu 15000000.iommu: probing hardware configuration...
+[    0.083896] arm-smmu 15000000.iommu: SMMUv2 with:
+[    0.083913] arm-smmu 15000000.iommu: 	stage 1 translation
+[    0.083917] arm-smmu 15000000.iommu: 	coherent table walk
+[    0.083922] arm-smmu 15000000.iommu: 	stream matching with 127 register groups
+[    0.083932] arm-smmu 15000000.iommu: 	79 context banks (0 stage-2 only)
+[    0.084564] arm-smmu 15000000.iommu: 	Supported page sizes: 0x61311000
+[    0.084569] arm-smmu 15000000.iommu: 	Stage-1: 36-bit VA -> 36-bit IPA
+[    0.084607] arm-smmu 15000000.iommu: 	preserved 0 boot mappings
+[    0.086094] platform ac0000.geniqup: Adding to iommu group 0
+[    0.086168] platform 1d84000.ufshc: Adding to iommu group 1
+[    0.086216] platform a600000.usb: Adding to iommu group 2
+[    0.086257] platform 8804000.mmc: Adding to iommu group 3
+[    0.086327] platform aa00000.video-codec: Adding to iommu group 4
+[    0.086366] platform ae00000.display-subsystem: Adding to iommu group 5
+[    0.086418] platform 22800000.wifi: Adding to iommu group 6
+[    0.086458] platform 900000.dma-controller: Adding to iommu group 7
+[    0.086498] platform 9c0000.geniqup: Adding to iommu group 8
+[    0.086574] platform a00000.dma-controller: Adding to iommu group 9
+[    0.087757] arm-smmu 3da0000.iommu: probing hardware configuration...
+[    0.087765] arm-smmu 3da0000.iommu: SMMUv2 with:
+[    0.087785] arm-smmu 3da0000.iommu: 	stage 1 translation
+[    0.087788] arm-smmu 3da0000.iommu: 	coherent table walk
+[    0.087792] arm-smmu 3da0000.iommu: 	stream matching with 7 register groups
+[    0.087809] arm-smmu 3da0000.iommu: 	5 context banks (0 stage-2 only)
+[    0.087830] arm-smmu 3da0000.iommu: 	Supported page sizes: 0x61311000
+[    0.087834] arm-smmu 3da0000.iommu: 	Stage-1: 48-bit VA -> 36-bit IPA
+[    0.087883] arm-smmu 3da0000.iommu: 	preserved 0 boot mappings
+[    0.088500] platform 3d00000.gpu: Adding to iommu group 10
+[    0.091395] [drm] Initialized simpledrm 1.0.0 for b8000000.framebuffer on minor 0
+[    0.102306] Console: switching to colour frame buffer device 135x153
+[    0.105900] simple-framebuffer b8000000.framebuffer: [drm] fb0: simpledrmdrmfb frame buffer device
+[    0.110452] loop: module loaded
+[    0.110648] zram: Added device: zram0
+[    0.112323] spmi_pmic_arb c400000.spmi: PMIC arbiter version v7 (0x70000001)
+[    0.124678] ath10k_snoc 22800000.wifi: supply vdd-3.3-ch1 not found, using dummy regulator
+[    0.125077] VFIO - User Level meta-driver version: 0.3
+[    0.127265] i2c_dev: i2c /dev entries driver
+[    0.129605] input: pmic_pwrkey as /devices/platform/soc@0/c400000.spmi/spmi-0/0-00/c400000.spmi:pmic@0:pon@1300/c400000.spmi:pmic@0:pon@1300:pwrkey/input/input0
+[    0.130481] input: pmic_resin as /devices/platform/soc@0/c400000.spmi/spmi-0/0-00/c400000.spmi:pmic@0:pon@1300/c400000.spmi:pmic@0:pon@1300:resin/input/input1
+[    0.135955] Bluetooth: HCI UART driver ver 2.3
+[    0.136044] Bluetooth: HCI UART protocol H4 registered
+[    0.136097] Bluetooth: HCI UART protocol QCA registered
+[    0.140526] clocksource: arch_mmio_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.140622] arch-timer-mmio 17420000.timer: mmio timer running at 19.20MHz (virt)
+[    0.141023] usbcore: registered new interface driver usbhid
+[    0.141075] usbhid: USB HID core driver
+[    0.144303] hw perfevents: enabled with armv8_cortex_a55 PMU driver, 7 (0,8000003f) counters available
+[    0.145846] hw perfevents: enabled with armv8_cortex_a78 PMU driver, 7 (0,8000003f) counters available
+[    0.150985] NET: Registered PF_INET6 protocol family
+[    0.152462] Segment Routing with IPv6
+[    0.152538] In-situ OAM (IOAM) with IPv6
+[    0.152589] NET: Registered PF_PACKET protocol family
+[    0.152624] Bluetooth: HIDP (Human Interface Emulation) ver 1.2
+[    0.152659] Bluetooth: HIDP socket layer initialized
+[    0.158804] Loading compiled-in X.509 certificates
+[    0.161136] Demotion targets for Node 0: null
+[    0.165054] qcom-smem 80900000.smem: Found an unknown type of DRAM info struct (size = 492)
+[    0.170626] cpu cpu0: EM: created perf domain
+[    0.179821] cpu cpu6: EM: created perf domain
+[    0.217521] 988000.serial: ttyHS1 MMIO:0x0000000000988000 (irq = 165, base_baud = 0) is a MSM
+[    0.217785] serial serial0: tty port ttyHS1 registered
+[    0.218967] Bluetooth: hci0: setting up wcn399x
+[    0.225276] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[    0.225362] sky-aw87389 1-0058: AW87389 chip ID 0x59 ready
+[    0.240723] ktd3136 1-0036: KTD3136 mode=0xc9 pwm=0x9b
+[    0.242041] ktd3136 1-0036: probed id=0x18 brightness=1024
+[    0.269974] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[    0.271964] qcom-venus aa00000.video-codec: non legacy binding
+[    0.303692] qcom-venus aa00000.video-codec: T2r6 preset 0xb0080 0x3 -> 0x0
+[    0.333940] qcom-venus aa00000.video-codec: T2r6 resume gen2 dbg=0 pwr=0
+[    0.334687] qcom-venus aa00000.video-codec: T2r3 IMAGE_VERSION 14:video-firmware.2.6-466e8c1821b7bcb40f3030213432bebb5cf37d1a             PROD                 :pwlabld48
+[    0.334834] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[    0.334900] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[    0.334965] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_CMD_INIT: 1
+[    0.335022] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_CONFIG: 0
+[    0.335081] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[    0.335141] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[    0.337853] qcom-venus-encoder aa00000.video-codec:video-encoder: T2r3 registered qcom-venus-encoder /dev/video0
+[    0.340047] qcom-venus-decoder aa00000.video-codec:video-decoder: T2r3 registered qcom-venus-decoder /dev/video1
+[    0.342157] qcom-venus aa00000.video-codec: T2r3 Gen2 probe complete dec=0x6002 enc=0x2002
+[    0.349999] sdhci_msm 8804000.mmc: Got CD GPIO
+[    0.350548] sdhci_msm 8804000.mmc: Failed getting OCR mask: -22
+[    0.351216] ufshcd-qcom 1d84000.ufshc: ufshcd_populate_vreg: Unable to find vdd-hba-supply regulator, assuming enabled
+[    0.353400] sdhci_msm 8804000.mmc: could not set regulator OCR (-22)
+[    0.359084] scsi host0: ufshcd
+[    0.385058] mmc0: SDHCI controller on 8804000.mmc [8804000.mmc] using ADMA 64-bit
+[    0.400379] remoteproc remoteproc0: adsp is available
+[    0.400805] remoteproc remoteproc0: Direct firmware load for qcom/sm4450/xiaomi-sky/adsp.mdt failed with error -2
+[    0.400917] remoteproc remoteproc0: powering up adsp
+[    0.401039] remoteproc remoteproc0: Direct firmware load for qcom/sm4450/xiaomi-sky/adsp.mdt failed with error -2
+[    0.401138] remoteproc remoteproc0: request_firmware failed: -2
+[    0.407148] remoteproc remoteproc1: wpss is available
+[    0.411018] remoteproc remoteproc1: Direct firmware load for qcom/sm4450/xiaomi-sky/wpss.mbn failed with error -2
+[    0.411121] remoteproc remoteproc1: powering up wpss
+[    0.411215] remoteproc remoteproc1: Direct firmware load for qcom/sm4450/xiaomi-sky/wpss.mbn failed with error -2
+[    0.411290] remoteproc remoteproc1: request_firmware failed: -2
+[    0.434883] scsi 0:0:0:49488: Well-known LUN    SKhynix  HN8T062EHKX039   A003 PQ: 0 ANSI: 6
+[    0.436455] msm_dsi ae94000.dsi: supply refgen not found, using dummy regulator
+[    0.437401] sky-m19: probe enter
+[    0.437666] sky-m19: supplies ok
+[    0.437736] sky-m19: reset gpio ok
+[    0.437765] sky-m19: dsc v1.1 chunk=540 ixd=512 init_off=6144 fl_bpg=12 model=8192 edge=6
+[    0.437809] sky-m19: dsi configured, creating backlight
+[    0.437896] sky-m19: backlight ok
+[    0.437927] sky-m19: drm_panel_of_backlight ret=0
+[    0.437956] sky-m19: adding panel
+[    0.437981] sky-m19: panel add ret=0
+[    0.438006] sky-m19: attaching to dsi
+[    0.438140] msm_dpu ae01000.display-controller: bound ae94000.dsi (ops dsi_ops)
+[    0.439215] adreno 3d00000.gpu: supply vdd not found, using dummy regulator
+[    0.439606] adreno 3d00000.gpu: supply vddcx not found, using dummy regulator
+[    0.439805] scsi 0:0:0:49476: Well-known LUN    SKhynix  HN8T062EHKX039   A003 PQ: 0 ANSI: 6
+[    0.443166] scsi 0:0:0:49456: Well-known LUN    SKhynix  HN8T062EHKX039   A003 PQ: 0 ANSI: 6
+[    0.445289] msm_dpu ae01000.display-controller: bound 3d00000.gpu (ops a3xx_ops)
+[    0.445400] scsi 0:0:0:0: Direct-Access     SKhynix  HN8T062EHKX039   A003 PQ: 0 ANSI: 6
+[    0.447059] sd 0:0:0:0: [sda] 30693376 4096-byte logical blocks: (126 GB/117 GiB)
+[    0.447167] scsi 0:0:0:1: Direct-Access     SKhynix  HN8T062EHKX039   A003 PQ: 0 ANSI: 6
+[    0.447247] sd 0:0:0:0: [sda] Write Protect is off
+[    0.447288] sd 0:0:0:0: [sda] Mode Sense: 00 32 00 10
+[    0.447457] sd 0:0:0:0: [sda] Write cache: enabled, read cache: enabled, supports DPO and FUA
+[    0.447628] sd 0:0:0:0: [sda] Preferred minimum I/O size 4096 bytes
+[    0.447711] sd 0:0:0:0: [sda] Optimal transfer size 524288 bytes
+[    0.448935] sd 0:0:0:1: [sdb] 2048 4096-byte logical blocks: (8.39 MB/8.00 MiB)
+[    0.449041] scsi 0:0:0:2: Direct-Access     SKhynix  HN8T062EHKX039   A003 PQ: 0 ANSI: 6
+[    0.449197] sd 0:0:0:1: [sdb] Write Protect is off
+[    0.449277] sd 0:0:0:1: [sdb] Mode Sense: 00 32 00 10
+[    0.449492] sd 0:0:0:1: [sdb] Write cache: disabled, read cache: enabled, supports DPO and FUA
+[    0.449642] sd 0:0:0:1: [sdb] Preferred minimum I/O size 4096 bytes
+[    0.449723] sd 0:0:0:1: [sdb] Optimal transfer size 524288 bytes
+[    0.450621] sd 0:0:0:2: [sdc] 2048 4096-byte logical blocks: (8.39 MB/8.00 MiB)
+[    0.450857] scsi 0:0:0:3: Direct-Access     SKhynix  HN8T062EHKX039   A003 PQ: 0 ANSI: 6
+[    0.450861] sd 0:0:0:2: [sdc] Write Protect is off
+[    0.450936] sd 0:0:0:2: [sdc] Mode Sense: 00 32 00 10
+[    0.451192] Console: switching to colour dummy device 80x25
+[    0.452531] scsi 0:0:0:4: Direct-Access     SKhynix  HN8T062EHKX039   A003 PQ: 0 ANSI: 6
+[    0.452612] sd 0:0:0:3: [sdd] 8192 4096-byte logical blocks: (33.6 MB/32.0 MiB)
+[    0.452736] sd 0:0:0:3: [sdd] Write Protect is off
+[    0.452771] sd 0:0:0:3: [sdd] Mode Sense: 00 32 00 10
+[    0.452937] sd 0:0:0:3: [sdd] Write cache: enabled, read cache: enabled, supports DPO and FUA
+[    0.453036] sd 0:0:0:3: [sdd] Preferred minimum I/O size 4096 bytes
+[    0.453052] sd 0:0:0:3: [sdd] Optimal transfer size 524288 bytes
+[    0.454064] sd 0:0:0:4: [sde] 524288 4096-byte logical blocks: (2.15 GB/2.00 GiB)
+[    0.454135] scsi 0:0:0:5: Direct-Access     SKhynix  HN8T062EHKX039   A003 PQ: 0 ANSI: 6
+[    0.454140] sd 0:0:0:4: [sde] Write Protect is off
+[    0.454169] sd 0:0:0:4: [sde] Mode Sense: 00 32 00 10
+[    0.454286] sd 0:0:0:4: [sde] Write cache: enabled, read cache: enabled, supports DPO and FUA
+[    0.454360] sd 0:0:0:4: [sde] Preferred minimum I/O size 4096 bytes
+[    0.454375] sd 0:0:0:4: [sde] Optimal transfer size 524288 bytes
+[    0.454618] sd 0:0:0:2: [sdc] Write cache: disabled, read cache: enabled, supports DPO and FUA
+[    0.454996] sd 0:0:0:2: [sdc] Preferred minimum I/O size 4096 bytes
+[    0.455014] sd 0:0:0:2: [sdc] Optimal transfer size 524288 bytes
+[    0.455821] sd 0:0:0:5: [sdf] 8192 4096-byte logical blocks: (33.6 MB/32.0 MiB)
+[    0.455917] sd 0:0:0:5: [sdf] Write Protect is off
+[    0.455936] sd 0:0:0:5: [sdf] Mode Sense: 00 32 00 10
+[    0.456091] sd 0:0:0:5: [sdf] Write cache: enabled, read cache: enabled, supports DPO and FUA
+[    0.456169] sd 0:0:0:5: [sdf] Preferred minimum I/O size 4096 bytes
+[    0.456189] sd 0:0:0:5: [sdf] Optimal transfer size 524288 bytes
+[    0.459345] [drm:dpu_kms_hw_init:1207] dpu hardware revision:0x80060000
+[    0.501862]  sdc: sdc1 sdc2 sdc3 sdc4 sdc5
+[    0.501907]  sda: sda1 sda2 sda3 sda4 sda5 sda6 sda7 sda8 sda9 sda10 sda11 sda12 sda13 sda14 sda15 sda16 sda17 sda18 sda19 sda20 sda21
+[    0.502097]  sdd: sdd1 sdd2 sdd3
+[    0.502791]  sdb: sdb1 sdb2 sdb3 sdb4 sdb5
+[    0.503173] sd 0:0:0:3: [sdd] Attached SCSI disk
+[    0.503422]  sde: sde1 sde2 sde3 sde4 sde5 sde6 sde7 sde8 sde9 sde10 sde11 sde12 sde13 sde14 sde15 sde16 sde17 sde18 sde19 sde20 sde21 sde22 sde23 sde24 sde25 sde26 sde27 sde28 sde29 sde30 sde31 sde32 sde33 sde34 sde35 sde36 sde37 sde38 sde39 sde40 sde41 sde42 sde43 sde44 sde45 sde46 sde47 sde48 sde49 sde50 sde51 sde52 sde53 sde54 sde55 sde56 sde57 sde58 sde59 sde60 sde61 sde62 sde63 sde64 sde65 sde66 sde67 sde68
+[    0.504245] sd 0:0:0:2: [sdc] Attached SCSI disk
+[    0.504848] sd 0:0:0:1: [sdb] Attached SCSI disk
+[    0.505801]  sdf: sdf1 sdf2 sdf3 sdf4 sdf5
+[    0.507666] sd 0:0:0:5: [sdf] Attached SCSI disk
+[    0.509827] sd 0:0:0:0: [sda] Attached SCSI disk
+[    0.519758] sd 0:0:0:4: [sde] Attached SCSI disk
+[    0.559710] [drm:dpu_kms_stop_boot_scanout:1173] [dpu error]INTF_1: boot scanout did not stop
+[    0.563645] [drm] Initialized msm 1.13.0 for ae01000.display-controller on minor 1
+[    0.563956] msm_dpu ae01000.display-controller: Direct firmware load for qcom/a630_sqe.fw failed with error -2
+[    0.564007] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] *ERROR* failed to load a630_sqe.fw
+[    0.564100] sky-m19: mode 1080x2460@90 clock=276180 kHz
+[    0.593038] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0xb80a4c00, fsynr=0x510021, cbfrsynra=0x800, cb=9
+[    0.593058] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0x800
+[    0.593075] arm-smmu 15000000.iommu: FSYNR0 = 00510021 [S1CBNDX=81 PNU PLVL=1]
+[    0.593110] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0xb80d5400, fsynr=0x510021, cbfrsynra=0x800, cb=9
+[    0.593125] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0x800
+[    0.593140] arm-smmu 15000000.iommu: FSYNR0 = 00510021 [S1CBNDX=81 PNU PLVL=1]
+[    0.593168] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0xb80e4de0, fsynr=0x510021, cbfrsynra=0xc00, cb=9
+[    0.593183] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0xc00
+[    0.593198] arm-smmu 15000000.iommu: FSYNR0 = 00510021 [S1CBNDX=81 PNU PLVL=1]
+[    0.593225] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0xb80f2900, fsynr=0x510021, cbfrsynra=0xc00, cb=9
+[    0.593239] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0xc00
+[    0.593254] arm-smmu 15000000.iommu: FSYNR0 = 00510021 [S1CBNDX=81 PNU PLVL=1]
+[    0.593288] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0xb8100800, fsynr=0x510021, cbfrsynra=0x800, cb=9
+[    0.593302] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0x800
+[    0.593317] arm-smmu 15000000.iommu: FSYNR0 = 00510021 [S1CBNDX=81 PNU PLVL=1]
+[    0.840239] sky-ddic: before PPS C1 ret=16 89 28 00 14 00 aa 02 0e 00 71 00 07 05 0e 05 16
+[    0.840630] sky-panel: vendor-long-write init; PPS sent, err=0
+[    0.841388] sky-panel: dcs read id=3 [c0 11 00] pwr=1 [9c]
+[    0.842196] sky-ddic: C0 ret=1 03; C1 ret=16 89 38 00 14 02 00 02 0e 01 e8 00 07 05 0e 05 16; C2 ret=2 10 f0
+[    0.863417] sky-dsc-buffer: max_addr=299 slices=2
+[    0.875525] sky-dsc-buffer: max_addr=299 slices=2
+[    0.889170] Console: switching to colour frame buffer device 135x153
+[    0.889284] sky-dsc-buffer: max_addr=299 slices=2
+[    0.932029] msm_dpu ae01000.display-controller: [drm] fb0: msmdrmfb frame buffer device
+[    0.932141] sky-m19: mode 1080x2460@90 clock=276180 kHz
+[    0.932406] sky-dsc-buffer: max_addr=299 slices=2
+[    0.932523] sky-m19: attach ret=0
+[    1.048436] nt36xxx-ml spi0.0: nt36xxx_chip_version_init buf[0]=0x0C, buf[1]=0x00, buf[2]=0x00, buf[3]=0x72, buf[4]=0x66, buf[5]=0x03, buf[6]=0xFF sz=3
+[    1.048599] nt36xxx-ml spi0.0: This is NVT touch IC, ff0366, mapid 68
+[    1.048991] nt36xxx-ml spi0.0: firmware novatek/nt36672c.bin loaded, 139264 bytes
+[    1.049367] input: Novatek NT36XXX Touchscreen as /devices/platform/soc@0/ac0000.geniqup/a84000.spi/spi_master/spi0/spi0.0/input/input2
+[    1.050487] nt36xxx-ml spi0.0: sky-irq: irq=191 trigger=0x1
+[    1.050601] nt36xxx-ml spi0.0: sky-panel: prepared
+[    1.050635] nt36xxx-ml spi0.0: sky-panel: enabled
+[    1.050667] nt36xxx-ml spi0.0: Novatek touchscreen initialized
+[    1.095299] input: gpio-keys as /devices/platform/gpio-keys/input/input3
+[    1.096323] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[    1.098944] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[    1.099394] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[    1.099488] clk: Not disabling unused clocks
+[    1.099529] PM: genpd: Not disabling unused power domains
+[    1.099706] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[    1.099750] cfg80211: failed to load regulatory.db
+[    1.102590] ALSA device list:
+[    1.102654]   No soundcards found.
+[    1.105704] Freeing unused kernel memory: 5184K
+[    1.106004] Run /init as init process
+[    1.106061]   with arguments:
+[    1.106102]     /init
+[    1.106141]   with environment:
+[    1.106182]     HOME=/
+[    1.106221]     TERM=linux
+[    1.123635] sky-init: initramfs started
+[    1.133081] configfs-gadget.sky gadget.0: HOST MAC 02:11:22:33:44:55
+[    1.133178] configfs-gadget.sky gadget.0: MAC 02:11:22:33:44:66
+[    1.135300] sky-init: bound USB NCM to a600000.usb
+[    1.185927] EXT4-fs (sda21): mounted filesystem 1ac2aac4-097e-482c-9327-04bb26c7e6d7 r/w with ordered data mode. Quota mode: none.
+[    1.262987] sky-init: handing off /dev/sda21:/skyroot to systemd
+[    1.310386] systemd[1]: System time advanced to timestamp on /var/lib/systemd/timesync/clock: Sun 2026-12-27 09:12:35 UTC
+[    1.346880] systemd[1]: systemd 257.13-1~deb13u1 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF -XKBCOMMON -UTMP +SYSVINIT +LIBARCHIVE)
+[    1.347171] systemd[1]: Detected architecture arm64.
+[    1.349541] systemd[1]: Hostname set to <sky>.
+[    1.515802] systemd[1]: bpf-restrict-fs: BPF LSM hook not enabled in the kernel, BPF LSM not supported.
+[    1.576969] zram_generator::generator[235]: modprobe "crypto-zstd" failed, ignoring: code exit status: 1
+[    1.800316] systemd[1]: Queued start job for default target graphical.target.
+[    1.828909] systemd[1]: Created slice system-getty.slice - Slice /system/getty.
+[    1.829820] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    1.830467] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    1.831111] systemd[1]: Created slice user.slice - User and Session Slice.
+[    1.831389] systemd[1]: Started systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch.
+[    1.831593] systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.
+[    1.831783] systemd[1]: proc-sys-fs-binfmt_misc.automount - Arbitrary Executable File Formats File System Automount Point skipped, unmet condition check ConditionPathExists=/proc/sys/fs/binfmt_misc
+[    1.831854] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    1.831999] systemd[1]: Reached target paths.target - Path Units.
+[    1.832112] systemd[1]: Reached target remote-fs.target - Remote File Systems.
+[    1.832227] systemd[1]: Reached target slices.target - Slice Units.
+[    1.834276] systemd[1]: Listening on systemd-creds.socket - Credential Encryption/Decryption.
+[    1.834616] systemd[1]: Listening on systemd-initctl.socket - initctl Compatibility Named Pipe.
+[    1.834950] systemd[1]: Listening on systemd-journald-dev-log.socket - Journal Socket (/dev/log).
+[    1.835258] systemd[1]: Listening on systemd-journald.socket - Journal Sockets.
+[    1.835420] systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-uki
+[    1.835476] systemd[1]: systemd-pcrlock.socket - Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[    1.835674] systemd[1]: Listening on systemd-udevd-control.socket - udev Control Socket.
+[    1.835901] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    1.838352] systemd[1]: Mounting dev-hugepages.mount - Huge Pages File System...
+[    1.838982] systemd[1]: dev-mqueue.mount - POSIX Message Queue File System skipped, unmet condition check ConditionPathExists=/proc/sys/fs/mqueue
+[    1.842895] systemd[1]: Mounting run-lock.mount - Legacy Locks Directory /run/lock...
+[    1.847273] systemd[1]: Mounting sys-kernel-debug.mount - Kernel Debug File System...
+[    1.847981] systemd[1]: sys-kernel-tracing.mount - Kernel Trace File System skipped, unmet condition check ConditionPathExists=/sys/kernel/tracing
+[    1.848294] systemd[1]: kmod-static-nodes.service - Create List of Static Device Nodes skipped, unmet condition check ConditionFileNotEmpty=/lib/modules/7.3.0-sky/modules.devname
+[    1.853027] systemd[1]: Starting modprobe@configfs.service - Load Kernel Module configfs...
+[    1.858351] systemd[1]: Starting modprobe@drm.service - Load Kernel Module drm...
+[    1.868924] systemd[1]: Starting modprobe@efi_pstore.service - Load Kernel Module efi_pstore...
+[    1.876858] systemd[1]: Starting modprobe@fuse.service - Load Kernel Module fuse...
+[    1.881198] systemd[1]: systemd-hibernate-clear.service - Clear Stale Hibernate Storage Info skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67
+[    1.889024] systemd[1]: Starting systemd-journald.service - Journal Service...
+[    1.896064] systemd[1]: Starting systemd-modules-load.service - Load Kernel Modules...
+[    1.900076] systemd[1]: systemd-pcrmachine.service - TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-uki
+[    1.902646] systemd[1]: Starting systemd-remount-fs.service - Remount Root and Kernel File Systems...
+[    1.910605] systemd[1]: Starting systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully...
+[    1.914648] systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+[    1.920657] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    1.926937] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    1.934309] systemd[1]: Mounted dev-hugepages.mount - Huge Pages File System.
+[    1.939300] systemd[1]: Mounted run-lock.mount - Legacy Locks Directory /run/lock.
+[    1.944699] systemd[1]: Mounted sys-kernel-debug.mount - Kernel Debug File System.
+[    1.950303] systemd[1]: modprobe@configfs.service: Deactivated successfully.
+[    1.952546] systemd[1]: Finished modprobe@configfs.service - Load Kernel Module configfs.
+[    1.965278] systemd-journald[246]: Collecting audit messages is disabled.
+[    1.967144] systemd[1]: modprobe@drm.service: Deactivated successfully.
+[    1.971396] systemd[1]: Finished modprobe@drm.service - Load Kernel Module drm.
+[    1.975336] systemd[1]: modprobe@efi_pstore.service: Deactivated successfully.
+[    1.977257] systemd[1]: Finished modprobe@efi_pstore.service - Load Kernel Module efi_pstore.
+[    1.981262] systemd[1]: modprobe@fuse.service: Deactivated successfully.
+[    1.983306] systemd[1]: Finished modprobe@fuse.service - Load Kernel Module fuse.
+[    1.987173] systemd[1]: Finished systemd-modules-load.service - Load Kernel Modules.
+[    1.990975] systemd[1]: Finished systemd-remount-fs.service - Remount Root and Kernel File Systems.
+[    1.994956] systemd[1]: Finished systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+[    1.999434] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    2.003953] systemd[1]: sys-fs-fuse-connections.mount - FUSE Control File System skipped, unmet condition check ConditionPathExists=/sys/fs/fuse/connections
+[    2.008462] systemd[1]: systemd-hwdb-update.service - Rebuild Hardware Database skipped, unmet condition check ConditionNeedsUpdate=/etc
+[    2.015432] systemd[1]: systemd-pstore.service - Platform Persistent Storage Archival skipped, unmet condition check ConditionDirectoryNotEmpty=/sys/fs/pstore
+[    2.028162] systemd[1]: Starting systemd-random-seed.service - Load/Save OS Random Seed...
+[    2.035354] systemd[1]: Starting systemd-sysctl.service - Apply Kernel Variables...
+[    2.039204] systemd[1]: systemd-sysusers.service - Create System Users skipped, no trigger condition checks were met.
+[    2.043979] systemd[1]: Starting systemd-timesyncd.service - Network Time Synchronization...
+[    2.050144] systemd[1]: Starting systemd-tmpfiles-setup-dev.service - Create Static Device Nodes in /dev...
+[    2.054314] systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+[    2.057179] systemd[1]: Started systemd-journald.service - Journal Service.
+[    2.141003] systemd-journald[246]: Received client request to flush runtime journal.
+[    2.279422] synth uevent: /devices/platform/pmic-glink/pmic_glink.power-supply.0/power_supply/qcom-battmgr-bat: failed to send uevent
+[    2.282923] power_supply qcom-battmgr-bat: uevent: failed to send synthetic uevent: -11
+[    2.284791] synth uevent: /devices/platform/pmic-glink/pmic_glink.power-supply.0/power_supply/qcom-battmgr-usb: failed to send uevent
+[    2.288329] power_supply qcom-battmgr-usb: uevent: failed to send synthetic uevent: -11
+[    2.290243] synth uevent: /devices/platform/pmic-glink/pmic_glink.power-supply.0/power_supply/qcom-battmgr-wls: failed to send uevent
+[    2.293875] power_supply qcom-battmgr-wls: uevent: failed to send synthetic uevent: -11
+[    2.366789] Bluetooth: hci0: command 0xfc00 tx timeout
+[    2.370062] Bluetooth: hci0: Reading QCA version information failed (-110)
+[    2.373333] Bluetooth: hci0: Retry BT power ON:0
+[    2.451515] Bluetooth: hci0: Frame reassembly failed (-84)
+[    2.499710] Bluetooth: hci0: QCA Product ID   :0x0000000f
+[    2.502069] Bluetooth: hci0: QCA SOC Version  :0x40074130
+[    2.504247] Bluetooth: hci0: QCA ROM Version  :0x00000103
+[    2.506190] Bluetooth: hci0: QCA Patch Version:0x00000001
+[    2.512255] zram0: detected capacity change from 0 to 2369536
+[    2.521161] Bluetooth: hci0: QCA controller version 0x41300103
+[    2.523510] Bluetooth: hci0: QCA Downloading qca/cmbtfw13.tlv
+[    2.750780] Bluetooth: hci0: QCA Downloading qca/cmnv13t.bin
+[    2.823118] Bluetooth: hci0: QCA setup on UART is completed
+[    2.872546] Adding 1184764k swap on /dev/zram0.  Priority:100 extents:1 across:1184764k SSDsc
+[    2.922782] random: crng init done
+[    3.234155] remoteproc remoteproc1: powering up wpss
+[    3.239105] remoteproc remoteproc1: Booting fw image qcom/sm4450/xiaomi-sky/wpss.mbn, size 4684
+[    3.264535] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[    3.275193] qcom-venus aa00000.video-codec: T2r6 preset 0xb0080 0x3 -> 0x0
+[    3.280608] qcom-venus aa00000.video-codec: T2r6 resume gen2 dbg=0 pwr=0
+[    3.283965] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_CMD_POWER_COLLAPSE
+[    3.290164] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_CONFIG: 0
+[    3.296253] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[    3.302703] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[    3.309450] qcom-venus aa00000.video-codec: T2r6 vdec_close exit
+[    3.404716] remoteproc remoteproc1: remote processor wpss is now up
+[    3.559090] ath10k_snoc 22800000.wifi: qmi chip_id 0x4130 chip_family 0x4007 board_id 0xff soc_id 0x406a0000
+[    3.564115] ath10k_snoc 22800000.wifi: qmi fw_version 0x3431fb72 fw_build_timestamp 2024-09-03 13:50 fw_build_id QC_IMAGE_VERSION_STRING=WLAN.HL.3.4.3-00346-QCAHLSWMTPLZ-1.31602.10
+[    3.666154] remoteproc remoteproc0: powering up adsp
+[    3.668383] remoteproc remoteproc0: Booting fw image qcom/sm4450/xiaomi-sky/adsp.mdt, size 7164
+[    3.770929] Bluetooth: MGMT ver 1.23
+[    3.900486] remoteproc remoteproc0: remote processor adsp is now up
+[    3.931960] PDR: Indication received from msm/adsp/audio_pd, state: 0x1fffffff, trans-id: 1
+[    3.934420] qcom,apr 3000000.remoteproc:glink-edge.adsp_apps.-1.-1: Adding APR/GPR dev: gprsvc:service:2:1
+[    3.935593] PDR: Indication received from msm/adsp/charger_pd, state: 0x1fffffff, trans-id: 1
+[    3.937387] platform 3000000.remoteproc:glink-edge:gpr:service@1:dais: Adding to iommu group 11
+[    3.947548] qcom,apr 3000000.remoteproc:glink-edge.adsp_apps.-1.-1: Adding APR/GPR dev: gprsvc:service:2:2
+[    3.951628] qcom-prm gprsvc:service:2:2: sky: SPF ready, using DCODEC without LPASS core vote
+[    3.975619] rx_macro 3200000.codec: Driver needs fixing: Unsorted reg_defaults, sorting the copy
+[    3.988362] wcd9370-codec sdw:2:0:0217:010a:00:4: Static channel mapping not specified using device channel maps
+[    3.996456] wcd9370-codec sdw:3:0:0217:010a:00:3: Static channel mapping not specified using device channel maps
+[    4.004178] wcd937x_codec audio-codec: bound sdw:2:0:0217:010a:00:4 (ops wcd_sdw_component_ops)
+[    4.006592] wcd937x_codec audio-codec: bound sdw:3:0:0217:010a:00:3 (ops wcd_sdw_component_ops)
+[    4.030268] snd-sc8280xp sound: ASoC: Parent card not yet available, widget card binding deferred
+[    4.039294] ALSA: Control name 'stream0.vol_ctrl0 MultiMedia1 Playback Volume' truncated to 'stream0.vol_ctrl0 MultiMedia1 Playback Volu'
+[    4.046544] input: sm4450-sky Headset Jack as /devices/platform/sound/sound/card0/input4
+[    4.128785] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] loaded qcom/a630_sqe.fw from new location
+[    4.153942] sky-dsc-buffer: max_addr=299 slices=2
+[    4.187072] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+[    4.196941] sky-dsc-buffer: max_addr=299 slices=2
+[    4.219198] sky-dsc-buffer: max_addr=299 slices=2
+[    4.371043] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+[    4.375879] sky-m19: mode 1080x2460@90 clock=276180 kHz
+[    4.376490] sky-m19: mode 1080x2460@90 clock=276180 kHz
+[    4.438425] sky-dsc-buffer: max_addr=299 slices=2
+[    4.606727] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[    4.824401] sky-dsc-buffer: max_addr=299 slices=2
+[    4.825395] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+[    4.830720] sky-dsc-buffer: max_addr=299 slices=2
+[    4.841813] sky-dsc-buffer: max_addr=299 slices=2
+[    4.862286] nt36xxx-ml spi0.0: sky-panel: disabling
+[    5.041749] nt36xxx-ml spi0.0: sky-panel: unpreparing
+[    5.179478] nt36xxx-ml spi0.0: sky-panel: prepared
+[    5.404630] sky-ddic: before PPS C1 ret=16 89 28 00 14 00 aa 02 0e 00 71 00 07 05 0e 05 16
+[    5.405076] sky-panel: vendor-long-write init; PPS sent, err=0
+[    5.406269] sky-panel: dcs read id=3 [c0 11 00] pwr=1 [9c]
+[    5.409144] sky-ddic: C0 ret=1 03; C1 ret=16 89 38 00 14 02 00 02 0e 01 e8 00 07 05 0e 05 16; C2 ret=2 10 f0
+[    5.432470] nt36xxx-ml spi0.0: sky-panel: enabled
+[    5.432591] sky-dsc-buffer: max_addr=299 slices=2
+[    5.432981] sky-dsc-buffer: max_addr=299 slices=2
+[    5.474750] workqueue: work func nt36xxx_download_firmware enqueued on deprecated workqueue. Use system_{percpu|dfl}_wq instead.
+[    5.604407] nt36xxx-ml spi0.0: nt36xxx_chip_version_init buf[0]=0x0C, buf[1]=0x00, buf[2]=0x00, buf[3]=0x72, buf[4]=0x66, buf[5]=0x03, buf[6]=0xFF sz=3
+[    5.604462] nt36xxx-ml spi0.0: This is NVT touch IC, ff0366, mapid 68
+[    5.650503] nt36xxx-ml spi0.0: sky-fw: part 0 ILM sram=0x0 size=0x13448 chunk=0x4000
+[    5.650536] nt36xxx-ml spi0.0: sky-fw: write off=0x0 len=16384
+[    5.684104] nt36xxx-ml spi0.0: sky-fw: write off=0x4000 len=16384
+[    5.718106] nt36xxx-ml spi0.0: sky-fw: write off=0x8000 len=16384
+[    5.751901] nt36xxx-ml spi0.0: sky-fw: write off=0xc000 len=16384
+[    5.785306] nt36xxx-ml spi0.0: sky-fw: write off=0x10000 len=13384
+[    5.812835] nt36xxx-ml spi0.0: sky-fw: part 1 DLM sram=0x27110 size=0x43d0 chunk=0x4000
+[    5.812876] nt36xxx-ml spi0.0: sky-fw: write off=0x0 len=16384
+[    5.846279] nt36xxx-ml spi0.0: sky-fw: write off=0x4000 len=976
+[    5.848484] nt36xxx-ml spi0.0: sky-fw: part 14 Header sram=0x27010 size=0x100 chunk=0x4000
+[    5.848512] nt36xxx-ml spi0.0: sky-fw: write off=0x0 len=256
+[    5.849212] nt36xxx-ml spi0.0: sky-fw: part 15 Overlay-0 sram=0x13448 size=0xb74 chunk=0x4000
+[    5.849230] nt36xxx-ml spi0.0: sky-fw: write off=0x0 len=2932
+[    5.855305] nt36xxx-ml spi0.0: sky-fw: part 16 Overlay-1 sram=0x20000 size=0xb6c chunk=0x4000
+[    5.855336] nt36xxx-ml spi0.0: sky-fw: write off=0x0 len=2924
+[    5.861649] nt36xxx-ml spi0.0: sky-fw: part 17 Overlay-2 sram=0x24000 size=0xe98 chunk=0x4000
+[    5.861680] nt36xxx-ml spi0.0: sky-fw: write off=0x0 len=3736
+[    6.050082] nt36xxx-ml spi0.0: sky-repair: ILM round 0 bad=0/20
+[    6.091089] nt36xxx-ml spi0.0: sky-repair: DLM round 0 bad=0/5
+[    6.091913] nt36xxx-ml spi0.0: sky-repair: Header round 0 bad=0/1
+[    6.098617] nt36xxx-ml spi0.0: sky-repair: Overlay-0 round 0 bad=0/1
+[    6.105484] nt36xxx-ml spi0.0: sky-repair: Overlay-1 round 0 bad=0/1
+[    6.113698] nt36xxx-ml spi0.0: sky-repair: Overlay-2 round 0 bad=0/1
+[    6.126350] nt36xxx-ml spi0.0: sky-crc: flag=0x04 (done=1 ilm=0 dlm=0)
+[    6.127287] nt36xxx-ml spi0.0: sky-crc: ILM bin=0x008dfc02 golden=0x008dfc02 result=0x008dfc02
+[    6.128471] nt36xxx-ml spi0.0: sky-crc: DLM bin=0xe7882a2b golden=0x8706e664 result=0x8706e664
+[    6.129663] nt36xxx-ml spi0.0: sky-fwinfo: fw_ver=0x18 ~=0xE7 raw=18e710240438099c
+[    6.427644] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[    6.469331] nt36xxx-ml spi0.0: Touch IC fw loaded ok
+[    6.470122] nt36xxx-ml spi0.0: sky-report[0]: 777777777777 state=a30ca054c0b8 irq_line=0
+[    6.521722] sky-m19: DDIC display bit cleared (pm=98), display on ret=0
+[    6.708455] nt36xxx-ml spi0.0: sky-report[1]: 777777777777 state=a30ca054c0b8 irq_line=0
+[    6.733556] systemd-journald[246]: Failed to set ACL on /var/log/journal/efa9198fd0734d42898701bdeec3e69a/user-1000.journal, ignoring: Operation not supported
+[    6.734074] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[    6.945079] nt36xxx-ml spi0.0: sky-report[2]: 777777777777 state=a30ca054c0b8 irq_line=0
+[    7.004726] ath10k_snoc 22800000.wifi: wcn3990 hw1.0 target 0x00000008 chip_id 0x00000000 sub 0000:0000
+[    7.004765] ath10k_snoc 22800000.wifi: kconfig debug 0 debugfs 0 tracing 0 dfs 0 testmode 0
+[    7.004780] ath10k_snoc 22800000.wifi: firmware ver  api 5 features wowlan,mgmt-tx-by-reference,non-bmi crc32 b3d4b790
+[    7.035293] ath10k_snoc 22800000.wifi: htt-ver 3.123 wmi-op 4 htt-op 3 cal file max-sta 32 raw 0 hwcrypto 1
+[    7.186974] ath10k_snoc 22800000.wifi: invalid MAC address; choosing random
+[    7.187175] ath: EEPROM regdomain: 0x406c
+[    7.187194] ath: EEPROM indicates we should expect a direct regpair map
+[    7.187210] ath: Country alpha2 being used: 00
+[    7.187222] ath: Regpair used: 0x6c
+[    7.292668]  MultiMedia3 Capture: ASoC: no backend DAIs enabled for MultiMedia3 Capture, possibly missing ALSA mixer-based routing or UCM profile
+[    7.490789] qcom-venus aa00000.video-codec: T2r6 preset 0xb0080 0x3 -> 0x0
+[    7.492833] qcom-venus aa00000.video-codec: T2r6 resume gen2 dbg=0 pwr=0
+[    7.492864] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_CMD_POWER_COLLAPSE
+[    7.493015] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[    7.493033] qcom-venus aa00000.video-codec: T2r6 vdec_close exit
+[    7.494150] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[    7.494189] qcom-venus aa00000.video-codec: T2r6 vdec_close exit
+[    9.088955] sky-m19: mode 1080x2460@90 clock=276180 kHz
+[    9.089171] sky-dsc-buffer: max_addr=299 slices=2
+[    9.101301] sky-m19: mode 1080x2460@90 clock=276180 kHz
+[    9.101475] sky-dsc-buffer: max_addr=299 slices=2
+[    9.129170] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[    9.206023] ath10k_snoc 22800000.wifi: chan info: invalid frequency 0 (idx 41 out of bounds)
+[    9.998912] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[   13.025541] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[   13.184127] ath10k_snoc 22800000.wifi: chan info: invalid frequency 0 (idx 41 out of bounds)
+[   13.425663] wlan0: authenticate with 78:8c:b5:82:fd:88 (local address=02:11:22:33:44:77)
+[   13.425705] wlan0: send auth to 78:8c:b5:82:fd:88 (try 1/3)
+[   13.429644] wlan0: authenticated
+[   13.430798] wlan0: associate with 78:8c:b5:82:fd:88 (try 1/3)
+[   13.439630] wlan0: RX AssocResp from 78:8c:b5:82:fd:88 (capab=0x1111 status=0 aid=18)
+[   13.512394] wlan0: associated
+[   13.512543] wlan0: Limiting TX power to 30 (30 - 0) dBm as advertised by 78:8c:b5:82:fd:88
+[   13.957588] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   24.012250] sky-dsc-buffer: max_addr=299 slices=2
+[   25.056927] auxiliary pmic_glink.altmode.0: deferred probe pending: pmic_glink_altmode.pmic_glink_altmode: failed to acquire orientation-switch for port: 0
+[   25.056989] gcc-sm4450 100000.clock-controller: sync_state() pending due to ade0000.clock-controller
+[   25.057040] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   25.057069] gcc-sm4450 100000.clock-controller: sync_state() pending due to 88e8000.phy
+[   29.167242] qcom-venus aa00000.video-codec: T2r6 preset 0xb0080 0x3 -> 0x0
+[   29.169349] qcom-venus aa00000.video-codec: T2r6 resume gen2 dbg=0 pwr=0
+[   29.169393] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_CONFIG: 0
+[   29.169418] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[   29.169437] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[   29.169451] qcom-venus aa00000.video-codec: T2r6 vcodec0 ON hwmode=0 pwr_stat=0x3 pwr_ctrl=0x0 clk_cfg=0x0
+[   29.169453] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_CMD_POWER_COLLAPSE
+[   29.169463] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000001 AVC 320x256
+[   29.169480] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=20 op=0x1000003 port=0 ret=0
+[   29.169494] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=21 op=0x3000100 port=0 ret=0
+[   29.169507] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=22 op=0x3000102 port=0 ret=0
+[   29.169519] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=23 op=0x3000168 port=1 ret=0
+[   29.169627] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=25 op=0x300010a port=0 ret=0
+[   29.169642] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=26 op=0x300015b port=1 ret=0
+[   29.169655] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=27 op=0x3000123 port=1 ret=0
+[   29.170134] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=32 op=0x100000b port=1 ret=0
+[   29.170150] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=33 op=0x3000103 port=1 ret=0
+[   29.170163] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=34 op=0x3000105 port=1 ret=0
+[   29.170176] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=35 op=0x3000120 port=1 ret=0
+[   29.170189] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=36 op=0x3000124 port=1 ret=0
+[   29.170202] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=37 op=0x3000128 port=1 ret=0
+[   29.170215] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=38 op=0x3000107 port=1 ret=0
+[   29.170228] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=39 op=0x3000108 port=1 ret=0
+[   29.170241] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=40 op=0x3000155 port=1 ret=0
+[   29.170254] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=41 op=0x100000b port=1 ret=0
+[   29.170267] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=42 op=0x1000005 port=1 ret=0
+[   29.170278] qcom-venus aa00000.video-codec: T2r5 START sid=40000001 port=1 scratch=5
+[   29.170657] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=1 index=0 size=491520 used=1191
+[   29.170695] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=15 bytes=64 pkts=1
+[   29.170772] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000003 flags=0x1 pinfo=0x0 port=0 id=20 bytes=0 d0=0x0 d1=0x0
+[   29.170794] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x1000003 port=0 flags=0x1
+[   29.170816] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_CONFIG: 0
+[   29.170833] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[   29.170851] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[   29.170869] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> HFI_CMD_OPEN: 40000001
+[   29.170885] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> used byte before CreateSession 0x11ad4
+[   29.174623] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=27 bytes=64 pkts=1
+[   29.174642] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x100000b flags=0x1 pinfo=0x0 port=1 id=32 bytes=0 d0=0x0 d1=0x0
+[   29.174659] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x100000b port=1 flags=0x1
+[   29.174680] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:unkn:--------:--> used byte after CreateSession 0x5fbf1
+[   29.174926] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=36 bytes=64 pkts=1
+[   29.174940] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x100000b flags=0x1 pinfo=0x0 port=1 id=41 bytes=0 d0=0x0 d1=0x0
+[   29.174953] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x100000b port=1 flags=0x1
+[   29.176787] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=37 bytes=64 pkts=1
+[   29.176805] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000005 flags=0x1 pinfo=0x0 port=1 id=42 bytes=0 d0=0x0 d1=0x0
+[   29.176823] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x1000005 port=1 flags=0x1
+[   29.177667] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=27 bytes=356 pkts=9
+[   29.177680] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x100000c flags=0x0 pinfo=0x0 port=1 id=32 bytes=0 d0=0x0 d1=0x0
+[   29.177693] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x100000c port=1 flags=0x0
+[   29.177704] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000001 type=0x3000103 flags=0x0 pinfo=0xa port=1 id=32 bytes=4 d0=0x1400100 d1=0x0
+[   29.177717] qcom-venus aa00000.video-codec: T2r6 pkt[2] sid=40000001 type=0x3000105 flags=0x0 pinfo=0x3 port=1 id=32 bytes=8 d0=0x0 d1=0x0
+[   29.177729] qcom-venus aa00000.video-codec: T2r6 pkt[3] sid=40000001 type=0x3000107 flags=0x0 pinfo=0x9 port=1 id=32 bytes=4 d0=0x1 d1=0x0
+[   29.177741] qcom-venus aa00000.video-codec: T2r6 pkt[4] sid=40000001 type=0x3000108 flags=0x0 pinfo=0x9 port=1 id=32 bytes=4 d0=0x8 d1=0x0
+[   29.177754] qcom-venus aa00000.video-codec: T2r6 pkt[5] sid=40000001 type=0x3000120 flags=0x0 pinfo=0xa port=1 id=32 bytes=4 d0=0x1 d1=0x0
+[   29.177766] qcom-venus aa00000.video-codec: T2r6 pkt[6] sid=40000001 type=0x3000124 flags=0x0 pinfo=0x1 port=1 id=32 bytes=4 d0=0x12 d1=0x0
+[   29.177778] qcom-venus aa00000.video-codec: T2r6 pkt[7] sid=40000001 type=0x3000128 flags=0x0 pinfo=0x1 port=1 id=32 bytes=4 d0=0x2 d1=0x0
+[   29.177803] qcom-venus aa00000.video-codec: T2r6 pkt[8] sid=40000001 type=0x3000155 flags=0x0 pinfo=0xa port=1 id=32 bytes=4 d0=0x35020205 d1=0x0
+[   29.177816] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000001 coded=320x256 crop=0,0,0,0 min=18
+[   29.177831] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=44 op=0x300010a port=0 ret=0
+[   29.177845] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=45 op=0x1000008 port=1 ret=0
+[   29.177873] qcom-venus aa00000.video-codec: T2r6 PSC done sid=40000001 ret=0
+[   29.178218] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=40 bytes=64 pkts=1
+[   29.178236] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000008 flags=0x1 pinfo=0x0 port=1 id=45 bytes=0 d0=0x0 d1=0x0
+[   29.178257] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x1000008 port=1 flags=0x1
+[   29.180282] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=46 op=0x3000101 port=2 ret=0
+[   29.180312] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=47 op=0x3000104 port=2 ret=0
+[   29.180326] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=48 op=0x3000123 port=2 ret=0
+[   29.180339] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=49 op=0x100000b port=2 ret=0
+[   29.180352] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=50 op=0x3000103 port=2 ret=0
+[   29.180366] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=51 op=0x3000105 port=2 ret=0
+[   29.180379] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=52 op=0x3000120 port=2 ret=0
+[   29.180392] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=53 op=0x3000124 port=2 ret=0
+[   29.180404] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=54 op=0x3000128 port=2 ret=0
+[   29.180418] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=55 op=0x3000107 port=2 ret=0
+[   29.180431] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=56 op=0x3000108 port=2 ret=0
+[   29.180444] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=57 op=0x3000155 port=2 ret=0
+[   29.180458] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=58 op=0x100000b port=2 ret=0
+[   29.180471] qcom-venus aa00000.video-codec: T2r5 tx sid=40000001 id=59 op=0x1000005 port=2 ret=0
+[   29.180482] qcom-venus aa00000.video-codec: T2r5 START sid=40000001 port=2 scratch=5
+[   29.184253] qcom-venus aa00000.video-codec: T2r5 DPB count=18 bytes=352256
+[   29.184290] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=0 size=147456 used=0
+[   29.184305] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=1 size=147456 used=0
+[   29.184320] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=2 size=147456 used=0
+[   29.184333] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=3 size=147456 used=0
+[   29.184346] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=4 size=147456 used=0
+[   29.184359] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=5 size=147456 used=0
+[   29.184372] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=6 size=147456 used=0
+[   29.184385] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=7 size=147456 used=0
+[   29.184397] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=8 size=147456 used=0
+[   29.184410] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=9 size=147456 used=0
+[   29.184423] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=10 size=147456 used=0
+[   29.184435] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=11 size=147456 used=0
+[   29.184448] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=12 size=147456 used=0
+[   29.184461] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=13 size=147456 used=0
+[   29.184474] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=14 size=147456 used=0
+[   29.184487] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=15 size=147456 used=0
+[   29.184500] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=16 size=147456 used=0
+[   29.184513] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=17 size=147456 used=0
+[   29.184545] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=44 bytes=64 pkts=1
+[   29.184561] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x100000b flags=0x1 pinfo=0x0 port=2 id=49 bytes=0 d0=0x0 d1=0x0
+[   29.184575] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x100000b port=2 flags=0x1
+[   29.184588] qcom-venus aa00000.video-codec: T2r5 DRAIN sid=40000001
+[   29.184602] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=53 bytes=64 pkts=1
+[   29.184612] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x100000b flags=0x1 pinfo=0x0 port=2 id=58 bytes=0 d0=0x0 d1=0x0
+[   29.184625] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x100000b port=2 flags=0x1
+[   29.185901] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=54 bytes=64 pkts=1
+[   29.185918] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000005 flags=0x1 pinfo=0x0 port=2 id=59 bytes=0 d0=0x0 d1=0x0
+[   29.185934] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x1000005 port=2 flags=0x1
+[   29.197283] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=38 bytes=128 pkts=1
+[   29.197306] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=43 bytes=64 d0=0x1 d1=0x0
+[   29.197319] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000001 type=1 index=0 used=0 flags=0x0
+[   29.197470] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=91 bytes=64 pkts=1
+[   29.197483] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000007 flags=0x1 pinfo=0x0 port=1 id=96 bytes=0 d0=0x0 d1=0x0
+[   29.197496] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x1000007 port=1 flags=0x1
+[   29.198034] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=73 bytes=164 pkts=2
+[   29.198047] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=78 bytes=64 d0=0x2 d1=0x0
+[   29.198060] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000001 type=2 index=0 used=147456 flags=0x0
+[   29.198082] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000001 type=0x3000162 flags=0x1 pinfo=0x1 port=2 id=0 bytes=4 d0=0x1 d1=0x0
+[   29.198696] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=74 bytes=128 pkts=1
+[   29.198709] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=79 bytes=64 d0=0x2 d1=0x1
+[   29.198722] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000001 type=2 index=1 used=0 flags=0x10000000
+[   29.199803] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=9 gen2=1
+[   29.199820] qcom-venus aa00000.video-codec: T2r6 gen2_release enter sid=40000001 out=1 cap=1
+[   29.199831] qcom-venus aa00000.video-codec: T2r6 close enter sid=40000001 started=0x6 allocated=23
+[   29.199844] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000001 hdr=92 id=97 op=0x1000006 port=1
+[   29.199858] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000001 id=97 op=0x1000006 ret=0
+[   29.200737] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=92 bytes=448 pkts=5
+[   29.200753] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=97 bytes=64 d0=0x8 d1=0x0
+[   29.200766] qcom-venus aa00000.video-codec: T2r6 pkt[1] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=97 bytes=64 d0=0xa d1=0x0
+[   29.200779] qcom-venus aa00000.video-codec: T2r6 pkt[2] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=97 bytes=64 d0=0xb d1=0x0
+[   29.200791] qcom-venus aa00000.video-codec: T2r6 pkt[3] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=1 id=97 bytes=64 d0=0x7 d1=0x0
+[   29.200803] qcom-venus aa00000.video-codec: T2r6 pkt[4] sid=40000001 type=0x1000006 flags=0x1 pinfo=0x0 port=1 id=97 bytes=0 d0=0x0 d1=0x0
+[   29.200816] qcom-venus aa00000.video-codec: T2r5 rx sid=40000001 op=0x1000006 port=1 flags=0x1
+[   29.200848] qcom-venus aa00000.video-codec: T2r5 STOP sid=40000001 port=1 ret=0
+[   29.200863] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000001 hdr=93 id=98 op=0x1000006 port=2
+[   29.200875] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000001 id=98 op=0x1000006 ret=0
+[   29.201622] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=55 bytes=128 pkts=1
+[   29.201636] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=60 bytes=64 d0=0x6 d1=0x0
+[   29.201911] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=56 bytes=128 pkts=1
+[   29.201935] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=61 bytes=64 d0=0x6 d1=0x1
+[   29.202203] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=57 bytes=128 pkts=1
+[   29.202216] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=62 bytes=64 d0=0x6 d1=0x2
+[   29.202504] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=58 bytes=128 pkts=1
+[   29.202516] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=63 bytes=64 d0=0x6 d1=0x3
+[   29.202802] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=59 bytes=128 pkts=1
+[   29.202828] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=64 bytes=64 d0=0x6 d1=0x4
+[   29.203099] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=60 bytes=128 pkts=1
+[   29.203112] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=65 bytes=64 d0=0x6 d1=0x5
+[   29.203392] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=61 bytes=128 pkts=1
+[   29.203404] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=66 bytes=64 d0=0x6 d1=0x6
+[   29.203689] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=62 bytes=128 pkts=1
+[   29.203714] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=67 bytes=64 d0=0x6 d1=0x7
+[   29.203983] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=63 bytes=128 pkts=1
+[   29.203996] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=68 bytes=64 d0=0x6 d1=0x8
+[   29.204280] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=64 bytes=128 pkts=1
+[   29.204293] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=69 bytes=64 d0=0x6 d1=0x9
+[   29.204580] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=65 bytes=128 pkts=1
+[   29.204592] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=70 bytes=64 d0=0x6 d1=0xa
+[   29.204878] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=66 bytes=128 pkts=1
+[   29.204891] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=71 bytes=64 d0=0x6 d1=0xb
+[   29.205180] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=67 bytes=128 pkts=1
+[   29.205193] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=72 bytes=64 d0=0x6 d1=0xc
+[   29.205478] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=68 bytes=128 pkts=1
+[   29.205491] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=73 bytes=64 d0=0x6 d1=0xd
+[   29.205781] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=69 bytes=128 pkts=1
+[   29.205794] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=74 bytes=64 d0=0x6 d1=0xe
+[   29.206092] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=70 bytes=128 pkts=1
+[   29.206105] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=75 bytes=64 d0=0x6 d1=0xf
+[   29.206383] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=71 bytes=128 pkts=1
+[   29.206396] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=76 bytes=64 d0=0x6 d1=0x10
+[   29.206686] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=72 bytes=128 pkts=1
+[   29.206698] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=77 bytes=64 d0=0x6 d1=0x11
+[   29.207117] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=75 bytes=128 pkts=1
+[   29.207131] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=80 bytes=64 d0=0x2 d1=0x2
+[   29.207415] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=76 bytes=128 pkts=1
+[   29.207427] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=81 bytes=64 d0=0x2 d1=0x3
+[   29.207710] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=77 bytes=128 pkts=1
+[   29.207722] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=82 bytes=64 d0=0x2 d1=0x4
+[   29.208008] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=78 bytes=128 pkts=1
+[   29.208021] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=83 bytes=64 d0=0x2 d1=0x5
+[   29.208306] qcom-venus aa00000.video-codec: T2r6 msg sid=40000001 hdr=79 bytes=128 pkts=1
+[   29.208319] qcom-venus aa00000.video-codec: T2r6 pkt[0] sid=40000001 type=0x1000009 flags=0x1 pinfo=0x5 port=2 id=84 bytes=64 d0=0x2 d1=0x6
+[   29.212086] qcom-venus aa00000.video-codec: T2r5 STOP sid=40000001 port=2 ret=0
+[   29.212107] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000001 hdr=94 id=99 op=0x1000004 port=0
+[   29.212123] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000001 id=99 op=0x1000004 ret=0
+[   29.213414] qcom-venus aa00000.video-codec: T2r5 CLOSE sid=40000001 port=0 ret=0
+[   29.213436] qcom-venus aa00000.video-codec: T2r6 close after sync_irq ret=0 sys_err=0
+[   29.215539] qcom-venus aa00000.video-codec: T2r6 close exit
+[   29.215839] qcom-venus aa00000.video-codec: T2r6 vcodec0 OFF hwmode=0 pwr_stat=0x5 pwr_ctrl=0x1
+[   29.215877] qcom-venus aa00000.video-codec: T2r6 gen2_release exit
+[   29.215888] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=9
+[   29.215940] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=10 gen2=0
+[   29.215951] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=10
+[   29.216759] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[   29.218183] qcom-venus aa00000.video-codec: T2r6 vdec_close exit

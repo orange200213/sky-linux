@@ -1,0 +1,308 @@
+From: Antigravity <antigravity@local>
+Subject: [PATCH] media: venus: keep SM4450 Gen2 VCODEC0 powered and trace decode/close
+
+On SM4450 (Ravelin AR50-Lite, HFI Gen2), gcc_vcodec0_gdsc uses HW_CTRL
+without HW_CTRL_TRIGGER, so vcodec_control_v4() falls back to toggling
+WRAPPER_VCODEC0_MMCC_POWER_CONTROL (0xb0094). Because Gen2 disables
+intra-frame power collapse (IFPC=0), calling vcodec_control_v4(..., false)
+at the end of poweron_coreid() powered VCODEC0 off behind firmware's back.
+In addition, SM4450 vendor DT sets qcom,reg-presets = <0xb0080 0x00 0x03>
+(CORE_CLK_RUN), venus_resume() did not re-send GEN2_DEBUG/GEN2_POWER after
+runtime power collapse, and vdec_gen2_start() sent CMD_OPEN before
+acquiring VCODEC0 power/clocks.
+
+Fix the VCODEC0 power/clock lifecycle for Gen2 and add bounded T2r6
+diagnostics across firmware replies, debug queue, and close/cleanup.
+---
+--- a/drivers/media/platform/qcom/venus/pm_helpers.c
++++ b/drivers/media/platform/qcom/venus/pm_helpers.c
+@@ -606,6 +606,13 @@
+ 				return ret;
+ 		}
+ 
++		if (core->res->hfi_gen2)
++			dev_info(core->dev,
++				 "T2r6 vcodec0 OFF hwmode=%d pwr_stat=%#x pwr_ctrl=%#x\n",
++				 core->hwmode_dev,
++				 readl(core->wrapper_base + WRAPPER_VCODEC0_MMCC_POWER_STATUS),
++				 readl(core->wrapper_base + WRAPPER_VCODEC0_MMCC_POWER_CONTROL));
++
+ 		ret = pm_runtime_put_sync(core->pmdomains->pd_devs[1]);
+ 		if (ret < 0)
+ 			return ret;
+@@ -649,9 +656,23 @@
+ 		if (ret)
+ 			return ret;
+ 
+-		ret = vcodec_control_v4(core, VIDC_CORE_ID_1, false);
+-		if (ret < 0)
+-			return ret;
++		/*
++		 * Gen2 keeps intra-frame power collapse disabled (IFPC=0).
++		 * Keep VCODEC0 powered on while the session is active instead
++		 * of collapsing it behind firmware's back.
++		 */
++		if (!core->res->hfi_gen2) {
++			ret = vcodec_control_v4(core, VIDC_CORE_ID_1, false);
++			if (ret < 0)
++				return ret;
++		} else {
++			dev_info(core->dev,
++				 "T2r6 vcodec0 ON hwmode=%d pwr_stat=%#x pwr_ctrl=%#x clk_cfg=%#x\n",
++				 core->hwmode_dev,
++				 readl(core->wrapper_base + WRAPPER_VCODEC0_MMCC_POWER_STATUS),
++				 readl(core->wrapper_base + WRAPPER_VCODEC0_MMCC_POWER_CONTROL),
++				 readl(core->base + 0xb0080));
++		}
+ 	}
+ 
+ 	if (coreid_mask & VIDC_CORE_ID_2) {
+--- a/drivers/media/platform/qcom/venus/hfi_venus.c
++++ b/drivers/media/platform/qcom/venus/hfi_venus.c
+@@ -499,6 +499,16 @@
+ 
+ 	for (i = 0; i < count; i++)
+ 		writel(tbl[i].value, hdev->core->base + tbl[i].reg);
++
++	/* SM4450 AR50-Lite vendor DT preset: <0xb0080 0x00 0x03> (CORE_CLK_RUN). */
++	if (res->hfi_gen2) {
++		u32 val = readl(hdev->core->base + 0xb0080);
++		u32 new_val = val & ~0x3U;
++
++		writel(new_val, hdev->core->base + 0xb0080);
++		dev_info(hdev->core->dev, "T2r6 preset 0xb0080 %#x -> %#x\n",
++			 val, new_val);
++	}
+ }
+ 
+ static void venus_soft_int(struct venus_hfi_device *hdev)
+@@ -584,12 +594,20 @@
+ 		     struct venus_gen2_packet *pkt)
+ {
+ 	struct venus_hfi_device *hdev = to_hfi_priv(core);
++	bool trace_stop = pkt->type == 0x01000006 || pkt->type == 0x01000004;
+ 	int ret;
+ 
+ 	mutex_lock(&hdev->lock);
+ 	hdr->header_id = hdev->gen2.header_id++;
+ 	pkt->packet_id = hdev->gen2.packet_id++;
++	if (trace_stop)
++		dev_info(core->dev, "T2r6 write pre sid=%#x hdr=%u id=%u op=%#x port=%u\n",
++			 hdr->session_id, hdr->header_id, pkt->packet_id,
++			 pkt->type, pkt->port);
+ 	ret = venus_iface_cmdq_write_nolock(hdev, hdr, true);
++	if (trace_stop)
++		dev_info(core->dev, "T2r6 write post sid=%#x id=%u op=%#x ret=%d\n",
++			 hdr->session_id, pkt->packet_id, pkt->type, ret);
+ 	mutex_unlock(&hdev->lock);
+ 	return ret;
+ }
+@@ -1225,9 +1243,10 @@
+ 			/* Gen2 debug header: size, level and two reserved words. */
+ 			const u32 *data = packet;
+ 
+-			if (data[0] > 16)
+-				dev_dbg(dev, VDBGFW "%.*s", (int)data[0] - 16,
+-					(const char *)(data + 4));
++			if (data[0] > 16 && data[0] <= IFACEQ_VAR_HUGE_PKT_SIZE)
++				dev_info_ratelimited(dev, "T2r6 FWDBG lvl=%#x %.*s",
++						     data[1], (int)data[0] - 16,
++						     (const char *)(data + 4));
+ 			continue;
+ 		}
+ 
+@@ -1380,6 +1399,11 @@
+ 			if (ret != -EHOSTDOWN)
+ 				continue;
+ 		} else {
++			if (!hdev->gen2.pending)
++				dev_info_ratelimited(core->dev,
++						     "T2r6 sysrx sid=%#x hdr=%u size=%u pkts=%u\n",
++						     hdr->session_id, hdr->header_id,
++						     hdr->size, hdr->num_packets);
+ 			ret = venus_gen2_response(core, hdr, hdr->size, trace);
+ 		}
+ 		if (ret < 0 && !error)
+@@ -1846,6 +1870,13 @@
+ 		goto unlock;
+ 
+ 	ret = venus_power_on(hdev);
++	if (!ret && core->res->hfi_gen2 && venus_is_valid_state(hdev)) {
++		int dbg_ret = venus_gen2_send(hdev, GEN2_DEBUG);
++		int pwr_ret = venus_gen2_send(hdev, GEN2_POWER);
++
++		dev_info(core->dev, "T2r6 resume gen2 dbg=%d pwr=%d\n",
++			 dbg_ret, pwr_ret);
++	}
+ 
+ unlock:
+ 	if (!ret)
+--- a/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
++++ b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+@@ -339,8 +339,14 @@
+ 
+ 	if (!dec->changed || inst->fmt_cap->pixfmt != V4L2_PIX_FMT_NV12 ||
+ 	    inst->width != dec->width || inst->height != lines ||
+-	    inst->output_buf_size < stride * lines * 3 / 2)
++	    inst->output_buf_size < stride * lines * 3 / 2) {
++		dev_err(inst->core->dev,
++			"T2r6 setup_raw mismatch changed=%d fmt=%#x inst=%ux%u dec=%ux%u lines=%u outsz=%u need=%u\n",
++			dec->changed, inst->fmt_cap->pixfmt, inst->width, inst->height,
++			dec->width, dec->height, lines, inst->output_buf_size,
++			stride * lines * 3 / 2);
+ 		return -EINVAL;
++	}
+ 
+ 	ret = prop(inst, PROP_COLOR, PORT_RAW, PAY_U32, 1);
+ 	if (!ret)
+@@ -479,6 +485,8 @@
+ 
+ 	if (!dec)
+ 		return;
++	dev_info(core->dev, "T2r6 close enter sid=%x started=%#x allocated=%u\n",
++		 inst->gen2_id, dec->started, dec->allocated);
+ 	dec->closing = true;
+ 	stop_port(inst, PORT_BS);
+ 	stop_port(inst, PORT_RAW);
+@@ -489,10 +497,14 @@
+ 	inst->gen2 = NULL;
+ 	mutex_unlock(&inst->lock);
+ 	synchronize_irq(core->irq);
++	dev_info(core->dev, "T2r6 close after sync_irq ret=%d sys_err=%d\n",
++		 ret, test_bit(0, &core->sys_error));
+ 	if (ret) {
+ 		if (!test_bit(0, &core->sys_error))
+ 			core->core_ops->event_notify(core, EVT_SYS_ERROR);
++		dev_info(core->dev, "T2r6 close recovery flush start\n");
+ 		flush_delayed_work(&core->work);
++		dev_info(core->dev, "T2r6 close recovery flush done\n");
+ 	}
+ 	mutex_lock(&inst->lock);
+ 	for (i = 0; i < dec->allocated; i++) {
+@@ -502,6 +514,7 @@
+ 	}
+ 	kfree(dec);
+ 	inst->state = INST_UNINIT;
++	dev_info(core->dev, "T2r6 close exit\n");
+ }
+ EXPORT_SYMBOL_GPL(venus_gen2_dec_close);
+ 
+@@ -541,6 +554,7 @@
+ 		ret = send_cmd(inst, CMD_RESUME, PORT_BS, 0, NULL, 0);
+ 	if (!ret)
+ 		inst->ops->event_notify(inst, EVT_SYS_EVENT_CHANGE, &ev);
++	dev_info(inst->core->dev, "T2r6 PSC done sid=%x ret=%d\n", inst->gen2_id, ret);
+ 	return ret;
+ }
+ 
+@@ -555,8 +569,13 @@
+ 
+ 	/* Packet payloads have only 32-bit alignment. */
+ 	memcpy(&buf, pkt + 1, sizeof(buf));
+-	if (buf.type != BUF_BS && buf.type != BUF_RAW)
++	if (buf.type != BUF_BS && buf.type != BUF_RAW) {
++		if (dec->rx_count++ < 64)
++			dev_info(inst->core->dev,
++				 "T2r6 BUF_INT sid=%x type=%u index=%u flags=%#x\n",
++				 inst->gen2_id, buf.type, buf.index, buf.flags);
+ 		return 0;
++	}
+ 
+ 	raw = buf.type == BUF_RAW;
+ 	/* Ravelin identifies decoded pictures by address, input by index. */
+@@ -626,6 +645,10 @@
+ 	if (left)
+ 		return -EBADMSG;
+ 
++	if (dec->rx_count < 64)
++		dev_info(inst->core->dev, "T2r6 msg sid=%x hdr=%u bytes=%u pkts=%u\n",
++			 inst->gen2_id, hdr->header_id, hdr->size, hdr->num_packets);
++
+ 	pos = hdr + 1;
+ 	for (i = 0; i < hdr->num_packets; i++) {
+ 		const u32 *data;
+@@ -635,6 +658,15 @@
+ 		pos += pkt->size;
+ 		data = (const void *)(pkt + 1);
+ 		bytes = pkt->size - sizeof(*pkt);
++		if (dec->rx_count < 64) {
++			dec->rx_count++;
++			dev_info(inst->core->dev,
++				 "T2r6 pkt[%u] sid=%x type=%#x flags=%#x pinfo=%#x port=%u id=%u bytes=%u d0=%#x d1=%#x\n",
++				 i, inst->gen2_id, pkt->type, pkt->flags, pkt->payload_info,
++				 pkt->port, pkt->packet_id, bytes,
++				 bytes >= sizeof(u32) ? data[0] : 0,
++				 bytes >= 2 * sizeof(u32) ? data[1] : 0);
++		}
+ 		if (pkt->type == CMD_BUFFER) {
+ 			/* STREAMOFF or failed STREAMON returns the remaining vb2 list. */
+ 			if (dec->closing)
+--- a/drivers/media/platform/qcom/venus/vdec.c
++++ b/drivers/media/platform/qcom/venus/vdec.c
+@@ -1202,6 +1202,8 @@
+ {
+ 	if (!inst->gen2)
+ 		return;
++	dev_info(inst->core->dev, "T2r6 gen2_release enter sid=%x out=%u cap=%u\n",
++		 inst->gen2_id, inst->streamon_out, inst->streamon_cap);
+ 	venus_gen2_dec_close(inst);
+ 	venus_pm_load_scale(inst);
+ 	venus_pm_release_core(inst);
+@@ -1212,6 +1214,7 @@
+ 	inst->reconfig = false;
+ 	inst->drain_active = false;
+ 	inst->next_buf_last = false;
++	dev_info(inst->core->dev, "T2r6 gen2_release exit\n");
+ }
+ 
+ static int vdec_gen2_start(struct venus_inst *inst, bool capture)
+@@ -1238,14 +1241,18 @@
+ 		ret = vdec_pm_get(inst);
+ 		if (ret)
+ 			return ret;
++		ret = venus_pm_acquire_core(inst);
++		if (ret) {
++			vdec_pm_put(inst, false);
++			return ret;
++		}
+ 		ret = venus_helper_session_init(inst);
+ 		if (!inst->gen2) {
++			venus_pm_release_core(inst);
+ 			vdec_pm_put(inst, false);
+ 			return ret ?: -EIO;
+ 		}
+ 		if (!ret)
+-			ret = venus_pm_acquire_core(inst);
+-		if (!ret)
+ 			ret = venus_gen2_dec_start(inst, false);
+ 		if (!ret) {
+ 			inst->sequence_out = 0;
+@@ -1371,7 +1378,10 @@
+ 	mutex_lock(&inst->lock);
+ 
+ 	if (inst->core->res->hfi_gen2) {
++		dev_info(inst->core->dev, "T2r6 stop_streaming enter type=%u gen2=%d\n",
++			 q->type, !!inst->gen2);
+ 		vdec_gen2_release(inst);
++		dev_info(inst->core->dev, "T2r6 stop_streaming exit type=%u\n", q->type);
+ 		ret = 0;
+ 	} else if (q->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE)
+ 		ret = vdec_stop_capture(inst);
+@@ -1846,12 +1856,17 @@
+ static int vdec_close(struct file *file)
+ {
+ 	struct venus_inst *inst = to_inst(file);
++	bool gen2 = inst->core->res->hfi_gen2;
+ 
++	if (gen2)
++		dev_info(inst->core->dev, "T2r6 vdec_close enter gen2=%d\n", !!inst->gen2);
+ 	vdec_pm_get(inst);
+ 	cancel_work_sync(&inst->delayed_process_work);
+ 	venus_close_common(inst, file);
+ 	ida_destroy(&inst->dpb_ids);
+ 	vdec_pm_put(inst, false);
++	if (gen2)
++		dev_info(inst->core->dev, "T2r6 vdec_close exit\n");
+ 
+ 	kfree(inst);
+ 	return 0;

@@ -4,10 +4,13 @@
 `docs/workflow/reviews/M14-T2*-review.md`（各轮验收记录）、`docs/m14-video/logs/`、
 `docs/workflow/briefs/M14-T2*.md`（给 Codex 的任务包）。
 
-## 一句话状态
-**venus 驱动已在 SM4450 上 probe 成功并注册 `/dev/video0`（encoder）/`/dev/video1`（decoder）；
-H.264 8-bit 解码会话的第一版实现已落地，但还没解出第一帧：固件未发 SOURCE_CHANGE 事件，
-随后内核硬挂死（无 panic 输出，需手动重启）。**
+## 一句话状态（2026-12-27 21:0x 更新）
+**H.264 8-bit 硬件解码已打通**：venus Gen2 在 SM4450 上 probe 成功（`/dev/video0` encoder / `/dev/video1` decoder），
+`tools/m14-venus-first-frame.c` 跑通：收到 SOURCE_CHANGE（NV12 320×256 stride=384）→ 出帧（used=147456）→
+与 FFmpeg 软解参考帧**逐字节一致（`PASS NV12 320x256 differing bytes=0`）**，清理退出正常、**不再挂死**。
+（T2-r5 时的挂死根因 = Gen2 下 `poweron_coreid()` 末尾把 VCODEC0 GDSC 提前断电（legacy `vcodec_control_v4(..., false)`），
+固件 IFPC=0 却在解码时访问已断电的 VCODEC0 → 总线锁死；Gemini 0024 修复：Gen2 跳过该断电、清 0xb0080[1:0] preset、
+resume 重发 debug/power、`venus_pm_acquire_core()` 提前到 session_init 前。详见 `docs/workflow/reviews/M14-T2-r5-r1-review.md`。）
 
 ## 已打通（上机验收）✅
 1. **硬件与固件**
@@ -39,7 +42,7 @@ H.264 8-bit 解码会话的第一版实现已落地，但还没解出第一帧�
    + FFmpeg 软解 NV12 参考帧；逐字节比对 122880 个有效 NV12 字节），预编译在
    `out/tmp/m14-t2-r5/venus-first-frame`（ARM64 静态）。**rootfs 暂不需要 v4l-utils/ffmpeg。**
 
-## 当前卡点 ❌（T2-r5 上机）
+## 历史卡点（T2-r5，已在 T2-r5-r1 修复 ✅）
 - 程序侧全过：`OUTPUT H264` / `CAPTURE NV12` / 4×491520 B OUTPUT 缓冲 / `STREAMON OUTPUT`（写入 1191 B
   Annex-B SPS/PPS/IDR）/ `QBUF type=1 index=0 used=1191`。
 - 内核 `T2r5` 日志：OPEN + 20 余条 tx 全 `ret=0`；固件回 4 条 `flags=0x1` 应答（`op=0x1000003`、

@@ -35,13 +35,13 @@
 | T2-r3 | `briefs/M14-T2-r3-venus-hfi-gen2.md` | Codex | `0021`（Gen2 后端） | `reviews/M14-T2-r3-review.md` | ⚠️ Gen2 命令全被消费，但回 4×28B 错误短包 → 解析 `-EBADMSG` |
 | T2-r4 | `briefs/M14-T2-r4-venus-gen2-short-response.md` | Codex | `0022` | `reviews/M14-T2-r4-review.md` | ✅ 通过：**SFR_ADDR 加 LX 位**（`0xdfbff001`）→ 固件回标准 Gen2 应答；probe 全通；`/dev/video0`(enc)/`/dev/video1`(dec) 注册 |
 | T2-r5 | `briefs/M14-T2-r5-venus-gen2-session-decode.md` | Codex | `0023` + `tools/m14-venus-first-frame.c` | `reviews/M14-T2-r5-review.md` | ❌ 未通过：V4L2/QBUF 过、固件回 4 条应答后**无 SOURCE_CHANGE** 且**内核硬挂死**（无 panic；console 已用 pstore 抓到） |
-| **T2-r5-r1** | `briefs/M14-T2-r5-r1-venus-gen2-decode-hang.md` | **Gemini**（接手） | 待定（0024 起） | 待写 `reviews/M14-T2-r5-r1-review.md` | ⏳ 已交接，待回报 |
+| **T2-r5-r1** | `briefs/M14-T2-r5-r1-venus-gen2-decode-hang.md` | **Gemini** | `0024` | `reviews/M14-T2-r5-r1-review.md` | ✅ 通过：**定位+修复挂死+出首帧**（VCODEC0 被提前断电的根因；H.264 8-bit 320×256 硬解 `PASS NV12 differing bytes=0`，不再挂死） |
 
 （提交记录：每轮验收+/补丁 都在 `git log` 里；例如 T2-r4 = `71c7b23`，T2-r5 = `dd5898e`。）
 
 ## 当前进展一句话
-venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；H.264 8-bit 解码会话第一版已落地，
-但首帧未出（固件无 SOURCE_CHANGE，随后内核挂死）。**T2-r5-r1 任务包已写好，待 Gemini 接手。**
+venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；**H.264 8-bit 硬解首帧已通过**（Gemini 0024：修 VCODEC0 被提前断电/挂死根因，320×256 解码 `PASS NV12 differing bytes=0`，清理退出不挂死）。
+下一步：连续播放/多帧、HEVC/VP9/10-bit、编码、清理 T2r* 调试打印、用户态（v4l-utils/ffmpeg）。
 
 ## 把任务交给新的编码 agent（每次照做）
 1. 看 `docs/workflow/README.md`（本文件台账）+ `docs/m14-video/HANDOFF.md` 了解状态；
