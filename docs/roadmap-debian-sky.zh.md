@@ -211,6 +211,8 @@ USB 输入电流 375→580 mA（平均；`qcom-battmgr-bat power_now` 恒 60.8 W
 
 ---
 
+> **2026-12-27 里程碑编号调整**：**M14 = 视频解码（Venus / HFI Gen2）**，**M15 = 传感器（SSC）**（原 M14/M15 对调；README 已更新，本文档正文里的旧编号暂未逐段改）。M14 进展见 `docs/m14-video/HANDOFF.md`。
+
 ## 7. M14 传感器（SSC via QMI）
 
 - 本机传感器挂在 **ADSP 的 SSC**（不是 AP I²C）：`BMA4xy` + `LIS2HH12`（加速度）、`MMC56X3`/`QMC630x`（磁力计）、`BU27030`（光感）、`SX933x`（距感）；没有陀螺仪。
