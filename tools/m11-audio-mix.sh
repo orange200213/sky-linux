@@ -1,0 +1,124 @@
+#!/bin/sh
+# M11-05, device side. Close the PCMs before changing routes.
+# ssh root@192.168.7.1 'sh -s -- playback' < tools/m11-audio-mix.sh
+# Run capture for AMIC1 (round 4 DT), headset for AMIC2, va for DMIC0/1.
+# Default "all" sets up WCD playback and AMIC1. Test VA separately.
+# Run status while a stream is active to sample its pointers and powered widgets.
+set -eu
+export LC_ALL=C
+
+# AudioReach mixer controls expose two values but use only element 0.
+first_value() {
+    sed -n 's/^[[:space:]]*: values=\([^,]*\).*/\1/p'
+}
+
+mix() {
+    ctl="name='$1'"
+    printf '%s <- %s\n' "$1" "$2"
+    info=$(amixer -c0 cget "$ctl")
+    old=$(printf '%s\n' "$info" | first_value)
+    case "$2" in
+        on|off|[0-9]*) want=$2 ;;
+        *) want=$(printf '%s\n' "$info" |
+               sed -n "s/.*; Item #\([0-9][0-9]*\) '$2'$/\1/p") ;;
+    esac
+    if [ -z "$want" ] || [ -z "$old" ]; then
+        printf 'Cannot resolve %s for %s\n%s\n' "$2" "$1" "$info" >&2
+        exit 1
+    fi
+
+    # RX mux and VA mixer puts can double-count channels on repeated writes.
+    # WCD reads port_enable per port, so always write each channel's switch.
+    if [ "$old" != "$want" ] || [ "${3-}" = force ]; then
+        amixer -q -c0 cset "$ctl" "$2"
+        info=$(amixer -c0 cget "$ctl")
+        got=$(printf '%s\n' "$info" | first_value)
+        if [ "$got" != "$want" ]; then
+            printf 'Readback mismatch for %s (expected %s)\n%s\n' "$1" "$want" "$info" >&2
+            exit 1
+        fi
+    fi
+}
+
+playback() {
+    mix 'RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1' on
+    mix 'RX HPH Mode' CLS_H_LOHIFI
+    mix 'RX_HPH PWR Mode' LOHIFI
+    for i in 0 1; do
+        mix "RX_RX$i Digital Volume" 54
+        mix "RX_MACRO RX$i MUX" AIF1_PB
+        mix "RX INT${i}_1 MIX1 INP0" "RX$i"
+        mix "RX INT$i DEM MUX" CLSH_DSM_OUT
+    done
+    # DAPM RDAC gates, then wcd937x_set_swr_port -> connect_port (RX1 mask 0x03).
+    mix 'HPHL_RDAC Switch' on
+    mix 'HPHR_RDAC Switch' on
+    mix 'HPHL Switch' on force
+    mix 'HPHR Switch' on force
+}
+
+setup_tx() {
+    routes=/proc/device-tree/sound/audio-routing
+    if [ "$1" = adc1 ] && [ -r "$routes" ] &&
+       ! tr '\000' '\n' < "$routes" | grep -Fxq ADC1_OUTPUT; then
+        echo 'Warning: live DT lacks ADC1_OUTPUT. Boot the round 4 DT or test headset.' >&2
+    fi
+    mix 'MultiMedia2 Mixer TX_CODEC_DMA_TX_3' on
+    # Both slave ports map to the same master port on sky. Disconnect the
+    # previous source before connecting the new one, even when switching back.
+    if [ "$1" = adc1 ]; then
+        mix 'ADC2 Switch' off force
+        mix 'ADC2_MIXER Switch' off
+        mix 'ADC1_MIXER Switch' on
+        mix 'ADC1 Switch' on force     # TX1 bit 0, ADC1_OUTPUT -> TX SWR_ADC0
+        mix 'TX SMIC MUX0' ADC0
+    else
+        mix 'ADC1 Switch' off force
+        mix 'ADC1_MIXER Switch' off
+        mix 'ADC2 MUX' INP2
+        mix 'ADC2_MIXER Switch' on
+        mix 'ADC2 Switch' on force     # TX2 bit 0, ADC2_OUTPUT -> TX SWR_ADC1
+        mix 'TX SMIC MUX0' ADC1
+    fi
+    mix 'TX DEC0 MUX' SWR_MIC
+    mix 'TX_DEC0 Volume' 84
+    mix 'TX_AIF1_CAP Mixer DEC0' on
+}
+
+va() {
+    # Independent of the WCD SoundWire ports.
+    mix 'MultiMedia3 Mixer VA_CODEC_DMA_TX_0' on
+    for i in 0 1; do
+        mix "VA DEC$i MUX" VA_DMIC
+        mix "VA DMIC MUX$i" "DMIC$i"
+        mix "VA_DEC$i Volume" 84
+        mix "VA_AIF1_CAP Mixer DEC$i" on
+    done
+}
+
+status() {
+    for pcm in 0p 1c 2c; do
+        file="/proc/asound/card0/pcm$pcm/sub0/status"
+        if [ -r "$file" ]; then
+            echo "$file"
+            cat "$file"
+        fi
+    done
+    if [ -d /sys/kernel/debug/asoc ]; then
+        find /sys/kernel/debug/asoc -type f -path '*/dapm/*' \
+            -exec grep -H -E '^.*: On([[:space:]]|$)' {} + || :
+    else
+        echo 'ASoC debugfs unavailable' >&2
+    fi
+}
+
+case "${1:-all}" in
+    all) playback; setup_tx adc1 ;;
+    playback) playback ;;
+    capture) setup_tx adc1 ;;
+    headset) setup_tx adc2 ;;
+    va) va ;;
+    status) status; exit 0 ;;
+    *) echo 'Usage: sh m11-audio-mix.sh [all|playback|capture|headset|va|status]' >&2; exit 2 ;;
+esac
+echo "Mixer readback OK (${1:-all})"

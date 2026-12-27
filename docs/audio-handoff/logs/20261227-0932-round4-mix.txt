@@ -1,0 +1,32 @@
+== enable trace ==
+Warning: Permanently added '192.168.7.1' (ED25519) to the list of known hosts.
+Y
+31.07
+ 0 [sm4450sky      ]: sm4450 - sm4450-sky
+                      sm4450-sky
+== run m11-audio-mix.sh all ==
+RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1 <- on
+RX HPH Mode <- CLS_H_LOHIFI
+RX_HPH PWR Mode <- LOHIFI
+RX_RX0 Digital Volume <- 54
+RX_MACRO RX0 MUX <- AIF1_PB
+RX INT0_1 MIX1 INP0 <- RX0
+RX INT0 DEM MUX <- CLSH_DSM_OUT
+RX_RX1 Digital Volume <- 54
+RX_MACRO RX1 MUX <- AIF1_PB
+RX INT1_1 MIX1 INP0 <- RX1
+RX INT1 DEM MUX <- CLSH_DSM_OUT
+HPHL_RDAC Switch <- on
+HPHR_RDAC Switch <- on
+HPHL Switch <- on
+HPHR Switch <- on
+MultiMedia2 Mixer TX_CODEC_DMA_TX_3 <- on
+ADC2 Switch <- off
+ADC2_MIXER Switch <- off
+ADC1_MIXER Switch <- on
+ADC1 Switch <- on
+TX SMIC MUX0 <- ADC0
+TX DEC0 MUX <- SWR_MIC
+TX_DEC0 Volume <- 84
+TX_AIF1_CAP Mixer DEC0 <- on
+Mixer readback OK (all)

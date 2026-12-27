@@ -580,3 +580,33 @@ probe）。
 **下一步**：`NEXT-PROMPT-codex.md` 已更新为第四轮（M11-05）：让 Codex 从
 `wcd937x.c`/`wcd937x-sdw.c` 推出最小 amixer 序列（耳机 RX + ADC1 TX）激活端口，必要时继续
 trace 分析或给 `0010-*.patch`。
+
+## 11. 进展记录（2026-12-27 09:3x，Codex 第四轮已上机验收 — 数据流打通 🎉）
+
+已并入并上机：
+* `tools/m11-audio-mix.sh`（Codex 第四轮）：设备端 amixer 路由脚本
+  （`all|playback|capture|headset|va|status`，带读回校验；playback 打开 RX HPH 通路：
+  `RX HPH Mode=CLS_H_LOHIFI`、`RX_HPH PWR Mode=LOHIFI`、`RX_RX{0,1} Digital Volume=54`、
+  `RX_MACRO RX{0,1} MUX=AIF1_PB`、`RX INT{0,1}_1 MIX1 INP0=RX{0,1}`、
+  `RX INT{0,1} DEM MUX=CLSH_DSM_OUT`、`HPHL/HPHR_RDAC Switch=on`、`HPHL/HPHR Switch=on`；
+  capture 打开 ADC1→TX：`ADC2 off`、`ADC1_MIXER on`、`ADC1 Switch on`、`TX SMIC MUX0=ADC0`、
+  `TX DEC0 MUX=SWR_MIC`、`TX_DEC0 Volume=84`、`TX_AIF1_CAP Mixer DEC0 on`；
+  VA：`VA DEC{0,1} MUX=VA_DMIC` 等）。
+* `dts/sm4450-xiaomi-sky.dts`：`audio-routing` 增加 `"TX SWR_ADC0", "ADC1_OUTPUT"`（AMIC1 采集必需）。
+
+实测（日志 `docs/audio-handoff/logs/20261227-0932-round4-mix.txt`、`...-round4-test.txt`、
+`...-round4-wavcheck.txt`，`trace_apm_pcm=Y`）：
+* **播放（耳机 HPH 通路）成功**：`speaker-test -D hw:0,0 -c 2 -t sine -f 440 -l 1` 完整播完
+  （`period_size=12000 / buffer_size=48000`、`0 - Front Left`、`1 - Front Right`、
+  `Time per period = 5.253272`，无 `Write error`）。trace：`graph 0 done op=0x5001004 bytes=48000`、
+  `graph 0 before STOP queued=24 done=24`。无 `no active RX ports`。
+* **采集（AMIC1→ADC1→TX SWR）成功**：`arecord -D hw:0,1 -d 2 ...` → **384044 字节** wav，
+  样本非静音（max_abs=138，nonzero 1688/3781）；trace：`graph 1 done op=0x5001005 bytes=24960`、
+  `graph 1 before STOP queued=21 done=18`。无 `no active TX ports`。
+* 残留小告警：`wcd9370-codec ... Parity error detected`（播放开始一次）、
+  `wcd937x_codec audio-codec: clk already disabled`（停止时）、`Static channel mapping...` ×2、`cxo_ref_clk_pin`（wlan，无关）。
+
+**M11 阶段结论**：虚拟 PCM playback/capture 数据流已打通（3.5mm 耳机 HPH 通路 + 板载 AMIC1；
+VA DMIC 脚本也已就绪）。**未完成**：喇叭（AW87xxx 智能 PA，I2C1 0x58，需 out-of-tree 驱动 +
+可能 `aw87xxx_acf.bin`）、PipeWire/WirePlumber/UCM 自动路由与桌面音量、BT A2DP 实测；
+以及可选的告警清理。`NEXT-PROMPT-codex.md` 已更新为第五轮（M11-06）。

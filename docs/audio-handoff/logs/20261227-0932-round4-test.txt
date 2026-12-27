@@ -1,0 +1,79 @@
+== 1) speaker-test hw:0,0 ==
+Sine wave rate is 440.0000Hz
+Rate set to 48000Hz (requested 48000Hz)
+Buffer size range from 960 to 130560
+Period size range from 480 to 16320
+Periods = 4
+was set period_size = 12000
+was set buffer_size = 48000
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.253272
+== dmesg after playback ==
+[    2.348140] power_supply qcom-battmgr-bat: uevent: failed to send synthetic uevent: -11
+[    2.349929] synth uevent: /devices/platform/pmic-glink/pmic_glink.power-supply.0/power_supply/qcom-battmgr-usb: failed to send uevent
+[    2.353286] power_supply qcom-battmgr-usb: uevent: failed to send synthetic uevent: -11
+[    2.355092] synth uevent: /devices/platform/pmic-glink/pmic_glink.power-supply.0/power_supply/qcom-battmgr-wls: failed to send uevent
+[    2.358435] power_supply qcom-battmgr-wls: uevent: failed to send synthetic uevent: -11
+[    2.371053] Bluetooth: hci0: Reading QCA version information failed (-110)
+[    2.454958] Bluetooth: hci0: Frame reassembly failed (-84)
+[    4.150184] qcom-prm gprsvc:service:2:2: sky: SPF ready, using DCODEC without LPASS core vote
+[    4.193990] wcd9370-codec sdw:2:0:0217:010a:00:4: Static channel mapping not specified using device channel maps
+[    4.203245] wcd9370-codec sdw:3:0:0217:010a:00:3: Static channel mapping not specified using device channel maps
+[    4.211115] wcd937x_codec audio-codec: bound sdw:2:0:0217:010a:00:4 (ops wcd_sdw_component_ops)
+[    4.214010] wcd937x_codec audio-codec: bound sdw:3:0:0217:010a:00:3 (ops wcd_sdw_component_ops)
+[    4.243430] snd-sc8280xp sound: ASoC: Parent card not yet available, widget card binding deferred
+[    7.177730] systemd-journald[248]: Failed to set ACL on /var/log/journal/5bc4e2b194f744689ae27403ffa32559/user-1000.journal, ignoring: Operation not supported
+[   10.214188] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[   13.259321] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[   25.312602] auxiliary pmic_glink.altmode.0: deferred probe pending: pmic_glink_altmode.pmic_glink_altmode: failed to acquire orientation-switch for port: 0
+[   39.525913] wcd9370-codec sdw:2:0:0217:010a:00:4: Parity error detected
+[   39.766654] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 START ack port=0x10000000 shm=0x6001 link=0x0->0x0
+[   39.768869] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 queued op=0x400100a token=0xbb800000 bytes=48000 map=0xb0874788
+[   39.772668] q6apm-lpass-dais 3000000.remoteproc:glink-edge:gpr:service@1:bedais: graph 113 START ack port=0x10000001 shm=0x0 link=0x6006->0x6110
+[   40.019898] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 done op=0x5001004 token=0xbb800000 bytes=48000
+[   40.189579] Failed to get optional clock cxo_ref_clk_pin, err = -2
+[   40.352822] FW force error fatal handler registered irq = 207
+[   44.226031] [kworke][0x3e19ab4c][20:03:03.844096] wlan: [151:E:TIF] init_deinit_populate_twt_cap_ext2: Extraction of twt capability failed
+[   44.226049] [kworke][0x3e19ac9e][20:03:03.844114] wlan: [151:E:TIF] init_deinit_populate_dbs_or_sbs_cap_ext2: Extraction of twt capability failed
+[   44.257086] [kworke][0x3e22c3c4][20:03:03.875143] wlan: [12:W:OSIF] osif_twt_requestor_enable: Failed to send TWT requestor enable command
+[   44.257125] [kworke][0x3e22c74f][20:03:03.875190] wlan: [12:E:OSIF] os_if_fwol_get_thermal_stats_req: Failed to send get thermal stats cmd to FW, 4
+[   46.903738] wcd937x_codec audio-codec: clk already disabled
+[   46.909095] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=24 done=24
+== 2) arecord hw:0,1 (TX/AMIC1) 2s ==
+Recording WAVE '/tmp/rec-tx.wav' : Signed 16 bit Little Endian, Rate 48000 Hz, Stereo
+-rw-r--r-- 1 root root 384044 Apr 13 20:03 /tmp/rec-tx.wav
+== dmesg after capture ==
+[    2.371053] Bluetooth: hci0: Reading QCA version information failed (-110)
+[    2.454958] Bluetooth: hci0: Frame reassembly failed (-84)
+[    4.150184] qcom-prm gprsvc:service:2:2: sky: SPF ready, using DCODEC without LPASS core vote
+[    4.193990] wcd9370-codec sdw:2:0:0217:010a:00:4: Static channel mapping not specified using device channel maps
+[    4.203245] wcd9370-codec sdw:3:0:0217:010a:00:3: Static channel mapping not specified using device channel maps
+[    4.211115] wcd937x_codec audio-codec: bound sdw:2:0:0217:010a:00:4 (ops wcd_sdw_component_ops)
+[    4.214010] wcd937x_codec audio-codec: bound sdw:3:0:0217:010a:00:3 (ops wcd_sdw_component_ops)
+[    4.243430] snd-sc8280xp sound: ASoC: Parent card not yet available, widget card binding deferred
+[    7.177730] systemd-journald[248]: Failed to set ACL on /var/log/journal/5bc4e2b194f744689ae27403ffa32559/user-1000.journal, ignoring: Operation not supported
+[   10.214188] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[   13.259321] qcom_pmic_glink pmic-glink: Failed to create device link (0x180) with supplier a600000.usb for /pmic-glink/connector@0
+[   25.312602] auxiliary pmic_glink.altmode.0: deferred probe pending: pmic_glink_altmode.pmic_glink_altmode: failed to acquire orientation-switch for port: 0
+[   39.525913] wcd9370-codec sdw:2:0:0217:010a:00:4: Parity error detected
+[   39.766654] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 START ack port=0x10000000 shm=0x6001 link=0x0->0x0
+[   39.768869] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 queued op=0x400100a token=0xbb800000 bytes=48000 map=0xb0874788
+[   39.772668] q6apm-lpass-dais 3000000.remoteproc:glink-edge:gpr:service@1:bedais: graph 113 START ack port=0x10000001 shm=0x0 link=0x6006->0x6110
+[   40.019898] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 done op=0x5001004 token=0xbb800000 bytes=48000
+[   40.189579] Failed to get optional clock cxo_ref_clk_pin, err = -2
+[   40.352822] FW force error fatal handler registered irq = 207
+[   44.226031] [kworke][0x3e19ab4c][20:03:03.844096] wlan: [151:E:TIF] init_deinit_populate_twt_cap_ext2: Extraction of twt capability failed
+[   44.226049] [kworke][0x3e19ac9e][20:03:03.844114] wlan: [151:E:TIF] init_deinit_populate_dbs_or_sbs_cap_ext2: Extraction of twt capability failed
+[   44.257086] [kworke][0x3e22c3c4][20:03:03.875143] wlan: [12:W:OSIF] osif_twt_requestor_enable: Failed to send TWT requestor enable command
+[   44.257125] [kworke][0x3e22c74f][20:03:03.875190] wlan: [12:E:OSIF] os_if_fwol_get_thermal_stats_req: Failed to send get thermal stats cmd to FW, 4
+[   46.903738] wcd937x_codec audio-codec: clk already disabled
+[   46.909095] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=24 done=24
+[   46.942350] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 START ack port=0x10000003 shm=0x6024 link=0x6131->0x6020
+[   46.942378] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 queued op=0x400100b token=0x0 bytes=24960 map=0xb08747d8
+[   46.944048] q6apm-lpass-dais 3000000.remoteproc:glink-edge:gpr:service@1:bedais: graph 120 START ack port=0x10000002 shm=0x0 link=0x0->0x0
+[   47.078688] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 done op=0x5001005 token=0x0 bytes=24960
+[   49.161963] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 before STOP queued=21 done=18
+== pcm status ==
+closed
+closed

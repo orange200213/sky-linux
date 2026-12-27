@@ -1,0 +1,27 @@
+== rec-tx.wav size ==
+-rw-r--r-- 1 root root 384044 Apr 13 20:03 /tmp/rec-tx.wav
+== sample stats (od|awk) ==
+samples 3781 nonzero 1688 max_abs 138
+== first samples ==
+    138      0    135      0    131      0    128      0
+    125      0    122      0    120      0    117      0
+    114      0    110      0    108      0    106      0
+    103      0    100      0     98      0     96      0
+     92      0     91      0     89      0     86      0
+== dmesg last audio ==
+[   39.525913] wcd9370-codec sdw:2:0:0217:010a:00:4: Parity error detected
+[   39.766654] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 START ack port=0x10000000 shm=0x6001 link=0x0->0x0
+[   39.768869] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 queued op=0x400100a token=0xbb800000 bytes=48000 map=0xb0874788
+[   39.772668] q6apm-lpass-dais 3000000.remoteproc:glink-edge:gpr:service@1:bedais: graph 113 START ack port=0x10000001 shm=0x0 link=0x6006->0x6110
+[   40.019898] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 done op=0x5001004 token=0xbb800000 bytes=48000
+[   46.903738] wcd937x_codec audio-codec: clk already disabled
+[   46.909095] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=24 done=24
+[   46.942350] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 START ack port=0x10000003 shm=0x6024 link=0x6131->0x6020
+[   46.942378] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 queued op=0x400100b token=0x0 bytes=24960 map=0xb08747d8
+[   46.944048] q6apm-lpass-dais 3000000.remoteproc:glink-edge:gpr:service@1:bedais: graph 120 START ack port=0x10000002 shm=0x0 link=0x0->0x0
+[   47.078688] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 done op=0x5001005 token=0x0 bytes=24960
+[   49.161963] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 before STOP queued=21 done=18
+== pcm list ==
+00-00: MultiMedia1 Playback (*) :  : playback 1
+00-01: MultiMedia2 Capture (*) :  : capture 1
+00-02: MultiMedia3 Capture (*) :  : capture 1
