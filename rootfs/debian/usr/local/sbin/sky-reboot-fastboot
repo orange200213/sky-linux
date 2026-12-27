@@ -1,0 +1,30 @@
+#!/bin/sh
+# Leave Linux and reboot straight into the bootloader (fastboot), skipping Android.
+#
+# systemctl --reboot-argument=bootloader makes systemd call
+# reboot(LINUX_REBOOT_CMD_RESTART2, "bootloader").  The kernel's reboot-mode
+# notifier (nvmem-reboot-mode + qcom-spmi-sdam, DT nodes come from
+# pmk8350.dtsi) writes 0x02 into the PMK8350 SDAM reboot-reason cell; ABL maps
+# that value to FASTBOOT_MODE and stops in fastboot.  ABL clears the cell when
+# it consumes it, so a later plain reboot still lands in Android.
+# Use "fastboot boot sky-debian-boot-v4.img" on the host to come back to Linux
+# without flashing boot_a.
+set -u
+
+# Same teardown workaround as sky-reboot-android: unbind Novatek touch (SPI
+# teardown wedges) and blank fb0 before resetting.
+for d in /sys/bus/spi/drivers/*; do
+    case "$d" in
+        *nt36*|*novatek*|*nvt*) echo spi0.0 > "$d/unbind" 2>/dev/null || true ;;
+    esac
+done
+echo 4 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+sleep 1
+sync
+
+if [ ! -e /sys/class/reboot-mode/nvmem-reboot-mode/reboot_modes ]; then
+    echo "sky-reboot-fastboot: reboot-mode driver missing (CONFIG_NVMEM_REBOOT_MODE/NVMEM_SPMI_SDAM); doing a plain reboot" >&2
+    exec reboot -f
+fi
+
+exec systemctl --reboot-argument=bootloader reboot

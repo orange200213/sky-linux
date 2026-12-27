@@ -1,0 +1,107 @@
+== uptime ==
+91.24
+== dmesg tail 25 (wlan spam?) ==
+[   46.112038] [schedu][0x47d1f1c7][03:27:31.975234] wlan: [938:I:WMI] wmi_fill_rso_tlvs: RSO_CFG: vdev:0 pmk_len = 32 pmksa caching:1 OKC:1 sae_same_pmk:0 key_mgmt_offload:1
+[   46.126435] sky-dbg3: tx_compl #2 num_msdus=1 status=0
+[   46.126533] [soft_i][0x47d630c5][03:27:31.989728] wlan: [0:I:QDF] DHCP-R TX: SA:00:0a:f5:a0:f6:c7 DA:ff:ff:ff:ff:ff:ff msdu_id:1199 status: succ
+[   46.129536] [cds_ol][0x47d711d0][03:27:31.992728] wlan: [939:I:QDF] DHCP-A RX: SA:78:8c:b5:82:fd:89 DA:00:0a:f5:a0:f6:c7
+[   46.134004] sky-dbg3: tx_compl #3 num_msdus=1 status=0
+[   46.140573] sky-dbg3: tx_compl #4 num_msdus=1 status=0
+[   46.157180] sky-dbg3: tx_compl #5 num_msdus=1 status=0
+[   46.171670] sky-dbg3: tx_compl #6 num_msdus=1 status=0
+[   46.194967] sky-dbg3: tx_compl #7 num_msdus=1 status=0
+[   46.294116] [Networ][0x48074962][03:27:32.157309] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   46.462541] [wlan_l][0x4838a153][03:27:32.325735] wlan: [931:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 2
+[   46.594412] [wlan_l][0x485f438f][03:27:32.457605] wlan: [931:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 3
+[   46.719938] [wlan_l][0x48840a07][03:27:32.583131] wlan: [931:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 4
+[   46.878394] [wlan_l][0x48b2760a][03:27:32.741584] wlan: [931:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 5
+[   47.043797] [wlan_l][0x48e2eb66][03:27:32.906989] wlan: [931:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 6
+[   52.004606] [Networ][0x4e904826][03:27:37.867799] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   56.524857] sky-dsc-buffer: max_addr=299 slices=2
+[   58.006058] [Networ][0x556e8558][03:27:43.869255] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   64.003702] [Networ][0x5c4ba44e][03:28:08.797074] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   70.005616] [Networ][0x632a019a][03:28:14.798958] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   76.004956] [Networ][0x6a07a255][03:28:20.798328] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   76.123052] [schedu][0x6a2a3b78][03:28:20.916423] wlan: [938:I:CMN_MLME] [03:28:01.976000] [NEIGH_RPT_REQ] VDEV[0]
+[   76.123110] [schedu][0x6a2a4049][03:28:20.916488] wlan: [938:I:CMN_MLME] [03:28:01.984000] [NEIGH_RPT_RSP] VDEV[0] NO Ch update
+[   82.008545] [Networ][0x70e67f95][03:28:26.801918] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   88.008626] [Networ][0x77c45591][03:28:32.801998] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+== dmesg count of rcpi spam ==
+8
+== dmesg last 10 rcpi lines times ==
+[   64.003702] [Networ][0x5c4ba44e][03:28:08.797074] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   70.005616] [Networ][0x632a019a][03:28:14.798958] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   76.004956] [Networ][0x6a07a255][03:28:20.798328] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   82.008545] [Networ][0x70e67f95][03:28:26.801918] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   88.008626] [Networ][0x77c45591][03:28:32.801998] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+== journal -b -1: shutdown phase timestamps ==
+[  170.856883] sky wpa_supplicant[951]: wlan0: CTRL-EVENT-DSCP-POLICY clear_all
+[  170.856937] sky wpa_supplicant[951]: nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+[  170.880832] sky NetworkManager[363]: <info>  [1798342006.9586] manager: NetworkManager state is now DISCONNECTED
+[  170.880868] sky wpa_supplicant[951]: wlan0: CTRL-EVENT-TERMINATING
+[  170.883185] sky systemd[1]: Stopped user@0.service - User Manager for UID 0.
+[  170.891320] sky NetworkManager[363]: <info>  [1798342006.9691] device (p2p-dev-wlan0): state change: disconnected -> unmanaged (reason 'unmanaged-link-not-init', managed-type: 'removed')
+[  170.894609] sky dbus-daemon[333]: [system] Activating via systemd: service name='org.freedesktop.nm_dispatcher' unit='dbus-org.freedesktop.nm-dispatcher.service' requested by ':1.6' (uid=0 pid=363 comm="/usr/sbin/NetworkManager --no-daemon")
+[  170.894823] sky systemd[1]: Stopping user-runtime-dir@0.service - User Runtime Directory /run/user/0...
+[  170.900703] sky systemd[1]: wpa_supplicant.service: Deactivated successfully.
+[  170.901561] sky systemd[1]: Stopped wpa_supplicant.service - WPA supplicant.
+[  170.911643] sky NetworkManager[363]: <info>  [1798342006.9894] exiting (success)
+[  170.943097] sky systemd[1]: Stopped user-runtime-dir@0.service - User Runtime Directory /run/user/0.
+[  170.954842] sky systemd[1]: Stopping systemd-logind.service - User Login Management...
+[  170.959918] sky systemd[1]: NetworkManager.service: Deactivated successfully.
+[  170.961627] sky systemd[1]: Stopped NetworkManager.service - Network Manager.
+[  170.975164] sky systemd[1]: Stopping dbus.service - D-Bus System Message Bus...
+[  170.980327] sky systemd[1]: Stopped systemd-logind.service - User Login Management.
+[  170.993891] sky systemd[1]: Stopped dbus.service - D-Bus System Message Bus.
+[  170.996781] sky systemd[1]: Stopped target basic.target - Basic System.
+[  170.998830] sky systemd[1]: Stopped target paths.target - Path Units.
+[  171.001315] sky systemd[1]: Stopped systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch.
+[  171.004242] sky systemd[1]: Stopped systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.
+[  171.006136] sky systemd[1]: Stopped target slices.target - Slice Units.
+[  171.010420] sky systemd[1]: Stopped target sockets.target - Socket Units.
+[  171.020596] sky systemd[1]: Stopped target sysinit.target - System Initialization.
+[  171.022425] sky systemd[1]: sky-ssh-host-keys.service: Deactivated successfully.
+[  171.022537] sky systemd[1]: Stopped sky-ssh-host-keys.service - Generate persistent Sky SSH host keys.
+[  171.026435] sky systemd[1]: Stopping systemd-backlight@backlight:ae94000.dsi.0.service - Load/Save Screen Backlight Brightness of backlight:ae94000.dsi.0...
+[  171.030037] sky systemd[1]: Stopping systemd-backlight@backlight:ktd3136-backlight.service - Load/Save Screen Backlight Brightness of backlight:ktd3136-backlight...
+[  171.032375] sky systemd[1]: Stopped systemd-pstore.service - Platform Persistent Storage Archival.
+[  171.034720] sky systemd[1]: Stopped systemd-sysctl.service - Apply Kernel Variables.
+[  171.037127] sky systemd[1]: Stopped systemd-modules-load.service - Load Kernel Modules.
+[  171.039309] sky systemd[1]: Stopping systemd-timesyncd.service - Network Time Synchronization...
+[  171.041451] sky systemd[1]: Stopped systemd-tmpfiles-setup.service - Create System Files and Directories.
+[  171.043435] sky systemd[1]: Stopped target local-fs.target - Local File Systems.
+[  171.045411] sky systemd[1]: Stopped target local-fs-pre.target - Preparation for Local File Systems.
+[  171.055108] sky systemd[1]: Stopped systemd-tmpfiles-setup-dev.service - Create Static Device Nodes in /dev.
+[  171.057853] sky systemd[1]: Stopped systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+[  171.077160] sky systemd[1]: Stopped systemd-timesyncd.service - Network Time Synchronization.
+[  171.096518] sky systemd[1]: Stopped target swap.target - Swaps.
+[  171.103115] sky systemd[1]: Stopped systemd-backlight@backlight:ktd3136-backlight.service - Load/Save Screen Backlight Brightness of backlight:ktd3136-backlight.
+[  171.106332] sky systemd[1]: Stopped systemd-backlight@backlight:ae94000.dsi.0.service - Load/Save Screen Backlight Brightness of backlight:ae94000.dsi.0.
+[  171.113153] sky systemd[1]: Stopped systemd-remount-fs.service - Remount Root and Kernel File Systems.
+[  171.170849] sky systemd[1]: Reached target umount.target - Unmount All Filesystems.
+[  171.175174] sky systemd[1]: Stopping systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[  171.233111] sky systemd[1]: Stopped systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[  171.242507] sky systemd[1]: Reached target shutdown.target - System Shutdown.
+[  171.245701] sky systemd[1]: Reached target final.target - Late Shutdown Services.
+[  171.252056] sky systemd[1]: Reached target reboot.target - System Reboot.
+[  171.254701] sky systemd[1]: Shutting down.
+== journal -b -1: last 15 lines with monotonic ==
+[  171.175174] sky systemd[1]: Stopping systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[  171.224082] sky kernel: zram0: detected capacity change from 2355200 to 0
+[  171.232299] sky systemd[1]: systemd-zram-setup@zram0.service: Deactivated successfully.
+[  171.233111] sky systemd[1]: Stopped systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[  171.239039] sky systemd[1]: Removed slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[  171.242507] sky systemd[1]: Reached target shutdown.target - System Shutdown.
+[  171.245701] sky systemd[1]: Reached target final.target - Late Shutdown Services.
+[  171.248921] sky systemd[1]: systemd-reboot.service: Deactivated successfully.
+[  171.249060] sky systemd[1]: Finished systemd-reboot.service - System Reboot.
+[  171.252056] sky systemd[1]: Reached target reboot.target - System Reboot.
+[  171.254701] sky systemd[1]: Shutting down.
+[  171.300276] sky systemd-shutdown[1]: Syncing filesystems and block devices.
+[  171.337481] sky systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[  171.342029] sky systemd-journald[241]: Received SIGTERM from PID 1 (systemd-shutdow).
+[  171.342320] sky systemd-journald[241]: Journal stopped
+== current console loglevel ==
+7	4	1	7
+console=tty0 fbcon=nodefer loglevel=7 ignore_loglevel nokaslr panic=15 clk_ignore_unused pd_ignore_unused console=ttyGS0
+

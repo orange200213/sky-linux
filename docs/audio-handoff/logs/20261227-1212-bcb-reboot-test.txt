@@ -1,0 +1,13 @@
+== misc before ==
+0000000   b   o   o   t   o   n   c   e   -   b   o   o   t   l   o   a
+0000016   d   e   r  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000032  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000048
+== write BCB bootonce-bootloader ==
+== misc after ==
+0000000   b   o   o   t   o   n   c   e   -   b   o   o   t   l   o   a
+0000016   d   e   r  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000032  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000048
+== rebooting ==
+Rebooting.

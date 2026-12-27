@@ -1,0 +1,81 @@
+== uptime ==
+102.62
+== dmesg tail 40 ==
+[   56.066224] pstate: 60400005 (nZCv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[   56.066235] pc : regmap_read+0x14/0x80
+[   56.066255] lr : wcd_interrupt_callback+0x84/0x100
+[   56.066270] sp : ffff80008423bb60
+[   56.066277] x29: ffff80008423bb60 x28: ffff00001d853890 x27: ffff00001d853000
+[   56.066295] x26: 0000000000000000 x25: 0000000000000004 x24: ffff00001d853880
+[   56.066314] x23: ffff000019b11f00 x22: 000000000000346e x21: 000000000000346f
+[   56.066331] x20: 0000000000003470 x19: 0000000000000000 x18: 0000000000000000
+[   56.066348] x17: ffff7fffe613a000 x16: ffff800082b58000 x15: ffff000068466a00
+[   56.066365] x14: 003e04e26c39dc5e x13: 00000076683f890a x12: 000000000001f06d
+[   56.066382] x11: 00000000000000c0 x10: 0000000000000ac0 x9 : ffff80008423b6c0
+[   56.066399] x8 : ffff000022302a20 x7 : 000000000000b6aa x6 : 0000000000000014
+[   56.066416] x5 : ffff80008183dc04 x4 : 0000000000000000 x3 : 0000000000000000
+[   56.066432] x2 : ffff80008423bb98 x1 : 000000000000346e x0 : 0000000000000000
+[   56.066450] Call trace:
+[   56.066459]  regmap_read+0x14/0x80 (P)
+[   56.066473]  wcd_interrupt_callback+0x84/0x100
+[   56.066484]  wcd9370_interrupt_callback+0x24/0x30
+[   56.066497]  sdw_handle_slave_status+0x658/0x1190
+[   56.066513]  qcom_swrm_irq_handler+0x53c/0x644
+[   56.066525]  irq_thread_fn+0x2c/0xa8
+[   56.066541]  irq_thread+0x184/0x300
+[   56.066552]  kthread+0x118/0x124
+[   56.066566]  ret_from_fork+0x10/0x20
+[   56.066583] Code: a9bd7bfd 910003fd a90153f3 aa0003f3 (b941f400) 
+[   56.066599] ---[ end trace 0000000000000000 ]---
+[   56.074812] genirq: exiting task "irq/178-soundwi" (389) is an active IRQ thread (irq 178)
+[   57.157105] sky-dsc-buffer: max_addr=299 slices=2
+[   59.006270] [Networ][0x4e307b06][03:00:32.703142] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   65.005877] [Networ][0x550e2b04][03:02:38.969557] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   71.006798] [Networ][0x5bec4244][03:02:44.970507] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   76.717698] [schedu][0x62755fc3][03:02:50.681407] wlan: [928:I:CMN_MLME] [03:00:50.404000] [NEIGH_RPT_REQ] VDEV[0]
+[   76.717760] [schedu][0x627564de][03:02:50.681475] wlan: [928:I:CMN_MLME] [03:00:50.411000] [NEIGH_RPT_RSP] VDEV[0] NO Ch update
+[   77.005172] [Networ][0x62c9986f][03:02:50.968883] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   83.009310] [Networ][0x69a89ecc][03:02:56.973021] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   89.011027] [Networ][0x7086ef89][03:03:02.974738] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   90.279652] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   90.282791] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   95.006004] [Networ][0x776346d3][03:03:08.969715] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[  101.009576] [Networ][0x7e4222b9][03:03:14.974661] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+== dmesg audio/wcd/sdw ==
+[    0.221507] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[    0.221691] sky-aw87389 1-0058: AW87389 chip ID 0x59 ready
+[    4.110417] wcd9370-codec sdw:2:0:0217:010a:00:4: Static channel mapping not specified using device channel maps
+[    4.118028] wcd9370-codec sdw:3:0:0217:010a:00:3: Static channel mapping not specified using device channel maps
+[    4.123931] wcd937x_codec audio-codec: bound sdw:2:0:0217:010a:00:4 (ops wcd_sdw_component_ops)
+[    4.126413] wcd937x_codec audio-codec: bound sdw:3:0:0217:010a:00:3 (ops wcd_sdw_component_ops)
+[    4.153944] snd-sc8280xp sound: ASoC: Parent card not yet available, widget card binding deferred
+[    4.312142] wcd937x_codec audio-codec: wcd937x_mbhc_get_result_params: d1=5, c1=3, x1=0x2076, z_val=55989 (milliohm)
+[    4.355518] wcd937x_codec audio-codec: wcd937x_mbhc_get_result_params: d1=5, c1=3, x1=0x212f, z_val=54004 (milliohm)
+[    4.398786] wcd937x_codec audio-codec: wcd937x_mbhc_get_result_params: d1=30, c1=2, x1=0x4c9, z_val=69185 (milliohm)
+[    7.837215]  MultiMedia3 Capture: ASoC: no backend DAIs enabled for MultiMedia3 Capture, possibly missing ALSA mixer-based routing or UCM profile
+[   56.064698] wcd9370-codec sdw:2:0:0217:010a:00:4: Reached MAX_RETRY on port read
+[   56.066484]  wcd9370_interrupt_callback+0x24/0x30
+[   56.066497]  sdw_handle_slave_status+0x658/0x1190
+[   56.066513]  qcom_swrm_irq_handler+0x53c/0x644
+== user services ==
+UNIT                   LOAD   ACTIVE SUB     DESCRIPTION
+pipewire-pulse.service loaded active running PipeWire PulseAudio
+pipewire.service       loaded active running PipeWire Multimedia Service
+wireplumber.service    loaded active running Multimedia Service Session Manager
+pipewire-pulse.socket  loaded active running PipeWire PulseAudio
+pipewire.socket        loaded active running PipeWire Multimedia System Sockets
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+5 loaded units listed. Pass --all to see loaded but inactive units, too.
+To show all installed unit files use 'systemctl list-unit-files'.
+== wpctl status ==
+
+Session terminated, killing shell... ...killed.
+== pactl cards/sinks ==
+
+Session terminated, killing shell... ...killed.
+== amixer controls sample ==
+  : values=on

@@ -1,0 +1,37 @@
+Subject: [PATCH] ASoC: codecs: wcd937x: connect the AUX PA input when the AUX path is on
+
+WCD938x and WCD939x default their RX_PA_AUX_IN_CONN register to 0x01, but
+wcd937x-sdw keeps 0x00 in its reg_defaults and wcd937x.c never writes it.
+The register survives in the regmap cache and is synced to the codec on
+resume, leaving the AUX PA input disconnected.  With the sky speaker path
+(IN3_AUX -> RX3 -> RDAC4 -> AUX_RDAC -> AUX PGA -> AUX -> AW87389) every
+DAPM widget is powered and the amp is in Music mode, yet AUX_OUT stays
+silent.  Connect the AUX PA input with bit 0 while the AUX DAC is powered,
+and disconnect it again on POST_PMD (mirrors the WCD938x/WCD939x default).
+
+---
+--- a/sound/soc/codecs/wcd937x.c
++++ b/sound/soc/codecs/wcd937x.c
+@@ -535,8 +535,11 @@
+ 	switch (event) {
+ 	case SND_SOC_DAPM_PRE_PMU:
++		snd_soc_component_update_bits(component,
++					      WCD937X_RX_PA_AUX_IN_CONN,
++					      BIT(0), BIT(0));
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_ANA_CLK_CTL,
+ 					      BIT(2), BIT(2));
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_AUX_AUXPA,
+ 					      BIT(4), BIT(4));
+@@ -555,7 +558,10 @@
+ 	case SND_SOC_DAPM_POST_PMD:
++		snd_soc_component_update_bits(component,
++					      WCD937X_RX_PA_AUX_IN_CONN,
++					      BIT(0), 0x00);
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_ANA_CLK_CTL,
+ 					      BIT(2), 0x00);
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_AUX_AUXPA,
+ 					      BIT(4), 0x00);

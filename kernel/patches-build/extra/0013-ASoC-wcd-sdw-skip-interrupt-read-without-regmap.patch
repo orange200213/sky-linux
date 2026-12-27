@@ -1,0 +1,33 @@
+Subject: [PATCH] ASoC: codecs: wcd-common: skip the interrupt read for a slave without regmap
+
+Only the TX SoundWire slave of wcd937x creates a regmap; the RX slave
+leaves wcd->regmap NULL (wcd937x_sdw_runtime_suspend()/resume() already
+guard on it).  wcd_interrupt_callback() does not: when the RX slave (the
+one carrying MBHC/headset events on sky) raises an interrupt,
+dev_get_regmap() returns NULL and regmap_read() faults at offset 0x1f4
+of struct regmap.  Reproduced on sky with the 3.5 mm headset plugged:
+
+  Unable to handle kernel NULL pointer dereference at 0x1f4
+  regmap_read+0x14/0x80
+  wcd_interrupt_callback+0x84/0x100
+  wcd9370_interrupt_callback+0x24/0x30
+  sdw_handle_slave_status+0x658/0x1190
+
+wcd_update_status() next door already checks regmap; do the same here and
+return IRQ_HANDLED early when a slave has no regmap to read.
+
+---
+--- a/sound/soc/codecs/wcd-common.c
++++ b/sound/soc/codecs/wcd-common.c
+@@ -126,8 +126,11 @@
+ 		unsigned int wcd_intr_status2)
+ {
+ 	struct regmap *regmap = dev_get_regmap(&slave->dev, NULL);
+ 	u32 sts1, sts2, sts3;
+ 
++	if (!regmap)
++		return IRQ_HANDLED;
++
+ 	do {
+ 		handle_nested_irq(irq_find_mapping(slave_irq, 0));
+ 		regmap_read(regmap, wcd_intr_status0, &sts1);

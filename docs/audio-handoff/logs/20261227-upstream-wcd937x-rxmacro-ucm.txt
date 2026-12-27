@@ -1,0 +1,82 @@
+== ls codecs/wcd937x & qcom-lpass/rx-macro ==
+/usr/share/alsa/ucm2/codecs/qcom-lpass/rx-macro/:
+HeadphoneDisableSeq.conf
+HeadphoneEnableSeq.conf
+init.conf
+
+/usr/share/alsa/ucm2/codecs/wcd937x/:
+HeadphoneDisableSeq.conf
+HeadphoneEnableSeq.conf
+HeadphoneMicDisableSeq.conf
+HeadphoneMicEnableSeq.conf
+init.conf
+===== /usr/share/alsa/ucm2/codecs/wcd937x/HeadphoneDisableSeq.conf
+DisableSequence [
+	cset "name='HPHL_RDAC Switch' 0"
+	cset "name='HPHR_RDAC Switch' 0"
+	cset "name='HPHL Switch' 0"
+	cset "name='HPHR Switch' 0"
+]
+===== /usr/share/alsa/ucm2/codecs/wcd937x/HeadphoneEnableSeq.conf
+EnableSequence [
+	cset "name='HPHL_RDAC Switch' 1"
+	cset "name='HPHR_RDAC Switch' 1"
+	cset "name='HPHL Switch' 1"
+	cset "name='HPHR Switch' 1"
+]
+===== /usr/share/alsa/ucm2/codecs/wcd937x/HeadphoneMicDisableSeq.conf
+DisableSequence [
+	cset "name='ADC2_MIXER Switch' 0"
+	cset "name='ADC2 Switch' 0"
+]
+===== /usr/share/alsa/ucm2/codecs/wcd937x/HeadphoneMicEnableSeq.conf
+EnableSequence [
+	cset "name='ADC2_MIXER Switch' 1"
+	cset "name='ADC2 MUX' INP2"
+	cset "name='ADC2 Switch' 1"
+]
+===== /usr/share/alsa/ucm2/codecs/wcd937x/init.conf
+# WCD937X specific volume control settings
+
+LibraryConfig.remap.Config {
+
+	ctl.default.map {
+		# Merge two mono controls into one stereo
+		"name='HP Volume'" {
+			"name='HPHL Volume'".vindex.0 0
+			"name='HPHR Volume'".vindex.1 0
+		}
+	}
+}
+===== /usr/share/alsa/ucm2/codecs/qcom-lpass/rx-macro/HeadphoneDisableSeq.conf
+DisableSequence [
+	cset "name='RX_MACRO RX0 MUX' ZERO"
+	cset "name='RX_MACRO RX1 MUX' ZERO"
+	cset "name='RX INT0_1 MIX1 INP0' ZERO"
+	cset "name='RX INT1_1 MIX1 INP0' ZERO"
+	cset "name='RX INT0 DEM MUX' NORMAL_DSM_OUT"
+	cset "name='RX INT1 DEM MUX' NORMAL_DSM_OUT"
+	cset "name='RX_COMP1 Switch' 0"
+	cset "name='RX_COMP2 Switch' 0"
+	cset "name='RX HPH Mode' CLS_H_INVALID"
+]
+===== /usr/share/alsa/ucm2/codecs/qcom-lpass/rx-macro/HeadphoneEnableSeq.conf
+EnableSequence [
+	cset "name='RX_HPH PWR Mode' LOHIFI"
+	cset "name='RX HPH Mode' CLS_H_ULP"
+	cset "name='RX_MACRO RX0 MUX' AIF1_PB"
+	cset "name='RX_MACRO RX1 MUX' AIF1_PB"
+	cset "name='RX INT0_1 MIX1 INP0' RX0"
+	cset "name='RX INT1_1 MIX1 INP0' RX1"
+	cset "name='RX INT0 DEM MUX' CLSH_DSM_OUT"
+	cset "name='RX INT1 DEM MUX' CLSH_DSM_OUT"
+	cset "name='RX_COMP1 Switch' 1"
+	cset "name='RX_COMP2 Switch' 1"
+]
+===== /usr/share/alsa/ucm2/codecs/qcom-lpass/rx-macro/init.conf
+# RX Digital codec specific volume control settings
+
+BootSequence [
+	cset "name='RX_RX0 Digital Volume' 84"
+	cset "name='RX_RX1 Digital Volume' 84"
+]

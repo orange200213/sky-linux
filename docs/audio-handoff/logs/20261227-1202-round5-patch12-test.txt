@@ -1,0 +1,27 @@
+== switch to Speaker ==
+62	alsa_output.platform-sound.Speaker__Speaker__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+=== 03:00:30 Speaker tone (440Hz, 6s) with patch 0012 ===
+-- wcd937x regs during Speaker playback --
+3008: 00
+30b3: 00
+30b4: 00
+3128: 00
+3408: 00
+3409: 68
+344f: 01
+3467: 00
+-- speaker-test tail --
+Write error: -4,Interrupted system call
+xrun_recovery failed: -4,Interrupted system call
+Transfer failed: Interrupted system call
+== switch back to HiFi ==
+Killed
+== dmesg ==
+[    4.118028] wcd9370-codec sdw:3:0:0217:010a:00:3: Static channel mapping not specified using device channel maps
+[    4.123931] wcd937x_codec audio-codec: bound sdw:2:0:0217:010a:00:4 (ops wcd_sdw_component_ops)
+[    4.126413] wcd937x_codec audio-codec: bound sdw:3:0:0217:010a:00:3 (ops wcd_sdw_component_ops)
+[    4.312142] wcd937x_codec audio-codec: wcd937x_mbhc_get_result_params: d1=5, c1=3, x1=0x2076, z_val=55989 (milliohm)
+[    4.355518] wcd937x_codec audio-codec: wcd937x_mbhc_get_result_params: d1=5, c1=3, x1=0x212f, z_val=54004 (milliohm)
+[    4.398786] wcd937x_codec audio-codec: wcd937x_mbhc_get_result_params: d1=30, c1=2, x1=0x4c9, z_val=69185 (milliohm)
+[   56.064698] wcd9370-codec sdw:2:0:0217:010a:00:4: Reached MAX_RETRY on port read
+[   56.066484]  wcd9370_interrupt_callback+0x24/0x30

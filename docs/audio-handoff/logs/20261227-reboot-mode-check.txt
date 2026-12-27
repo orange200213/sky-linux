@@ -1,0 +1,43 @@
+== /sys/class/reboot-mode ==
+total 0
+lrwxrwxrwx 1 root root 0 Dec 27 03:16 nvmem-reboot-mode -> ../../devices/virtual/reboot-mode/nvmem-reboot-mode
+/sys/class/reboot-mode/nvmem-reboot-mode/reboot_modes: recovery bootloader
+== nvmem devices ==
+qfprom0
+spmi_sdam1
+spmi_sdam10
+spmi_sdam2
+spmi_sdam3
+spmi_sdam4
+spmi_sdam5
+spmi_sdam6
+spmi_sdam7
+spmi_sdam8
+spmi_sdam9
+--- /sys/bus/nvmem/devices/spmi_sdam1: name=
+force_ro nvmem of_node power subsystem type uevent 
+--- /sys/bus/nvmem/devices/spmi_sdam10: name=
+force_ro nvmem of_node power subsystem type uevent 
+--- /sys/bus/nvmem/devices/spmi_sdam2: name=
+cells force_ro nvmem of_node power subsystem type uevent 
+--- /sys/bus/nvmem/devices/spmi_sdam3: name=
+force_ro nvmem of_node power subsystem type uevent 
+--- /sys/bus/nvmem/devices/spmi_sdam4: name=
+force_ro nvmem of_node power subsystem type uevent 
+--- /sys/bus/nvmem/devices/spmi_sdam5: name=
+force_ro nvmem of_node power subsystem type uevent 
+--- /sys/bus/nvmem/devices/spmi_sdam6: name=
+force_ro nvmem of_node power subsystem type uevent 
+--- /sys/bus/nvmem/devices/spmi_sdam7: name=
+force_ro nvmem of_node power subsystem type uevent 
+--- /sys/bus/nvmem/devices/spmi_sdam8: name=
+force_ro nvmem of_node power subsystem type uevent 
+--- /sys/bus/nvmem/devices/spmi_sdam9: name=
+force_ro nvmem of_node power subsystem type uevent 
+== nvmem cells (reboot_reason) ==
+/sys/devices/platform/soc@0/c400000.spmi/spmi-0/0-00/c400000.spmi:pmic@0:nvram@7100/spmi_sdam2/cells/reboot-reason@48,1
+/sys/firmware/devicetree/base/soc@0/spmi@c400000/pmic@0/nvram@7100/reboot-reason@48
+== dmesg reboot-mode/sdam ==
+== systemctl help reboot arg ==
+     --firmware-setup    Tell the firmware to show the setup menu on next boot
+     --reboot-argument=ARG

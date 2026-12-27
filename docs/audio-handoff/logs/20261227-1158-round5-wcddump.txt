@@ -1,0 +1,13 @@
+== switch to Speaker ==
+413 /tmp/wcd_spk.txt
+== switch to HiFi ==
+413 /tmp/wcd_hifi.txt
+== dmesg ==
+[ 4880.764533] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[ 4901.889403] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[ 5014.524283] wcd9370-codec sdw:2:0:0217:010a:00:4: no active RX ports, check WCD mixer switches before open
+[ 5015.841244] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[ 5026.899005] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[ 5066.592426] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[ 5073.779582] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[ 5073.798392] wcd9370-codec sdw:2:0:0217:010a:00:4: no active RX ports, check WCD mixer switches before open

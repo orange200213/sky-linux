@@ -1,0 +1,19 @@
+== sector before ==
+0000000   b   o   o   t   o   n   c   e   -   b   o   o   t   l   o   a
+0000016   d   e   r  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000032  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000048
+== build patched sector ==
+0000000   b   o   o   t   o   n   c   e   -   b   o   o   t   l   o   a
+0000016   d   e   r  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000032  \0  \0  \0  \0  \0  \0  \0  \0
+0000040
+== write sector with oflag=sync,dsync ==
+512 bytes copied, 0.00111288 s, 460 kB/s
+== readback after drop_caches ==
+0000000   b   o   o   t   o   n   c   e   -   b   o   o   t   l   o   a
+0000016   d   e   r  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000032  \0  \0  \0  \0  \0  \0  \0  \0
+0000040
+== rebooting now ==
+Rebooting.

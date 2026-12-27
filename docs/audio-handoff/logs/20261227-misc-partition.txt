@@ -1,0 +1,57 @@
+== partlabels ==
+total 0
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 ALIGN_TO_128K_1 -> ../../sdd1
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 ALIGN_TO_128K_2 -> ../../sdf1
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 abl_a -> ../../sde10
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 abl_b -> ../../sde36
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 aop_a -> ../../sde2
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 aop_b -> ../../sde28
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 aop_config_a -> ../../sde3
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 aop_config_b -> ../../sde29
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 apdp -> ../../sdb5
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 apdpb -> ../../sdc5
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 bluetooth_a -> ../../sde7
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 bluetooth_b -> ../../sde33
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 boot_a -> ../../sde13
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 boot_b -> ../../sde39
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 cdt -> ../../sdd2
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 connsec -> ../../sde63
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 countrycode -> ../../sda4
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 cpucp_a -> ../../sde21
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 cpucp_b -> ../../sde47
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 cust -> ../../sda8
+lrwxrwxrwx 1 root root 10 Dec 27 03:06 ddr -> ../../sdd3
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 devcfg_a -> ../../sde14
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 devcfg_b -> ../../sde40
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 devinfo -> ../../sde53
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 dip -> ../../sde54
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 dsp_a -> ../../sde11
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 dsp_b -> ../../sde37
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 dtbo_a -> ../../sde17
+lrwxrwxrwx 1 root root 11 Dec 27 03:06 dtbo_b -> ../../sde43
+== /dev/sda3 ==
+brw-rw---- 1 root disk 8, 3 Dec 27 03:06 /dev/sda3
+== misc head 96 bytes (od -c) ==
+0000000   b   o   o   t   o   n   c   e   -   b   o   o   t   l   o   a
+0000016   d   e   r  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000032  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+*
+0000096
+== misc hex first 48 ==
+000000 62 6f 6f 74 6f 6e 63 65 2d 62 6f 6f 74 6c 6f 61
+000010 64 65 72 00 00 00 00 00 00 00 00 00 00 00 00 00
+000020 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+000030
+== cmdline ==
+console=tty0 fbcon=nodefer loglevel=7 ignore_loglevel nokaslr panic=15 clk_ignore_unused pd_ignore_unused console=ttyGS0
+== existing tools ==
+total 28
+-rwxr-xr-x 1 root root 3002 Dec 27 01:30 sky-adsp
+-rwxr-xr-x 1 root root 1415 Dec 27 01:30 sky-bt-up
+-rwxr-xr-x 1 root root  508 Dec 27 01:30 sky-display-setup
+-rwxr-xr-x 1 root root  434 Dec 27 01:30 sky-reboot-android
+-rwxr-xr-x 1 root root  808 Dec 27 01:30 sky-usb-ncm
+-rwxr-xr-x 1 root root 3278 Dec 27 01:30 sky-wifi-load.sh
+-rwxr-xr-x 1 root root 1719 Dec 27 01:30 sky-wifi-service
+/usr/sbin/reboot
+/usr/bin/systemctl

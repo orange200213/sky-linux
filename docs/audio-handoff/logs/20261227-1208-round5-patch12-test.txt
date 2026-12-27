@@ -1,0 +1,27 @@
+== switch to Speaker ==
+52	alsa_output.platform-sound.Speaker__Speaker__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+=== 03:08:45 Speaker tone (440Hz, 6s) with patch 0012 ===
+-- wcd937x regs during Speaker playback --
+3008: cf
+30b3: 00
+30b4: 01
+3128: 90
+3408: 07
+3409: 6c
+344f: 01
+3467: 07
+-- speaker-test tail --
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.141004
+== switch back to HiFi ==
+71	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+== dmesg ==
+[    4.235882] wcd937x_codec audio-codec: bound sdw:3:0:0217:010a:00:3 (ops wcd_sdw_component_ops)
+[    4.421551] wcd937x_codec audio-codec: wcd937x_mbhc_get_result_params: d1=5, c1=3, x1=0x209c, z_val=55569 (milliohm)
+[    4.464657] wcd937x_codec audio-codec: wcd937x_mbhc_get_result_params: d1=5, c1=3, x1=0x21d7, z_val=52319 (milliohm)
+[    4.507939] wcd937x_codec audio-codec: wcd937x_mbhc_get_result_params: d1=5, c1=3, x1=0x2051, z_val=56403 (milliohm)
+[   69.438876] wcd9370-codec sdw:2:0:0217:010a:00:4: Parity error detected
+[   69.557057] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[   76.752691] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[   76.770532] wcd9370-codec sdw:2:0:0217:010a:00:4: no active RX ports, check WCD mixer switches before open

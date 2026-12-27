@@ -691,3 +691,50 @@ VA DMIC 脚本也已就绪）。**未完成**：喇叭（AW87xxx 智能 PA，I2C
 **M11 状态**：内核 + 拓扑 + WCD9376 耳机/麦克风 + AW87389 喇叭 + UCM + PipeWire/WirePlumber 全部就绪；
 剩用户听感确认（耳机 / 喇叭）、BT 耳机 A2DP 实测、桌面音量图标可选（`xfce4-pulseaudio-plugin`
 未装，需加包触发一次 bootstrap）。
+
+## 13. 进展记录（2026-12-27 12:0x–12:3x，喇叭静音定位 + Debian 直接重启 fastboot）
+
+### 13.1 听感确认
+* 3.5mm 耳机：HiFi profile 下 `speaker-test -D pipewire` 两段 440 Hz 都清晰、左右声道正常
+  （音量略小但可接受）。
+* 喇叭（Speaker profile）：用户听不到 → 排查（见下）。
+
+### 13.2 喇叭静音的寄存器级排查
+抓了 `rx_macro`（`/sys/kernel/debug/regmap/3200000.codec-rx_macro/registers`）与
+`wcd937x`（`sdw:3:0:0217:010a:00:3-wcd937x_csr`）在 HiFi vs Speaker 播放时的寄存器
+（`logs/round5-*-regs-*.txt`、`logs/20261227-1157-round5-regdump.txt`）：
+* rx_macro INT2(AUX) 路径确认正常：`0x580`(INT2 PATH_CTL)=`0x24`（CLK_EN+48k、PGA 未静音）、
+  `0x5c0`(INT2 DSM_CTL) bit0=1（DSM_CLK_EN）、`0x190`(INT2_1 MIX1 CFG0)=`0x65`（INP0=RX0/INP1=RX1）。
+* wcd937x AUX 链路也已上电：`0x3008`=0xcf（ANA_RX_SUPPLIES）、`0x3128`=0x90（AUX_AUXPA bit7+bit4）、
+  `0x3408`=0x07、`0x3409`=0xfc、`0x344f`=0x01、`0x3467`=0x07。
+* **发现**：`0x30b4`（`WCD937X_RX_PA_AUX_IN_CONN`）= 0x00 —— 对比主线 `wcd938x-sdw.c` /
+  `wcd939x-sdw.c` 该寄存器默认值是 **0x01**，而 `wcd937x-sdw.c` 默认 0x00 且 `wcd937x.c`
+  从不写它 → AUX PA 输入没连上 → 静音。
+* 顺带发现/修复：插着 3.5mm 耳机时 RX SoundWire slave（无 regmap）会发中断，
+  `wcd_interrupt_callback()` 没判空 → `regmap_read(NULL,...)` NULL deref（`0x1f4`）
+  + SoundWire IRQ 线程崩、PipeWire 卡 D 状态（`logs/20261227-1202…1204`）。
+
+### 13.3 新增内核补丁（operator 直接在设备上验证用，后续 Codex 可整理）
+* `0012-ASoC-wcd937x-connect-AUX-PA-input.patch`：`wcd937x_codec_aux_dac_event`
+  PRE_PMU 写 `WCD937X_RX_PA_AUX_IN_CONN` bit0=1，POST_PMD 清 0（对齐 WCD938x/WCD939x 默认值）。
+* `0013-ASoC-wcd-sdw-skip-interrupt-read-without-regmap.patch`：`wcd-common.c`
+  `wcd_interrupt_callback()` 对 `regmap == NULL` 的 slave（wcd937x RX）提前返回
+  `IRQ_HANDLED`，避免 NULL deref（`wcd_update_status()` 早已有同样判空）。
+* 重测（0012+0013，`logs/20261227-1208-round5-patch12-test.txt`）：播放时 `0x30b4`=**0x01** ✓、
+  无 crash、speaker-test 正常、`AW87389 Music SYSCTRL=0xd` → `Off`。**喇叭是否出声待用户再听确认。**
+* 若仍无声，下一步看 AW87389 侧（芯片已进 Music、SYSCTRL=0xd；可试 ACF 里其它 profile 或
+  aux 模拟输入链路/音量）与 wcd937x AUX 输出级（`LO Switch` 等）。
+
+### 13.4 Debian 直接重启进 fastboot（已可用）
+* 详细研究与结论见 `docs/reboot-fastboot.md`：BCB `bootonce-bootloader` 在这台 ABL 上无效；
+  实际机制是 **PMK8350 SDAM reboot-reason nvmem（`0x48`, bits<1 7>, 0x02=fastboot）**。
+  主线 DT（`pmk8350.dtsi`）已带 `/reboot-mode` + `reboot_reason` cell，
+  只要 `CONFIG_NVMEM_REBOOT_MODE=y` + `CONFIG_NVMEM_SPMI_SDAM=y`（已在 `build-sky.sh` 里
+  `--enable` 并 verify），用户态 `systemctl --reboot-argument=bootloader reboot` 即可。
+* 新增 `rootfs/debian/usr/local/sbin/sky-reboot-fastboot`（unbind touch + blank fb + sync +
+  `systemctl --reboot-argument=bootloader reboot`），设备上已安装；两次实测：
+  `systemctl --reboot-argument=bootloader reboot` 与 `sky-reboot-fastboot` 都把设备直接送进
+  fastboot（`fastboot devices` 显示 `fca0f6c74737 fastboot`），`fastboot boot` 后 cell 读回 0x00
+  （ABL 已清），普通重启仍回 Android。
+* 备注：手机屏幕在关机/无 X 时会被 fbcon 内核日志刷屏（cmdline `loglevel=7 ignore_loglevel`，
+  wlan 每 6 s 一条 `hdd_is_rcpi_applicable ... bssid connected`），属噪声。

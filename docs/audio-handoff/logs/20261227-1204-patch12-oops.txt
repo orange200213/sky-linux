@@ -1,0 +1,65 @@
+== dmesg around crash ==
+880-[   46.567425] [kworke][0x3ff44993][03:00:20.264296] wlan: [43:W:TWT] wlan_twt_requestor_enable: twt requestor ini is not enabled
+881-[   46.567472] [kworke][0x3ff44d52][03:00:20.264347] wlan: [43:W:OSIF] osif_twt_requestor_enable: Failed to send TWT requestor enable command
+882-[   46.698691] [cds_ol][0x401abdd8][03:00:20.395554] wlan: [929:I:QDF] EAPOL-1 RX: SA:78:8c:b5:82:fd:88 DA:00:0a:f5:a0:f6:c7
+883-[   46.701378] sky-dbg3: tx_compl #0 num_msdus=1 status=0
+884-[   46.701457] [soft_i][0x401b8e10][03:00:20.398330] wlan: [0:I:QDF] EAPOL-2 TX: SA:00:0a:f5:a0:f6:c7 DA:78:8c:b5:82:fd:88 msdu_id:1199 status: succ
+885-[   46.701697] [wlan_l][0x401b9fe5][03:00:20.398568] wlan: [921:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 1
+886-[   46.702646] [cds_ol][0x401be727][03:00:20.399518] wlan: [929:I:QDF] EAPOL-3 RX: SA:78:8c:b5:82:fd:88 DA:00:0a:f5:a0:f6:c7
+887-[   46.706346] [schedu][0x401cfca7][03:00:20.403218] wlan: [928:I:WMI] wmi_fill_rso_tlvs: RSO_CFG: vdev:0 pmk_len = 32 pmksa caching:1 OKC:1 sae_same_pmk:0 key_mgmt_offload:1
+888-[   46.706559] sky-dbg3: tx_compl #1 num_msdus=1 status=0
+889-[   46.706627] [soft_i][0x401d11c4][03:00:20.403499] wlan: [0:I:QDF] EAPOL-4 TX: SA:00:0a:f5:a0:f6:c7 DA:78:8c:b5:82:fd:88 msdu_id:1199 status: succ
+890-[   46.719464] sky-dbg3: tx_compl #2 num_msdus=1 status=0
+891-[   46.719572] [soft_i][0x4020dc99][03:00:20.416444] wlan: [0:I:QDF] DHCP-R TX: SA:00:0a:f5:a0:f6:c7 DA:ff:ff:ff:ff:ff:ff msdu_id:1199 status: succ
+892-[   46.723609] [cds_ol][0x40220b17][03:00:20.420477] wlan: [929:I:QDF] DHCP-A RX: SA:78:8c:b5:82:fd:89 DA:00:0a:f5:a0:f6:c7
+893-[   46.736977] sky-dbg3: tx_compl #3 num_msdus=1 status=0
+894-[   46.744754] sky-dbg3: tx_compl #4 num_msdus=1 status=0
+895-[   46.794242] sky-dbg3: tx_compl #5 num_msdus=1 status=0
+896-[   46.823247] sky-dbg3: tx_compl #6 num_msdus=1 status=0
+897-[   46.900445] sky-dbg3: tx_compl #7 num_msdus=1 status=0
+898-[   46.918637] [Networ][0x405b2e4a][03:00:20.615506] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+899-[   47.123170] [wlan_l][0x40971a7c][03:00:20.820042] wlan: [921:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 2
+900-[   47.309736] [wlan_l][0x40cdc2bb][03:00:21.006605] wlan: [921:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 3
+901-[   47.438286] [wlan_l][0x40f36b9d][03:00:21.135151] wlan: [921:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 4
+902-[   47.619231] [wlan_l][0x41286ec4][03:00:21.316099] wlan: [921:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 5
+903-[   49.465043] [wlan_l][0x4345329c][03:00:23.161911] wlan: [921:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 6
+904-[   53.004347] [Networ][0x47521a8c][03:00:26.701216] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+905:[   56.064698] wcd9370-codec sdw:2:0:0217:010a:00:4: Reached MAX_RETRY on port read
+906-[   56.066023] Unable to handle kernel NULL pointer dereference at virtual address 00000000000001f4
+907-[   56.066043] Mem abort info:
+908-[   56.066051]   ESR = 0x0000000096000004
+909-[   56.066059]   EC = 0x25: DABT (current EL), IL = 32 bits
+910-[   56.066068]   SET = 0, FnV = 0
+== after crash 20 lines ==
+[   56.066599] ---[ end trace 0000000000000000 ]---
+[   56.074812] genirq: exiting task "irq/178-soundwi" (389) is an active IRQ thread (irq 178)
+[   57.157105] sky-dsc-buffer: max_addr=299 slices=2
+[   59.006270] [Networ][0x4e307b06][03:00:32.703142] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   65.005877] [Networ][0x550e2b04][03:02:38.969557] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   71.006798] [Networ][0x5bec4244][03:02:44.970507] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   76.717698] [schedu][0x62755fc3][03:02:50.681407] wlan: [928:I:CMN_MLME] [03:00:50.404000] [NEIGH_RPT_REQ] VDEV[0]
+[   76.717760] [schedu][0x627564de][03:02:50.681475] wlan: [928:I:CMN_MLME] [03:00:50.411000] [NEIGH_RPT_RSP] VDEV[0] NO Ch update
+[   77.005172] [Networ][0x62c9986f][03:02:50.968883] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   83.009310] [Networ][0x69a89ecc][03:02:56.973021] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   89.011027] [Networ][0x7086ef89][03:03:02.974738] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   90.279652] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   90.282791] qcom_battmgr.pmic_glink_power_supply pmic_glink.power-supply.0: unknown notification: 0x50
+[   95.006004] [Networ][0x776346d3][03:03:08.969715] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[  101.009576] [Networ][0x7e4222b9][03:03:14.974661] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[  107.006480] [Networ][0x851f0a74][03:03:20.973086] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[  113.003932] [Networ][0x8bfc1b6d][03:03:26.971572] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[  119.003283] [Networ][0x92d9bab1][03:03:32.971624] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[  125.004807] [Networ][0x99b7fd14][03:03:38.973625] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[  131.002720] [Networ][0xa095307a][03:03:44.971860] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[  137.003911] [Networ][0xa77359d2][03:03:50.973270] wlan: [351:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+== uptime ==
+139.83
+== pipewire procs ==
+    481 Dsl  pipewire
+    482 Ssl  pipewire
+    483 Ssl  wireplumber
+    484 Ssl  pipewire-pulse
+== test amixer cget AW87389 (nonblocking) ==
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=on
+rc=0

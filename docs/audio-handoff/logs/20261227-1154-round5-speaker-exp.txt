@@ -1,0 +1,52 @@
+== values in current (HiFi) profile ==
+  RX_RX0 Digital Volume = 54
+  RX_RX1 Digital Volume = 54
+  RX_RX2 Digital Volume = 48
+  RX_RX0 Mix Digital Volume = 84
+  RX_RX1 Mix Digital Volume = 84
+  RX_RX2 Mix Digital Volume = 84
+  HPHL Switch = on
+  AUX_RDAC Switch = off
+  LO Switch = off
+  AW87389 Speaker Switch = off
+== switch to Speaker profile ==
+154	alsa_output.platform-sound.Speaker__Speaker__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+== values after switching to Speaker ==
+  RX_RX0 Digital Volume = 54
+  RX_RX1 Digital Volume = 54
+  RX_RX2 Digital Volume = 48
+  RX_RX0 Mix Digital Volume = 84
+  RX_RX1 Mix Digital Volume = 84
+  RX_RX2 Mix Digital Volume = 84
+  RX_MACRO RX0 MUX = 1
+  RX_MACRO RX1 MUX = 1
+  RX_MACRO RX2 MUX = 0
+  RX INT2_1 MIX1 INP0 = 5
+  RX INT2_1 MIX1 INP1 = 6
+  AUX_RDAC Switch = on
+  LO Switch = on
+  AW87389 Speaker Switch = on
+=== 02:54:48 TONE 1: Speaker profile default ===
+ 1 - Front Right
+Time per period = 5.032216
+=== 02:54:56 TONE 2: Speaker + explicit RX0/RX1 volume 84 ===
+ 1 - Front Right
+Time per period = 5.004577
+=== 02:55:05 TONE 3: RX2 input path (RX_MACRO RX2 MUX=AIF1_PB, INP0=RX2) ===
+  RX_MACRO RX2 MUX = 1
+  RX INT2_1 MIX1 INP0 = 7
+  RX_RX2 Digital Volume = 80
+  AW87389 Speaker Switch = on
+xrun_recovery failed: -4,Interrupted system call
+Transfer failed: Interrupted system call
+=== 02:55:21 dmesg ===
+[   84.739106] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[   84.758869] wcd9370-codec sdw:2:0:0217:010a:00:4: no active RX ports, check WCD mixer switches before open
+[   84.809156] wcd9370-codec sdw:3:0:0217:010a:00:3: no active TX ports, check WCD mixer switches before open
+[ 4682.865875] wcd9370-codec sdw:2:0:0217:010a:00:4: no active RX ports, check WCD mixer switches before open
+[ 4684.194522] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[ 4692.390526] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[ 4692.406527] wcd9370-codec sdw:2:0:0217:010a:00:4: no active RX ports, check WCD mixer switches before open
+[ 4864.338605] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[ 4880.695325] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[ 4880.764533] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
