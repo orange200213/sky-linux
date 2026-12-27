@@ -1,0 +1,82 @@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:/udTb4O3j/qKQBg9o9J1HTyfZeBI3LKSgkOXK+tbnjE.
+Please contact your system administrator.
+Add correct host key in /root/.ssh/known_hosts_sky to get rid of this message.
+Offending ED25519 key in /root/.ssh/known_hosts_sky:1
+  remove with:
+  ssh-keygen -f '/root/.ssh/known_hosts_sky' -R '192.168.7.1'
+Password authentication is disabled to avoid man-in-the-middle attacks.
+Keyboard-interactive authentication is disabled to avoid man-in-the-middle attacks.
+== uptime ==
+174.21
+== switch to Speaker profile ==
+62	alsa_output.platform-sound.Speaker__Speaker__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+== port switches (Speaker profile, before play) ==
+  LO Switch = on
+  CLSH PA Switch = on
+  RX_RX2 Digital Volume = 48
+  AW87389 Speaker Switch = on
+== speaker_regs before play ==
+inactive armed=1 off_pending=0
+=== 04:02:29 TONE A: 440Hz (Speaker) ===
+-- rx_macro regs --
+190: 00000065
+580: 00000024
+584: 00000018
+594: 000000dc
+5b4: 00000000
+5c0: 00000002
+5cc: 00000001
+-- wcd937x regs --
+3008: cf
+30b4: 01
+3128: 90
+3408: 07
+3409: 6c
+344f: 01
+3467: 07
+-- speaker_regs during A --
+00: 59
+01: 0d
+02: 0c
+03: 08
+04: 05
+05: 0a
+06: 0f
+07: 4e
+08: 09
+09: 08
+0a: 4b
+59: 58
+61: bb
+62: 80
+63: 29
+64: 58
+65: cd
+66: 3c
+67: 3b
+68: 39
+69: dd
+70: 80
+ 1 - Front Right
+Time per period = 5.050560
+=== 04:02:37 TONE B: 880Hz (Speaker) ===
+ 1 - Front Right
+Time per period = 4.997166
+== dmesg ==
+[    0.225590] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[    0.225650] sky-aw87389 1-0058: AW87389 chip ID 0x59 ready
+[  175.718559] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+== speaker_regs after ==
+00: 59
+01: 0d
+02: 0c
+03: 08
+== back to HiFi ==
+85	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED

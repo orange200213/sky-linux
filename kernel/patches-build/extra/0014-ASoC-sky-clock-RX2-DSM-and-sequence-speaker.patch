@@ -1,0 +1,162 @@
+Subject: [PATCH] ASoC: sky: clock the AUX DSM and separate speaker power transitions
+
+On LPASS 2.5+ RX2 has three extra SEC registers just as on the
+older layout. The current stride puts the SEC7 delay in SEC4 and
+the DSM clock in SEC7. On sky playback, 0x5b4/0x5c0/0x5cc read
+02/01/00. The register definitions and the SM4450 LPASS driver
+agree on 0x5c0 for SEC7 and 0x5cc for DSM_CTL. Also pass an
+unshifted one to write_field for the AUX Class H look-ahead bit.
+
+LO uses a fixed-width SoundWire port. With a 0xff DT width the
+Qualcomm controller leaves port_params zeroed. Do not program
+BLOCKCTRL1 with bps - 1 in that case (on the master even the
+port number would be zero). Keep programming the transport.
+Pair with the sky DT change to the 48 kHz DP4 sample interval.
+
+Keep the external PA off while AUX settles and hold the path up
+briefly after Off. Expose a locked, read-only Music snapshot to
+check the applied configuration without racing the I2C driver.
+
+---
+--- a/sound/soc/codecs/lpass-rx-macro.c
++++ b/sound/soc/codecs/lpass-rx-macro.c
+@@ -2387,7 +2387,7 @@
+ 				CDC_RX_RXn_CLSH_EN_MASK, 0x1);
+ 		break;
+ 	case INTERP_AUX:
+-		snd_soc_component_update_bits(component,
++		snd_soc_component_write_field(component,
+ 				CDC_RX_RXn_RX_PATH_CFG0(rx, 2),
+ 				CDC_RX_RX2_DLY_Z_EN_MASK, 1);
+ 		snd_soc_component_write_field(component,
+@@ -3838,7 +3838,8 @@
+ 	case LPASS_CODEC_VERSION_2_7:
+ 	case LPASS_CODEC_VERSION_2_8:
+ 		rx->rxn_reg_stride = 0xc0;
+-		rx->rxn_reg_stride2 = 0x0;
++		/* RX2 has SEC4..6 between SEC3 and SEC7 on both layouts. */
++		rx->rxn_reg_stride2 = 0xc;
+ 		def_count = ARRAY_SIZE(rx_defaults) + ARRAY_SIZE(rx_2_5_defaults);
+ 		reg_defaults = kmalloc_objs(struct reg_default, def_count);
+ 		if (!reg_defaults)
+--- a/drivers/soundwire/qcom.c
++++ b/drivers/soundwire/qcom.c
+@@ -1035,6 +1035,10 @@
+ 	struct qcom_swrm_ctrl *ctrl = to_qcom_sdw(bus);
+ 	u32 offset = ctrl->reg_layout[SWRM_OFFSET_DP_BLOCK_CTRL_1];
+ 
++	/* No port parameters for a fixed-width port (SWR_INVALID_PARAM). */
++	if (!p_params->bps)
++		return 0;
++
+ 	return ctrl->reg_write(ctrl, SWRM_DPn_BLOCK_CTRL_1(offset, p_params->num),
+ 				p_params->bps - 1);
+ }
+--- a/drivers/soundwire/stream.c
++++ b/drivers/soundwire/stream.c
+@@ -187,7 +187,8 @@
+ 		return ret;
+ 	}
+ 
+-	if (!read_only_wordlength) {
++	/* A controller may omit the width for a fixed-width port. */
++	if (!read_only_wordlength && p_params->bps) {
+ 		/* Program DPN_BlockCtrl1 register */
+ 		ret = sdw_write_no_pm(s_rt->slave, addr2, (p_params->bps - 1));
+ 		if (ret < 0) {
+--- a/sound/soc/codecs/sky-aw87389.c
++++ b/sound/soc/codecs/sky-aw87389.c
+@@ -8,6 +8,7 @@
+ #include <linux/module.h>
+ #include <linux/mutex.h>
+ #include <linux/of.h>
++#include <linux/sysfs.h>
+ #include <sound/soc.h>
+ #include <sound/soc-dapm.h>
+ 
+@@ -107,8 +108,15 @@
+ 	struct i2c_client *client = amp->client;
+ 	int i, ret;
+ 
+-	if (!amp->powered || !amp->armed)
+-		return (amp->running || amp->off_pending) ? sky_amp_off(amp) : 0;
++	if (!amp->powered || !amp->armed) {
++		if (!amp->running && !amp->off_pending)
++			return 0;
++
++		ret = sky_amp_off(amp);
++		/* Keep the AUX bias stable until the external PA has stopped. */
++		usleep_range(4000, 5000);
++		return ret;
++	}
+ 	if (amp->off_pending) {
+ 		ret = sky_amp_off(amp);
+ 		if (ret) {
+@@ -119,6 +127,8 @@
+ 	if (amp->running)
+ 		return 0;
+ 
++	/* Let the WCD AUX PGA settle before enabling the external PA. */
++	usleep_range(4000, 5000);
+ 	for (i = 0; i < sizeof(amp->music); i += 2) {
+ 		ret = i2c_smbus_write_byte_data(client, amp->music[i], amp->music[i + 1]);
+ 		if (ret < 0)
+@@ -132,6 +142,8 @@
+ 		goto fail;
+ 	}
+ 
++	/* DAPM POST_PMU precedes the RX DAI's digital unmute. */
++	usleep_range(2000, 3000);
+ 	amp->running = true;
+ 	dev_info(&client->dev, "AW87389 Music, SYSCTRL=%#x\n", ret);
+ 	return 0;
+@@ -183,6 +195,41 @@
+ 	ret = sky_amp_sync(amp);
+ 	return ret ?: changed;
+ }
++
++/* Only read documented configuration and status, never SYSINT. */
++static ssize_t speaker_regs_show(struct device *dev, struct device_attribute *attr, char *buf)
++{
++	static const u8 regs[] = {
++		0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
++		0x08, 0x09, 0x0a, 0x59, 0x61, 0x62, 0x63, 0x64,
++		0x65, 0x66, 0x67, 0x68, 0x69, 0x70,
++	};
++	struct sky_amp *amp = dev_get_drvdata(dev);
++	int i, val, len = 0;
++
++	guard(mutex)(&amp->lock);
++	if (!amp->present)
++		return -ENODEV;
++	if (!amp->running)
++		return sysfs_emit(buf, "inactive armed=%d off_pending=%d\n",
++				  amp->armed, amp->off_pending);
++
++	for (i = 0; i < ARRAY_SIZE(regs); i++) {
++		val = i2c_smbus_read_byte_data(amp->client, regs[i]);
++		if (val < 0)
++			return val;
++		len += sysfs_emit_at(buf, len, "%02x: %02x\n", regs[i], val);
++	}
++
++	return len;
++}
++static DEVICE_ATTR_RO(speaker_regs);
++
++static struct attribute *sky_amp_attrs[] = {
++	&dev_attr_speaker_regs.attr,
++	NULL,
++};
++ATTRIBUTE_GROUPS(sky_amp);
+ 
+ static const struct snd_kcontrol_new sky_controls[] = {
+ 	SOC_SINGLE_BOOL_EXT("AW87389 Speaker Switch", 0, sky_speaker_get, sky_speaker_put),
+@@ -258,6 +305,7 @@
+ 	.driver = {
+ 		.name = "sky-aw87389",
+ 		.of_match_table = sky_amp_of_match,
++		.dev_groups = sky_amp_groups,
+ 	},
+ 	.probe = sky_amp_probe,
+ 	.remove = sky_amp_shutdown,

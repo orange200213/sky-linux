@@ -761,3 +761,32 @@ VA DMIC 脚本也已就绪）。**未完成**：喇叭（AW87xxx 智能 PA，I2C
   `CLSH PA`/`DSD` switches 的作用）与 AW87389 输入静音原因，并给出可验证的 amixer/补丁步骤。
   状态收集日志：`logs/20261227-speaker-status-collect.txt`、`logs/20261227-1235-speaker-switch-state.txt`、
   `logs/20261227-1231-speaker-retest.txt`、`logs/20261227-1233-speaker-exp2.txt`。
+
+## 15. 进展记录（2026-12-27 13:0x，Codex 第六轮 0014 上机验收 — 喇叭出声 🎉）
+
+已并入 Codex 第六轮产物并上机：
+* `kernel/patches-build/extra/0014-ASoC-sky-clock-RX2-DSM-and-sequence-speaker.patch`：
+  - `lpass-rx-macro.c`：2.5+ 版本 `rxn_reg_stride2 = 0xc`（RX2 的 SEC4..6 在 SEC3 与 SEC7 之间，
+    **DSM_CTL 实际在 0x5cc、SEC7 在 0x5c0**，之前 DSM 时钟写到 0x5c0 被写错位置）；
+    `rx_macro_config_classh()` INTERP_AUX 分支改用 `snd_soc_component_write_field`（参数错位修正）；
+  - `drivers/soundwire/qcom.c` + `stream.c`：固定宽度端口（`p_params->bps == 0`）不写 BLOCKCTRL1；
+  - `sky-aw87389.c`：开 Music 前 4 ms、之后 2 ms、Off 后 4 ms 延时（AUX 稳定 / 消除 pop），
+    新增只读 sysfs `/sys/bus/i2c/devices/1-0058/speaker_regs`（持锁快照，便于核对写入）。
+* `dts/sm4450-xiaomi-sky.dts`：`swr_rx` 的 `qcom,ports-sinterval` 第 4 项（DP4 = LO/AUX）
+  0x03 → 0x07（48 kHz 帧每 8 slot），配合 bps=0 的固定宽度处理。
+* `rootfs/.../Speaker.conf`：verb 里先把 `RX_RX2 Digital Volume` 压到 0（探测/PCM 打开时不漏音），
+  Speaker device Enable 时再设 48 并 arm PA；Disable 时先 0、`usleep 5000` 再关 AW87389；
+  同时选 `CLSH PA Switch=1` + `LO Switch=1`。
+* `tools/m11-audio-mix.sh`：`speaker` 加 `CLSH PA Switch`、新增 `speaker-lo` 对照模式、`status` 增加
+  rx_macro/wcd937x 关键寄存器 + `speaker_regs` 打印。
+
+上机实测（`logs/20261227-1302-round6-speaker-test.txt`）：
+* 播放中 rx_macro：`0x580`=0x24、`0x584`=0x18、`0x594`=0xdc、`0x5c0`=0x02（SEC7）、**`0x5cc`=0x01（DSM_CLK_EN）**；
+  wcd937x：`0x30b4`=0x01、`0x3128`=0x90、`0x3008`=0xcf 等；`speaker_regs` 读回与 ACF Music 22 对完全一致
+  （`01=0d`、`61=bb … 69=dd`、`70=80`）；dmesg `AW87389 Music, SYSCTRL=0xd`，无 Parity/无 `no active RX ports`。
+* **用户听感确认：喇叭出声（04:02:29 440 Hz / 04:02:37 880 Hz），且没有爆音** ✅。
+* 另外 `sky-reboot-fastboot` 流程也顺带复验：Debian → fastboot → `fastboot boot` 新镜像正常
+  （这次 systemd 关机等待约 100 s，重启后 WiFi 也自动连回）。
+
+**M11 结论**：耳机（HPH）✅ 出声清晰、喇叭（AW87389 + WCD937x AUX）✅ 出声无 pop、AMIC1 采集 ✅、
+UCM HiFi/Speaker + PipeWire/WirePlumber ✅、BT A2DP 插件就绪（待耳机实测）。
