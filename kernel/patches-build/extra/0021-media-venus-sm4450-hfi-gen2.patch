@@ -1,0 +1,666 @@
+Subject: [PATCH] media: venus: speak HFI Gen2 for SM4450 core bring-up
+
+Keep the AR50-Lite register, PM and static codec tables. Ravelin's
+firmware uses Gen2 system packets even though the hardware uses the
+Venus 4xx platform helpers. Select the wire format independently.
+
+Cover boot, image version, firmware logging, power control and PC_PREP.
+Reject legacy session traffic until Gen2 session support is available.
+Keep the SM4450 queue diagnostics from 0019/0020 for board validation.
+
+Link: https://android.googlesource.com/kernel/msm-extra/video-driver/+/85e9602320ab8f3df05aeda7c18efbabc41911b0/driver/vidc/src/hfi_packet.c
+Link: https://android.googlesource.com/kernel/msm-extra/video-driver/+/85e9602320ab8f3df05aeda7c18efbabc41911b0/driver/vidc/src/venus_hfi.c
+---
+diff --git a/drivers/media/platform/qcom/venus/Makefile b/drivers/media/platform/qcom/venus/Makefile
+--- a/drivers/media/platform/qcom/venus/Makefile
++++ b/drivers/media/platform/qcom/venus/Makefile
+@@ -3,7 +3,7 @@
+ 
+ venus-core-objs += core.o helpers.o firmware.o \
+ 		   hfi_venus.o hfi_msgs.o hfi_cmds.o hfi.o \
+-		   hfi_parser.o pm_helpers.o dbgfs.o \
++		   hfi_parser.o hfi_gen2.o pm_helpers.o dbgfs.o \
+ 		   hfi_platform.o hfi_platform_v4.o \
+ 		   hfi_platform_v6.o hfi_plat_bufs_v6.o \
+ 
+diff --git a/drivers/media/platform/qcom/venus/core.h b/drivers/media/platform/qcom/venus/core.h
+--- a/drivers/media/platform/qcom/venus/core.h
++++ b/drivers/media/platform/qcom/venus/core.h
+@@ -93,6 +93,7 @@
+ 	const char * const resets[VIDC_RESETS_NUM_MAX];
+ 	unsigned int resets_num;
+ 	enum hfi_version hfi_version;
++	bool hfi_gen2; /* Wire protocol independent of the hardware generation */
+ 	enum vpu_version vpu_version;
+ 	u8 num_vpp_pipes;
+ 	u32 max_load;
+diff --git a/drivers/media/platform/qcom/venus/core.c b/drivers/media/platform/qcom/venus/core.c
+--- a/drivers/media/platform/qcom/venus/core.c
++++ b/drivers/media/platform/qcom/venus/core.c
+@@ -487,16 +487,22 @@
+ 		goto err_venus_shutdown;
+ 
+ 	ret = venus_firmware_check(core);
++	if (core->trace_init)
++		dev_info(dev, "T2r3 firmware_check=%d\n", ret);
+ 	if (ret)
+ 		goto err_core_deinit;
+ 
+ 	if (core->res->dec_nodename || core->res->enc_nodename) {
+ 		ret = venus_add_dynamic_nodes(core);
++		if (core->trace_init)
++			dev_info(dev, "T2r3 dynamic nodes=%d\n", ret);
+ 		if (ret)
+ 			goto err_core_deinit;
+ 	}
+ 
+ 	ret = of_platform_populate(dev->of_node, NULL, NULL, dev);
++	if (core->trace_init)
++		dev_info(dev, "T2r3 populate=%d\n", ret);
+ 	if (ret)
+ 		goto err_remove_dynamic_nodes;
+ 
+@@ -519,6 +525,9 @@
+ 	}
+ 
+ 	venus_dbgfs_init(core);
++	if (core->res->hfi_gen2)
++		dev_info(dev, "T2r3 Gen2 probe complete dec=%#lx enc=%#lx\n",
++			 core->dec_codecs, core->enc_codecs);
+ 
+ 	return 0;
+ 
+@@ -1185,6 +1194,7 @@
+ };
+ 
+ static const struct venus_resources sm4450_res = {
++	.hfi_gen2 = true,
+ 	.bw_tbl_dec = qcm2290_bw_table_dec,
+ 	.bw_tbl_dec_size = ARRAY_SIZE(qcm2290_bw_table_dec),
+ 	.bw_tbl_enc = qcm2290_bw_table_enc,
+diff --git a/drivers/media/platform/qcom/venus/vdec.c b/drivers/media/platform/qcom/venus/vdec.c
+--- a/drivers/media/platform/qcom/venus/vdec.c
++++ b/drivers/media/platform/qcom/venus/vdec.c
+@@ -1817,6 +1817,9 @@
+ 	core->dev_dec = dev;
+ 
+ 	video_set_drvdata(vdev, core);
++	if (core->res->hfi_gen2)
++		dev_info(dev, "T2r3 registered %s /dev/%s\n",
++			 vdev->name, video_device_node_name(vdev));
+ 	pm_runtime_set_autosuspend_delay(dev, 2000);
+ 	pm_runtime_use_autosuspend(dev);
+ 	pm_runtime_enable(dev);
+diff --git a/drivers/media/platform/qcom/venus/venc.c b/drivers/media/platform/qcom/venus/venc.c
+--- a/drivers/media/platform/qcom/venus/venc.c
++++ b/drivers/media/platform/qcom/venus/venc.c
+@@ -1593,6 +1593,9 @@
+ 	core->dev_enc = dev;
+ 
+ 	video_set_drvdata(vdev, core);
++	if (core->res->hfi_gen2)
++		dev_info(dev, "T2r3 registered %s /dev/%s\n",
++			 vdev->name, video_device_node_name(vdev));
+ 	pm_runtime_set_autosuspend_delay(dev, 2000);
+ 	pm_runtime_use_autosuspend(dev);
+ 	pm_runtime_enable(dev);
+diff --git a/drivers/media/platform/qcom/venus/hfi_parser.c b/drivers/media/platform/qcom/venus/hfi_parser.c
+--- a/drivers/media/platform/qcom/venus/hfi_parser.c
++++ b/drivers/media/platform/qcom/venus/hfi_parser.c
+@@ -261,7 +261,7 @@
+ 	}
+ }
+ 
+-static int hfi_platform_parser(struct venus_core *core, struct venus_inst *inst)
++int hfi_platform_parser(struct venus_core *core, struct venus_inst *inst)
+ {
+ 	const struct hfi_platform *plat;
+ 	const struct hfi_plat_caps *caps = NULL;
+diff --git a/drivers/media/platform/qcom/venus/hfi_parser.h b/drivers/media/platform/qcom/venus/hfi_parser.h
+--- a/drivers/media/platform/qcom/venus/hfi_parser.h
++++ b/drivers/media/platform/qcom/venus/hfi_parser.h
+@@ -5,6 +5,7 @@
+ 
+ #include "core.h"
+ 
++int hfi_platform_parser(struct venus_core *core, struct venus_inst *inst);
+ u32 hfi_parser(struct venus_core *core, struct venus_inst *inst,
+ 	       void *buf, u32 size);
+ 
+diff --git a/drivers/media/platform/qcom/venus/hfi_gen2.h b/drivers/media/platform/qcom/venus/hfi_gen2.h
+new file mode 100644
+--- /dev/null
++++ b/drivers/media/platform/qcom/venus/hfi_gen2.h
+@@ -0,0 +1,54 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef __VENUS_HFI_GEN2_H__
++#define __VENUS_HFI_GEN2_H__
++
++#include <linux/types.h>
++
++struct venus_core;
++
++enum venus_gen2_cmd {
++	GEN2_INIT,
++	GEN2_VERSION,
++	GEN2_DEBUG,
++	GEN2_POWER,
++	GEN2_PC_PREP,
++};
++
++struct venus_gen2_state {
++	u32 header_id;
++	u32 packet_id;
++	bool pending;
++};
++
++struct venus_gen2_header {
++	u32 size;
++	u32 session_id;
++	u32 header_id;
++	u32 reserved[4];
++	u32 num_packets;
++};
++
++struct venus_gen2_packet {
++	u32 size;
++	u32 type;
++	u32 flags;
++	u32 payload_info;
++	u32 port;
++	u32 packet_id;
++	u32 reserved[2];
++};
++
++/* At most two properties, each with at most one word of payload. */
++struct venus_gen2_msg {
++	struct venus_gen2_header hdr;
++	struct {
++		struct venus_gen2_packet pkt;
++		u32 value;
++	} sub[2];
++};
++
++void venus_gen2_build(struct venus_gen2_state *state, struct venus_gen2_msg *msg,
++		      enum venus_gen2_cmd cmd);
++int venus_gen2_response(struct venus_core *core, const void *buf, size_t len, bool trace);
++
++#endif
+diff --git a/drivers/media/platform/qcom/venus/hfi_gen2.c b/drivers/media/platform/qcom/venus/hfi_gen2.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/media/platform/qcom/venus/hfi_gen2.c
+@@ -0,0 +1,165 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* HFI Gen2 system messages for AR50-Lite on SM4450. */
++
++#include <linux/ctype.h>
++
++#include "core.h"
++#include "hfi_gen2.h"
++
++#define GEN2_CMD_INIT			0x01000001
++#define GEN2_CMD_PC_PREP		0x01000002
++#define GEN2_PROP_VERSION		0x03000001
++#define GEN2_PROP_POWER			0x03000002
++#define GEN2_PROP_DEBUG_CONFIG		0x0300000a
++#define GEN2_PROP_DEBUG_LEVEL		0x0300000b
++#define GEN2_SYS_ERROR_FATAL		0x05000003
++
++#define GEN2_HOST_INTERRUPT		BIT(0)
++#define GEN2_HOST_RESPONSE		BIT(1)
++#define GEN2_HOST_NON_DISCARDABLE	BIT(2)
++#define GEN2_HOST_GET			BIT(3)
++#define GEN2_FW_SUCCESS			BIT(0)
++#define GEN2_FW_SESSION_ERROR		BIT(2)
++#define GEN2_FW_SYSTEM_ERROR		BIT(3)
++
++#define GEN2_PAYLOAD_NONE		0
++#define GEN2_PAYLOAD_U32		1
++#define GEN2_PAYLOAD_U32_ENUM		9
++#define GEN2_ARCH_LX			1
++#define GEN2_DEBUG_ERROR_FATAL		(BIT(0) | BIT(1))
++
++static_assert(sizeof(struct venus_gen2_header) == 32);
++static_assert(sizeof(struct venus_gen2_packet) == 32);
++static_assert(sizeof(struct venus_gen2_msg) == 104);
++
++static void gen2_add(struct venus_gen2_state *state, struct venus_gen2_msg *msg,
++		     u32 type, u32 flags, u32 payload, u32 value)
++{
++	u32 index = msg->hdr.num_packets++;
++	struct venus_gen2_packet *pkt = &msg->sub[index].pkt;
++
++	pkt->size = sizeof(*pkt);
++	pkt->type = type;
++	pkt->flags = flags;
++	pkt->payload_info = payload;
++	pkt->packet_id = state->packet_id++;
++	if (payload != GEN2_PAYLOAD_NONE) {
++		pkt->size += sizeof(value);
++		msg->sub[index].value = value;
++	}
++	msg->hdr.size += pkt->size;
++}
++
++void venus_gen2_build(struct venus_gen2_state *state, struct venus_gen2_msg *msg,
++		      enum venus_gen2_cmd cmd)
++{
++	u32 reply = GEN2_HOST_INTERRUPT | GEN2_HOST_RESPONSE;
++
++	memset(msg, 0, sizeof(*msg));
++	msg->hdr.header_id = state->header_id++;
++	msg->hdr.size = sizeof(msg->hdr);
++
++	switch (cmd) {
++	case GEN2_INIT:
++		gen2_add(state, msg, GEN2_CMD_INIT, reply | GEN2_HOST_NON_DISCARDABLE,
++			 GEN2_PAYLOAD_U32, GEN2_ARCH_LX);
++		break;
++	case GEN2_VERSION:
++		gen2_add(state, msg, GEN2_PROP_VERSION, reply | GEN2_HOST_GET,
++			 GEN2_PAYLOAD_NONE, 0);
++		break;
++	case GEN2_DEBUG:
++		gen2_add(state, msg, GEN2_PROP_DEBUG_CONFIG, 0, GEN2_PAYLOAD_U32_ENUM, 0);
++		gen2_add(state, msg, GEN2_PROP_DEBUG_LEVEL, 0, GEN2_PAYLOAD_U32_ENUM,
++			 GEN2_DEBUG_ERROR_FATAL);
++		break;
++	case GEN2_POWER:
++		/* No codec GDSC handoff at probe. Keep intra-frame collapse off. */
++		gen2_add(state, msg, GEN2_PROP_POWER, 0, GEN2_PAYLOAD_U32, 0);
++		break;
++	case GEN2_PC_PREP:
++		gen2_add(state, msg, GEN2_CMD_PC_PREP, 0, GEN2_PAYLOAD_NONE, 0);
++		break;
++	}
++}
++
++static void gen2_version(struct venus_core *core, const struct venus_gen2_packet *pkt)
++{
++	const u8 *data = (const u8 *)(pkt + 1);
++	size_t i, len = min_t(size_t, pkt->size - sizeof(*pkt), 128);
++	char version[129], *tag;
++	u32 major, minor;
++
++	/* Firmware strings may have embedded NUL padding. */
++	for (i = 0; i < len; i++)
++		version[i] = isprint(data[i]) ? data[i] : ' ';
++	version[i] = '\0';
++	tag = strstr(version, "video-firmware.");
++	if (tag && sscanf(tag, "video-firmware.%u.%u", &major, &minor) == 2) {
++		core->venus_ver.major = major;
++		core->venus_ver.minor = minor;
++		/* The suffix after '-' is a git hash. */
++		core->venus_ver.rev = 0;
++	}
++	dev_info_ratelimited(core->dev, "T2r3 IMAGE_VERSION %s\n", strim(version));
++}
++
++/* Return 1 only for successful system init, 0 for other system replies. */
++int venus_gen2_response(struct venus_core *core, const void *buf, size_t len, bool trace)
++{
++	const struct venus_gen2_header *hdr = buf;
++	const struct venus_gen2_packet *pkt;
++	const struct venus_gen2_packet *version = NULL;
++	const u8 *pos;
++	bool init = false;
++	u32 i;
++
++	if (len < sizeof(*hdr) || hdr->size != len || !hdr->num_packets)
++		return -EBADMSG;
++
++	pos = (const u8 *)(hdr + 1);
++	len -= sizeof(*hdr);
++	for (i = 0; i < hdr->num_packets; i++) {
++		pkt = (const void *)pos;
++		if (len < sizeof(*pkt) || pkt->size < sizeof(*pkt) ||
++		    pkt->size > len || !IS_ALIGNED(pkt->size, sizeof(u32)))
++			return -EBADMSG;
++
++		if (trace)
++			dev_info_ratelimited(core->dev,
++					     "T2r3 rx hdr=%u sid=%#x id=%u type=%#x flags=%#x bytes=%u\n",
++					     hdr->header_id, hdr->session_id, pkt->packet_id,
++					     pkt->type, pkt->flags, pkt->size);
++
++		if ((pkt->flags & GEN2_FW_SYSTEM_ERROR) || (pkt->type >> 24) == 0x05) {
++			dev_err_ratelimited(core->dev, "T2r3 %s type=%#x flags=%#x\n",
++					    pkt->type == GEN2_SYS_ERROR_FATAL ?
++					    "HFI_SYS_ERROR_FATAL" : "system error",
++					    pkt->type, pkt->flags);
++			return -EIO;
++		}
++		if (hdr->session_id || (pkt->flags & GEN2_FW_SESSION_ERROR))
++			return -EPROTO;
++
++		switch (pkt->type) {
++		case GEN2_CMD_INIT:
++			if (!(pkt->flags & GEN2_FW_SUCCESS))
++				return -EIO;
++			init = true;
++			break;
++		case GEN2_PROP_VERSION:
++			version = pkt;
++			break;
++		}
++
++		len -= pkt->size;
++		pos += pkt->size;
++	}
++
++	if (len)
++		return -EBADMSG;
++	if (version)
++		gen2_version(core, version);
++
++	return init;
++}
+diff --git a/drivers/media/platform/qcom/venus/hfi_venus.c b/drivers/media/platform/qcom/venus/hfi_venus.c
+--- a/drivers/media/platform/qcom/venus/hfi_venus.c
++++ b/drivers/media/platform/qcom/venus/hfi_venus.c
+@@ -14,6 +14,8 @@
+ 
+ #include "core.h"
+ #include "hfi_cmds.h"
++#include "hfi_gen2.h"
++#include "hfi_parser.h"
+ #include "hfi_msgs.h"
+ #include "hfi_venus.h"
+ #include "hfi_venus_io.h"
+@@ -115,6 +117,7 @@
+ 	struct venus_core *core;
+ 	u32 irq_status;
+ 	u32 last_packet_type;
++	struct venus_gen2_state gen2;
+ 	u32 init_cmds;
+ 	u32 init_kicks;
+ 	atomic_t init_irqs;
+@@ -165,7 +168,7 @@
+ 			u32 *words = q->qmem.kva;
+ 
+ 			dma_rmb();
+-			dev_info(core->dev, "T2r1 pending msg type=%#x bytes=%u\n",
++			dev_info(core->dev, "T2r1 pending msg word1=%#x bytes=%u\n",
+ 				 READ_ONCE(words[rd + 1]), READ_ONCE(words[rd]));
+ 		}
+ 	}
+@@ -388,6 +391,9 @@
+ 		return -ENODATA;
+ 	}
+ 
++	if (hdev->core->res->hfi_gen2 && (rd_idx >= qsize || wr_idx >= qsize))
++		return -EBADMSG;
++
+ 	rd_ptr = (u32 *)(queue->qmem.kva + (rd_idx << 2));
+ 
+ 	if (rd_ptr < (u32 *)queue->qmem.kva ||
+@@ -395,6 +401,12 @@
+ 		return -EINVAL;
+ 
+ 	dwords = *rd_ptr >> 2;
++	if (hdev->core->res->hfi_gen2) {
++		u32 available = wr_idx >= rd_idx ? wr_idx - rd_idx : qsize - rd_idx + wr_idx;
++
++		if (dwords > available || dwords > IFACEQ_VAR_HUGE_PKT_SIZE / 4)
++			return -EBADMSG;
++	}
+ 	if (!dwords)
+ 		return -EINVAL;
+ 
+@@ -415,6 +427,8 @@
+ 			memcpy(pkt + len, queue->qmem.kva, new_rd_idx << 2);
+ 		}
+ 		pkt_hdr = (struct hfi_pkt_hdr *)(pkt);
++		if (hdev->core->res->hfi_gen2 && pkt_hdr->size != dwords * sizeof(u32))
++			return -EBADMSG;
+ 		if ((pkt_hdr->size >> 2) != dwords)
+ 			return -EINVAL;
+ 	} else {
+@@ -513,7 +527,10 @@
+ 		return -EINVAL;
+ 
+ 	cmd_packet = (struct hfi_pkt_hdr *)pkt;
+-	hdev->last_packet_type = cmd_packet->pkt_type;
++	if (hdev->core->res->hfi_gen2)
++		hdev->last_packet_type = ((struct venus_gen2_msg *)pkt)->sub[0].pkt.type;
++	else
++		hdev->last_packet_type = cmd_packet->pkt_type;
+ 
+ 	queue = &hdev->queues[IFACEQ_CMD_IDX];
+ 
+@@ -541,7 +558,7 @@
+ 		WRITE_ONCE(hdev->init_cmds, hdev->init_cmds + 1);
+ 		WRITE_ONCE(hdev->init_kicks, hdev->init_kicks + rx_req);
+ 		dev_info_ratelimited(dev, "T2r1 cmd[%u] type=%#x bytes=%u kick=%u\n",
+-				     hdev->init_cmds, cmd_packet->pkt_type,
++				     hdev->init_cmds, hdev->last_packet_type,
+ 				     cmd_packet->size, rx_req);
+ 	}
+ 
+@@ -551,9 +568,56 @@
+ static int venus_iface_cmdq_write(struct venus_hfi_device *hdev, void *pkt, bool sync)
+ {
+ 	int ret;
++
++	/* Never send a legacy session, property or test packet to Gen2. */
++	if (hdev->core->res->hfi_gen2)
++		return -EOPNOTSUPP;
+ 
+ 	mutex_lock(&hdev->lock);
+ 	ret = venus_iface_cmdq_write_nolock(hdev, pkt, sync);
++	mutex_unlock(&hdev->lock);
++
++	return ret;
++}
++
++static int venus_gen2_send(struct venus_hfi_device *hdev, enum venus_gen2_cmd cmd)
++{
++	struct venus_core *core = hdev->core;
++	struct venus_gen2_msg msg;
++	int ret;
++
++	lockdep_assert_held(&hdev->lock);
++	venus_gen2_build(&hdev->gen2, &msg, cmd);
++	ret = venus_iface_cmdq_write_nolock(hdev, &msg, false);
++	if (READ_ONCE(core->trace_init))
++		dev_info(core->dev, "T2r3 tx hdr=%u id=%u type=%#x flags=%#x count=%u bytes=%u ret=%d\n",
++			 msg.hdr.header_id, msg.sub[0].pkt.packet_id, msg.sub[0].pkt.type,
++			 msg.sub[0].pkt.flags, msg.hdr.num_packets, msg.hdr.size, ret);
++
++	return ret;
++}
++
++static int venus_gen2_init(struct venus_hfi_device *hdev)
++{
++	struct venus_core *core = hdev->core;
++	int ret;
++
++	mutex_lock(&hdev->lock);
++	if (core->trace_init)
++		venus_hfi_trace_init(core, "before Gen2 SYS_INIT");
++	core->error = HFI_ERR_NONE;
++	hdev->gen2.pending = true;
++	ret = venus_gen2_send(hdev, GEN2_INIT);
++	if (!ret)
++		ret = venus_gen2_send(hdev, GEN2_VERSION);
++	if (!ret)
++		ret = venus_gen2_send(hdev, GEN2_DEBUG);
++	if (!ret)
++		ret = venus_gen2_send(hdev, GEN2_POWER);
++	if (ret)
++		hdev->gen2.pending = false;
++	if (core->trace_init)
++		venus_hfi_trace_init(core, "after Gen2 commands");
+ 	mutex_unlock(&hdev->lock);
+ 
+ 	return ret;
+@@ -1127,6 +1191,16 @@
+ 	while (!venus_iface_dbgq_read(hdev, packet)) {
+ 		struct hfi_msg_sys_coverage_pkt *pkt = packet;
+ 
++		if (hdev->core->res->hfi_gen2) {
++			/* Gen2 debug header: size, level and two reserved words. */
++			const u32 *data = packet;
++
++			if (data[0] > 16)
++				dev_dbg(dev, VDBGFW "%.*s", (int)data[0] - 16,
++					(const char *)(data + 4));
++			continue;
++		}
++
+ 		if (pkt->hdr.pkt_type != HFI_MSG_SYS_COV) {
+ 			struct hfi_msg_sys_debug_pkt *pkt = packet;
+ 
+@@ -1143,6 +1217,14 @@
+ 	int ret;
+ 
+ 	init_completion(&hdev->pwr_collapse_prep);
++
++	if (hdev->core->res->hfi_gen2) {
++		/* AR50-Lite polls PC_READY instead of waiting for a reply. */
++		mutex_lock(&hdev->lock);
++		ret = venus_gen2_send(hdev, GEN2_PC_PREP);
++		mutex_unlock(&hdev->lock);
++		return ret;
++	}
+ 
+ 	pkt_sys_pc_prep(&pkt);
+ 
+@@ -1221,6 +1303,51 @@
+ 	venus_sfr_print(hdev);
+ }
+ 
++static void venus_gen2_process_queue(struct venus_hfi_device *hdev)
++{
++	struct venus_core *core = hdev->core;
++	struct venus_gen2_header *hdr = (void *)hdev->pkt_buf;
++	struct hfi_sfr *sfr = hdev->sfr.kva;
++	bool init = false;
++	int ret;
++
++	/* hfi_core_init holds core->lock while waiting for this IRQ. */
++	mutex_lock(&hdev->lock);
++	while (!(ret = venus_iface_msgq_read_nolock(hdev, hdr))) {
++		bool trace = READ_ONCE(core->trace_init) &&
++			     atomic_inc_return(&hdev->init_msgs) <= 16;
++
++		/* venus_read_queue verified the exact byte count against the ring. */
++		ret = venus_gen2_response(core, hdr, hdr->size, trace);
++		if (ret < 0)
++			break;
++		if (ret > 0)
++			init = true;
++	}
++
++	if (ret == -ENODATA)
++		ret = 0;
++	if (!ret && init && hdev->gen2.pending)
++		ret = hfi_platform_parser(core, NULL);
++	if (ret) {
++		dev_err_ratelimited(core->dev, "T2r3 Gen2 response failed (%d)\n", ret);
++		if (sfr && READ_ONCE(sfr->buf_size) && sfr->data[0])
++			dev_info_ratelimited(core->dev, "T2r3 SFR=%.160s\n", sfr->data);
++		hdev->state = VENUS_STATE_DEINIT;
++	}
++
++	/* A later error in this batch takes precedence over an INIT ack. */
++	if (hdev->gen2.pending && (init || ret)) {
++		hdev->gen2.pending = false;
++		core->error = ret ? HFI_ERR_SYS_FATAL : HFI_ERR_NONE;
++		if (READ_ONCE(core->trace_init))
++			dev_info(core->dev, "T2r3 SYS_INIT done ret=%d codecs=%u\n",
++				 ret, core->codecs_count);
++		complete(&core->done);
++	}
++	mutex_unlock(&hdev->lock);
++}
++
+ static irqreturn_t venus_isr_thread(struct venus_core *core)
+ {
+ 	struct venus_hfi_device *hdev = to_hfi_priv(core);
+@@ -1232,6 +1359,12 @@
+ 		return IRQ_NONE;
+ 
+ 	res = hdev->core->res;
++	if (res->hfi_gen2) {
++		venus_gen2_process_queue(hdev);
++		venus_flush_debug_queue(hdev);
++		return IRQ_HANDLED;
++	}
++
+ 	pkt = hdev->pkt_buf;
+ 
+ 	while (!venus_iface_msgq_read(hdev, pkt)) {
+@@ -1323,9 +1456,11 @@
+ 	struct hfi_sys_init_pkt pkt;
+ 	int ret;
+ 
++	venus_set_state(hdev, VENUS_STATE_INIT);
++	if (core->res->hfi_gen2)
++		return venus_gen2_init(hdev);
++
+ 	pkt_sys_init(&pkt, HFI_VIDEO_ARCH_OX);
+-
+-	venus_set_state(hdev, VENUS_STATE_INIT);
+ 	if (core->trace_init) {
+ 		dev_info(dev, "T2r2 SYS_INIT tx=%08x %08x %08x\n",
+ 			 pkt.hdr.size, pkt.hdr.pkt_type, pkt.arch_type);
+@@ -1381,6 +1516,9 @@
+ 	struct venus_hfi_device *hdev = to_hfi_priv(inst->core);
+ 	struct hfi_session_init_pkt pkt;
+ 	int ret;
++
++	if (inst->core->res->hfi_gen2)
++		return -EOPNOTSUPP;
+ 
+ 	ret = venus_sys_set_debug(hdev, venus_fw_debug);
+ 	if (ret)
+@@ -1760,8 +1898,11 @@
+ 	}
+ 
+ 	ctrl_status = readl(cpu_cs_base + CPU_CS_SCIACMDARG0);
+-	if (ctrl_status & CPU_CS_SCIACMDARG0_PC_READY)
++	if (ctrl_status & CPU_CS_SCIACMDARG0_PC_READY) {
++		if (READ_ONCE(core->trace_init))
++			dev_info(dev, "T2r3 PC_READY already set\n");
+ 		goto power_off;
++	}
+ 
+ 	/*
+ 	 * Power collapse sequence for Venus 3xx and 4xx versions:
+@@ -1786,11 +1927,17 @@
+ 
+ 	ret = readx_poll_timeout(venus_cpu_idle_and_pc_ready, hdev, val, val,
+ 				 1500, 100 * 1500);
++	if (READ_ONCE(core->trace_init))
++		dev_info(dev, "T2r3 PC_READY poll=%d\n", ret);
+ 	if (ret)
+ 		return ret;
+ 
+ power_off:
+ 	mutex_lock(&hdev->lock);
++	if (core->res->hfi_gen2 && !venus_is_valid_state(hdev)) {
++		mutex_unlock(&hdev->lock);
++		return -EIO;
++	}
+ 
+ 	ret = venus_power_off(hdev);
+ 	if (ret) {
+@@ -1848,11 +1995,15 @@
+ {
+ 	struct venus_hfi_device *hdev = to_hfi_priv(core);
+ 
++	/* The init completion may wake probe while the thread drains debug. */
++	if (core->res->hfi_gen2)
++		disable_irq(core->irq);
+ 	core->priv = NULL;
+ 	venus_interface_queues_release(hdev);
+ 	mutex_destroy(&hdev->lock);
+ 	kfree(hdev);
+-	disable_irq(core->irq);
++	if (!core->res->hfi_gen2)
++		disable_irq(core->irq);
+ 	core->ops = NULL;
+ }
+ 
