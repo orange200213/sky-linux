@@ -1,0 +1,169 @@
+Subject: [PATCH] media: venus: capture the first SM4450 HFI reply on sky
+
+Temporary M14-T2-r2 diagnostics on top of 0019. Capture the 64-byte
+message in the shared ring before returning ownership and compare it
+with the copy seen by the Venus dispatcher. Trace the raw unhandled
+header, SFR on a possible system error, and PAS shutdown before freeing
+the queues. Do not reinterpret type zero as a successful SYS_INIT.
+
+Ravelin uses AR50LT_V2. Its two 32-byte headers match the layout in
+Linux iris_hfi_gen2_packet.h. Log this interpretation only for a single,
+payload-free system packet. Keep the original bytes and probe behaviour.
+
+Link: https://android.googlesource.com/kernel/msm-extra/video-driver/+/85e9602320ab8f3df05aeda7c18efbabc41911b0/driver/vidc/inc/hfi_command.h
+Link: https://android.googlesource.com/kernel/msm-extra/video-driver/+/85e9602320ab8f3df05aeda7c18efbabc41911b0/driver/vidc/src/hfi_packet.c
+
+---
+diff --git a/drivers/media/platform/qcom/venus/firmware.c b/drivers/media/platform/qcom/venus/firmware.c
+--- a/drivers/media/platform/qcom/venus/firmware.c
++++ b/drivers/media/platform/qcom/venus/firmware.c
+@@ -296,6 +296,9 @@
+ 	else
+ 		ret = venus_shutdown_no_tz(core);
+ 
++	if (core->trace_init)
++		dev_info(core->dev, "T2r2 shutdown tz=%u ret=%d\n", core->use_tz, ret);
++
+ 	return ret;
+ }
+ 
+diff --git a/drivers/media/platform/qcom/venus/hfi_msgs.c b/drivers/media/platform/qcom/venus/hfi_msgs.c
+--- a/drivers/media/platform/qcom/venus/hfi_msgs.c
++++ b/drivers/media/platform/qcom/venus/hfi_msgs.c
+@@ -825,8 +825,12 @@
+ 		break;
+ 	}
+ 
+-	if (!found)
++	if (!found) {
++		if (READ_ONCE(core->trace_init))
++			dev_info_ratelimited(dev, "T2r2 unhandled hdr=%08x %08x\n",
++					     hdr->size, hdr->pkt_type);
+ 		return hdr->pkt_type;
++	}
+ 
+ 	if (hdr->size && hdr->size < handler->pkt_sz &&
+ 	    hdr->size < handler->pkt_sz2) {
+diff --git a/drivers/media/platform/qcom/venus/hfi_venus.c b/drivers/media/platform/qcom/venus/hfi_venus.c
+--- a/drivers/media/platform/qcom/venus/hfi_venus.c
++++ b/drivers/media/platform/qcom/venus/hfi_venus.c
+@@ -278,6 +278,67 @@
+ 	return 0;
+ }
+ 
++static void venus_trace_msg64(struct device *dev, const char *stage, const u32 *w)
++{
++	unsigned int i;
++
++	for (i = 0; i < 16; i += 4)
++		dev_info(dev, "T2r2 %s [%02u] %08x %08x %08x %08x\n",
++			 stage, i, w[i], w[i + 1], w[i + 2], w[i + 3]);
++}
++
++/* The threaded reader holds hdev->lock. Never follow an unchecked FW index. */
++static bool venus_snapshot_msg64(struct venus_hfi_device *hdev, struct iface_queue *q,
++				 u32 rd, u32 wr, u32 size, u32 *snapshot)
++{
++	const u32 *ring = q->qmem.kva;
++	u32 i, available;
++
++	if (size != q->qmem.size / sizeof(*ring) || rd >= size || wr >= size)
++		return false;
++
++	available = wr >= rd ? wr - rd : size - rd + wr;
++	if (available < 16)
++		return false;
++
++	for (i = 0; i < 16; i++) {
++		snapshot[i] = READ_ONCE(ring[rd]);
++		if (++rd == size)
++			rd = 0;
++	}
++
++	if (snapshot[0] != 64 || snapshot[1])
++		return false;
++
++	venus_trace_msg64(hdev->core->dev, "pending", snapshot);
++	return true;
++}
++
++static void venus_trace_reply(struct venus_hfi_device *hdev, const u32 *snapshot,
++			      const u32 *w)
++{
++	struct device *dev = hdev->core->dev;
++	struct hfi_sfr *sfr = hdev->sfr.kva;
++
++	venus_trace_msg64(dev, "copied", w);
++	if (memcmp(snapshot, w, 64)) {
++		dev_info(dev, "T2r2 ring and packet differ\n");
++		return;
++	}
++
++	/* Gen2 candidate: session 0, one 32-byte packet after a 32-byte header. */
++	if (w[7] != 1 || w[8] != 32)
++		return;
++
++	dev_info(dev, "T2r2 Gen2 candidate header_id=%#x type=%#x flags=%#x packet_id=%#x\n",
++		 w[2], w[9], w[10], w[13]);
++	if ((w[10] & BIT(3)) || (w[9] >> 24) == 0x05) {
++		dev_info(dev, "T2r2 possible Gen2 system error\n");
++		if (sfr && READ_ONCE(sfr->buf_size) && sfr->data[0])
++			dev_info(dev, "T2r2 SFR=%.160s\n", sfr->data);
++	}
++}
++
+ static int venus_read_queue(struct venus_hfi_device *hdev,
+ 			    struct iface_queue *queue, void *pkt, u32 *tx_req)
+ {
+@@ -286,6 +347,8 @@
+ 	u32 dwords, new_rd_idx;
+ 	u32 rd_idx, wr_idx, type, qsize;
+ 	u32 *rd_ptr;
++	u32 snapshot[16];
++	bool captured = false;
+ 	u32 recv_request = 0;
+ 	int ret = 0;
+ 
+@@ -334,6 +397,10 @@
+ 	dwords = *rd_ptr >> 2;
+ 	if (!dwords)
+ 		return -EINVAL;
++
++	if (READ_ONCE(hdev->core->trace_init) && queue == &hdev->queues[IFACEQ_MSG_IDX] &&
++	    dwords == ARRAY_SIZE(snapshot) && atomic_read(&hdev->init_msgs) < 16)
++		captured = venus_snapshot_msg64(hdev, queue, rd_idx, wr_idx, qsize, snapshot);
+ 
+ 	new_rd_idx = rd_idx + dwords;
+ 	if (((dwords << 2) <= IFACEQ_VAR_HUGE_PKT_SIZE) && rd_idx <= qsize) {
+@@ -378,6 +445,9 @@
+ 	/* ensure rx_req is stored to memory and tx_req is loaded from memory */
+ 	mb();
+ 
++	if (captured && !ret)
++		venus_trace_reply(hdev, snapshot, pkt);
++
+ 	venus_dump_packet(hdev, pkt);
+ 
+ 	return ret;
+@@ -843,6 +913,8 @@
+ 
+ 	venus_free(hdev, &hdev->ifaceq_table);
+ 	venus_free(hdev, &hdev->sfr);
++	if (hdev->core->trace_init)
++		dev_info(hdev->core->dev, "T2r2 queue and SFR DMA buffers released\n");
+ 
+ 	memset(hdev->queues, 0, sizeof(hdev->queues));
+ 	memset(&hdev->ifaceq_table, 0, sizeof(hdev->ifaceq_table));
+@@ -1254,8 +1326,11 @@
+ 	pkt_sys_init(&pkt, HFI_VIDEO_ARCH_OX);
+ 
+ 	venus_set_state(hdev, VENUS_STATE_INIT);
+-	if (core->trace_init)
++	if (core->trace_init) {
++		dev_info(dev, "T2r2 SYS_INIT tx=%08x %08x %08x\n",
++			 pkt.hdr.size, pkt.hdr.pkt_type, pkt.arch_type);
+ 		venus_hfi_trace_init(core, "before SYS_INIT");
++	}
+ 
+ 	ret = venus_iface_cmdq_write(hdev, &pkt, false);
+ 	if (ret)
