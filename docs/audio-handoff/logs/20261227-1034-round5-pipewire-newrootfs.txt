@@ -1,0 +1,92 @@
+== dpkg pkgs ==
+bluez	5.82-1.1
+dbus-user-session	1.16.6-0+deb13u1
+libspa-0.2-bluetooth:arm64	1.4.2-1
+pipewire:arm64	1.4.2-1
+pulseaudio-utils	17.0+dfsg1-2+b1
+wireplumber	0.5.8-2
+== env of xfce/pipewire procs ==
+pid 507: pipewire
+pid 506: pipewire
+pid 508: wireplumber
+pid 509: pipewire-pulse
+== systemd --user status ==
+UNIT                   LOAD   ACTIVE SUB     DESCRIPTION
+dbus.service           loaded active running D-Bus User Message Bus
+pipewire-pulse.service loaded active running PipeWire PulseAudio
+pipewire.service       loaded active running PipeWire Multimedia Service
+wireplumber.service    loaded active running Multimedia Service Session Manager
+dbus.socket            loaded active running D-Bus User Message Bus Socket
+pipewire-pulse.socket  loaded active running PipeWire PulseAudio
+pipewire.socket        loaded active running PipeWire Multimedia System Sockets
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+7 loaded units listed. Pass --all to see loaded but inactive units, too.
+To show all installed unit files use 'systemctl list-unit-files'.
+== wpctl status ==
+W 19:39:05.701503             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 19:39:05.701604             mod.rt ../src/modules/module-rt.c:995:do_rtkit_setup: RTKit does not give us MaxRealtimePriority, using 1
+W 19:39:05.702121             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 19:39:05.702138             mod.rt ../src/modules/module-rt.c:1000:do_rtkit_setup: RTKit does not give us MinNiceLevel, using 0
+W 19:39:05.702597             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 19:39:05.702610             mod.rt ../src/modules/module-rt.c:1005:do_rtkit_setup: RTKit does not give us RTTimeUSecMax, using -1
+PipeWire 'pipewire-0' [1.4.2, sky@sky, cookie:3618373284]
+ └─ Clients:
+        33. WirePlumber                         [1.4.2, sky@sky, pid:508]
+        34. pipewire                            [1.4.2, sky@sky, pid:509]
+        47. WirePlumber [export]                [1.4.2, sky@sky, pid:508]
+        55. wpctl                               [1.4.2, sky@sky, pid:1071]
+
+Audio
+ ├─ Devices:
+ │      48. sm4450-sky                          [alsa]
+ │  
+ ├─ Sinks:
+ │  *   49. sm4450-sky Wired headphones         [vol: 0.40]
+ │  
+ ├─ Sources:
+ │  *   50. sm4450-sky Internal microphone      [vol: 1.00]
+ │  
+ ├─ Filters:
+ │  
+ └─ Streams:
+
+Video
+ ├─ Devices:
+ │  
+ ├─ Sinks:
+ │  
+ ├─ Sources:
+ │  
+ ├─ Filters:
+ │  
+ └─ Streams:
+
+Settings
+ └─ Default Configured Devices:
+== pactl cards/sinks/sources ==
+48	alsa_card.platform-sound	alsa
+49	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+49	alsa_output.platform-sound.HiFi__Headphones__sink.monitor	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+50	alsa_input.platform-sound.HiFi__Mic__source	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+== bluetooth ==
+Controller FC:5B:8C:CD:10:A7 (public)
+	Manufacturer: 0x001d (29)
+	Version: 0x09 (9)
+	Name: sky
+	Alias: sky
+	Class: 0x000c0000 (786432)
+	Powered: yes
+	PowerState: on
+	Discoverable: no
+	DiscoverableTimeout: 0x000000b4 (180)
+	Pairable: no
+	UUID: A/V Remote Control        (0000110e-0000-1000-8000-00805f9b34fb)
+== UCM verbs via alsaucm ==
+  0: HiFi
+    Sky headphones and internal microphone
+  1: Speaker
+    Sky speaker and internal microphone

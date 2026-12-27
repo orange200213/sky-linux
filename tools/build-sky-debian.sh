@@ -158,7 +158,7 @@ packages+=,thunar-archive-plugin,file-roller,onboard
 packages+=,fonts-noto-cjk,fonts-dejavu-core,fonts-noto-color-emoji
 packages+=,firefox-esr,git,vim,nano,less,unzip,zip,htop,tmux,curl,wget
 # M11 audio bring-up / userspace (ALSA tools first, PipeWire stack afterwards).
-packages+=,alsa-utils,alsa-ucm-conf,pipewire,pipewire-pulse,pipewire-alsa,wireplumber,pavucontrol
+packages+=,alsa-utils,alsa-ucm-conf,pipewire,pipewire-pulse,pipewire-alsa,wireplumber,pavucontrol,dbus-user-session,libspa-0.2-bluetooth,pulseaudio-utils
 # Keep older bootstrap caches around; a changed package set gets its own dir.
 pkg_id=$(printf '%s\n' "$packages" | sha256sum | cut -c1-12)
 base=$work/base-$pkg_id
@@ -198,7 +198,7 @@ for f in qcom/sm4450/xiaomi-sky/adsp.mdt qcom/sm4450/xiaomi-sky/wpss.mdt \
          adrastea/bdwlant_cn.bin wlan/qca_cld/WCNSS_qcom_cfg.ini novatek/nt36672c.bin \
          qca/crbtfw11.tlv qca/crbtfw20.tlv qca/crbtfw21.tlv \
          qca/crnv11.bin qca/crnv20.bin qca/crnv21.bin \
-         qcom/sm4450/sm4450-sky-tplg.bin; do
+         qcom/sm4450/sm4450-sky-tplg.bin aw87xxx_acf.bin; do
     [[ -s $root/lib/firmware/$f ]] || die "Firmware tree is missing $f"
 done
 

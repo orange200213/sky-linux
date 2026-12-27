@@ -1,0 +1,35 @@
+== verbs ==
+  0: HiFi
+    Sky headphones and internal microphone
+  1: Speaker
+    Sky speaker and internal microphone
+== set verb Speaker ==
+alsaucm: error failed to get _verb: No such file or directory
+== enable Speaker device ==
+alsaucm: error failed to set _enadev=Speaker: No such file or directory
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=off
+  : values=on
+== speaker-test via UCM Speaker verb ==
+was set period_size = 12000
+was set buffer_size = 48000
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.253493
+[  125.270067] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=24 done=24
+[  776.670585] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 START ack port=0x1000000a shm=0x6001 link=0x0->0x0
+[  776.672382] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 queued op=0x400100a token=0xbb800000 bytes=48000 map=0xb08747b8
+[  776.925683] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 done op=0x5001004 token=0xbb800000 bytes=48000
+[  783.797244] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=24 done=24
+== disable device / verb ==
+alsaucm: error failed to set _disdev=Speaker: No such file or directory
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=off
+== set verb HiFi + Headphones ==
+alsaucm: error failed to set _enadev=Headphones: No such file or directory
+  : values=on
+was set buffer_size = 48000
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.253038
+alsaucm: error failed to set _disdev=Headphones: No such file or directory

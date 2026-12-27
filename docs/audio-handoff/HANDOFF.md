@@ -610,3 +610,84 @@ trace 分析或给 `0010-*.patch`。
 VA DMIC 脚本也已就绪）。**未完成**：喇叭（AW87xxx 智能 PA，I2C1 0x58，需 out-of-tree 驱动 +
 可能 `aw87xxx_acf.bin`）、PipeWire/WirePlumber/UCM 自动路由与桌面音量、BT A2DP 实测；
 以及可选的告警清理。`NEXT-PROMPT-codex.md` 已更新为第五轮（M11-06）。
+
+## 12. 进展记录（2026-12-27 10:0x–10:4x，Codex 第五轮已上机验收 — 喇叭 PA + PipeWire/UCM 全通 🎉）
+
+已并入 Codex 第五轮产物并上机：
+* `kernel/patches-build/extra/0010-ASoC-qcom-sky-drive-AW87389-from-WCD9370-AUX.patch`：
+  `CONFIG_SND_SOC_SKY_AW87389`（Kconfig default SND_SOC_SC8280XP，select CRYPTO_LIB_SHA256）+
+  `sound/soc/codecs/sky-aw87389.c`（I2C `xiaomi,sky-aw87389`，probe 读 chipid 0x59、写 0xaa 同步、
+  置 Off；"AW87389 Speaker Switch" 布尔 kcontrol + DAPM `Sky Speaker`；Music 需要并校验
+  `aw87xxx_acf.bin` SHA256=258974bf…，写 22 对寄存器并读回 SYSCTRL=0xd；Off 写 SYSCTRL=0 读回 0）+
+  `sc8280xp.c` `sky_add_amp()` 以 aux component 挂载 + 路由 `IN3_AUX←AUX_OUT`、`Sky Speaker←AUX`。
+* `0011-ASoC-wcd937x-share-RX-clocks-through-DAPM.patch`：wcd937x 加 DAPM supply `WCD RX Clock`
+  （RDAC1–4 共用），去掉 `rx_clk_cnt` 原子计数与 `clk already disabled` 告警。
+* `dts/sm4450-xiaomi-sky.dts`：`&i2c1` 下加 `amplifier@58 { compatible = "xiaomi,sky-aw87389",
+  "awinic,aw87389"; reg = <0x58>; };`。
+* `tools/m11-audio-mix.sh`：新增 `speaker`/`off` 模式（`speaker` = 关耳放、`RX HPH Mode=CLS_H_ULP`、
+  `RX_RX2 Digital Volume=48`、`RX_MACRO RX{0,1} MUX=AIF1_PB`、`RX INT2_1 MIX1 INP0=RX0/INP1=RX1`、
+  `LO Switch=on`、`AUX_RDAC Switch=on`、`AW87389 Speaker Switch=on`）。
+* rootfs 新增：`usr/share/alsa/ucm2/conf.d/sm4450/sm4450-sky.conf`（HiFi + 条件 Speaker 两个 verb）
+  + `ucm2/Qualcomm/sm4450-sky/{HiFi,Speaker}.conf`（verb 配置 FE/BE/WCD/AUX/AW87389 路由 + Devices
+  Headphones/Mic/Speaker）；`etc/wireplumber/wireplumber.conf.d/60-sm4450-sky.conf`（匹配
+  `sm4450-sky`、use-ucm、period 2048×4、S16LE/48k）。
+* operator 侧：
+  * `firmware/aw87xxx_acf.bin`（1576 B，来自 Android `/vendor/firmware/`，sha256 258974bf…）
+    进 rootfs `/lib/firmware/aw87xxx_acf.bin`（`build-sky-debian.sh` 校验清单已加）。
+  * `tools/build-sky.sh`：`--enable SND_SOC_SKY_AW87389 CRYPTO_LIB_SHA256` 并加入 verify 列表。
+  * `tools/build-sky-debian.sh`：包列表加 `dbus-user-session,libspa-0.2-bluetooth,pulseaudio-utils`
+    （修掉下面 PipeWire 启动问题；新 pkg_id 触发一次 mmdebstrap 约 14 min）。
+  * `rootfs/debian/etc/systemd/system/ssh.socket.d/10-sky-usb.conf`：`ListenStream=22`
+    （原来只监听 `192.168.7.1:22`，改后 usb0/wlan0 都能 SSH；WiFi SSH root@192.168.1.186 可用）。
+
+实测（日志 `docs/audio-handoff/logs/20261227-10*-round5-*.txt`）：
+1. **AW87389 驱动** ✅：开机 `sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0` / `AW87389 chip ID 0x59 ready`；
+   `amixer -c0 cget name='AW87389 Speaker Switch'` 存在（numid=95，off）。
+2. **ALSA 直测喇叭** ✅：`sh /tmp/m11-audio-mix.sh speaker` 后
+   `speaker-test -D hw:0,0 -c 2 -r 48000 -F S16_LE -t sine -f 440 -l 1` 播完；
+   dmesg：`AW87389 Music, SYSCTRL=0xd` → `graph 0 before STOP queued=24 done=24` → `AW87389 Off, SYSCTRL=0`；
+   DAPM 全链路 On：gpr 流 → rx_macro（RX0/RX1→INT2_1→INT2_2→`AUX_OUT`）→ wcd937x
+   （`IN3_AUX`→`RX3`→`RDAC4`→`AUX_RDAC`→`AUX PGA`→`AUX`）→ `Sky Speaker`。
+   （是否实际发声需用户耳朵确认；DAPM/PA 寄存器/数据流均已确认，mic 回录检测无 440Hz 能量，
+   可能是板载 mic 采集电平/通路问题，不能作反证。）
+3. **UCM** ✅：`alsaucm -c hw:0 list _verbs` = `0: HiFi`（headphones+mic）、`1: Speaker`；
+   `alsaucm dump text` 显示 Verb.Speaker{Device.Speaker,Mic} / Verb.HiFi{Device.Headphones,Mic}；
+   batch 模式 `set _verb Speaker` + `set _enadev Speaker` 后 `AW87389 Speaker Switch=on`、
+   `RX INT2_1 MIX1 INP0=RX0`、`AUX_RDAC=on`，speaker-test 正常，disable 后回到 off。
+4. **PipeWire/WirePlumber** ✅（先踩坑后修好）：
+   * 首版 rootfs 缺 `dbus-user-session` → 无 `/usr/lib/systemd/user/dbus.service` →
+     `pipewire.socket: Failed to queue service startup job: Unit dbus.service not found` →
+     pipewire.service/wireplumber.service 均为 dead，只有 pipewire-pulse 跑着（且无 session bus）。
+   * 加 `dbus-user-session,libspa-0.2-bluetooth,pulseaudio-utils` 重建 rootfs 并部署后：
+     dbus.service / pipewire.service / pipewire-pulse.service / wireplumber.service 全 active；
+     `wpctl status`：Device `sm4450-sky [alsa]`，Sink `sm4450-sky Wired headphones`（HiFi verb），
+     Source `sm4450-sky Internal microphone`；
+     `pactl list short cards` = `alsa_card.platform-sound`；
+     sinks = `alsa_output.platform-sound.HiFi__Headphones__sink`；
+     sources = `alsa_input.platform-sound.HiFi__Mic__source`。
+   * `pactl set-card-profile 48 Speaker` → sink `alsa_output.platform-sound.Speaker__Speaker__sink`；
+     `speaker-test -D pipewire -c 2 -r 48000 -t sine -f 440 -l 1` 正常，dmesg `AW87389 Music, SYSCTRL=0xd`，
+     停止后 `AW87389 Off, SYSCTRL=0`；`arecord -D pipewire -d 3 ... /tmp/pw.wav` → 576044 字节 ✓。
+   * 切回 `HiFi` → sink `HiFi__Headphones__sink`，`speaker-test -D pipewire` 正常 ✓。
+   * 注意：`wpctl status` 在 SSH 里需 `XDG_RUNTIME_DIR=/run/user/1000` +
+     `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus`（用户在 XFCE 终端里自带）。
+5. **蓝牙 A2DP**：`libspa-0.2-bluetooth`、`pulseaudio-utils(pactl)` 已装；`bluetoothctl show` =
+   `Powered: yes`（Controller FC:5B:8C:CD:10:A7，Name sky）；无 BT 耳机可测，待用户有耳机时按
+   Codex 步骤 `scan/pair/trust/connect` + `pactl set-card-profile <bt card> a2dp-sink` 验证。
+6. 残留：`wcd9370-codec ... Static channel mapping not specified` ×2（warning）；
+   `RX_MACRO_AIF1` 播放开始时偶发 `Parity error detected`（不影响数据流）；`rtkit` 未装 →
+   pipewire 日志有 "RTKit does not give us …"（回退非实时，无害）。
+
+**部署/网络注意**：
+* 部署新 rootfs 会丢掉运行期存的 WiFi 凭据（NetworkManager profile）；`deploy-rootfs-wifi.sh`
+  在 swap 后把旧 rootfs `/etc/NetworkManager/system-connections/TP-Link_FD895G.nmconnection`
+  复制回新 rootfs（chmod 600），重启后 wlan0 自动连上，**WiFi SSH root@192.168.1.186 免 USB 即可用**。
+* `scp`/sftp 在该设备上不可用（会挂住）；用 `ssh ... 'cat > /tmp/f && sh /tmp/f' < 本地脚本`
+  或 `cat 本地 | ssh ... 'cat > /tmp/f'` 传输文本脚本；`ssh ... "cat > f" < file` 的红向形式在
+  PowerShell→wsl 组合下也别用，统一写 WSL 脚本文件执行。
+* `wsl.exe ... bash -c '...$VAR...'` 里变量可能被 PowerShell/wsl 吞掉 → 复杂命令一律写成
+  `out/tmp/*.sh` 再 `wsl bash file`。
+
+**M11 状态**：内核 + 拓扑 + WCD9376 耳机/麦克风 + AW87389 喇叭 + UCM + PipeWire/WirePlumber 全部就绪；
+剩用户听感确认（耳机 / 喇叭）、BT 耳机 A2DP 实测、桌面音量图标可选（`xfce4-pulseaudio-plugin`
+未装，需加包触发一次 bootstrap）。

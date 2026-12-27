@@ -1,0 +1,65 @@
+== ucm2 conf.d examples ==
+/usr/share/alsa/ucm2/conf.d/qcm6490/QCM6490-IDP.conf
+/usr/share/alsa/ucm2/conf.d/qcs6490/QCS6490-RB3Gen2.conf
+/usr/share/alsa/ucm2/conf.d/sm4450/sm4450-sky.conf
+/usr/share/alsa/ucm2/conf.d/sun4i-codec/h616-audio-codec.conf
+--- /usr/share/alsa/ucm2/conf.d/qcm6490/QCM6490-IDP.conf
+Syntax 4
+
+SectionUseCase."HiFi" {
+	File "/Qualcomm/qcm6490/QCM6490-IDP/HiFi.conf"
+	Comment "HiFi quality Music."
+}
+--- /usr/share/alsa/ucm2/conf.d/qcs6490/QCS6490-RB3Gen2.conf
+Syntax 4
+
+SectionUseCase."HiFi" {
+	File "/Qualcomm/qcs6490/QCS6490-RB3Gen2/HiFi.conf"
+	Comment "HiFi quality Music."
+}
+== alsaucm help ==
+Usage: alsaucm <options> [command]
+
+Available options:
+  -h,--help                  this help
+  -c,--card NAME             open card NAME
+  -i,--interactive           interactive mode
+  -b,--batch FILE            batch mode (use '-' for the stdin input)
+  -n,--no-open               do not open first card found
+
+Available commands:
+  open NAME                  open card NAME
+  reset                      reset sound card to default state
+  reload                     reload configuration
+  listcards                  list available cards
+  dump FORMAT                dump all config information (format: text,json)
+  list IDENTIFIER            list command, for items with value + comment
+  list1 IDENTIFIER           list command, for items without comments
+  get IDENTIFIER             get string value
+  geti IDENTIFIER            get integer value
+  set IDENTIFIER VALUE       set string value
+== set verb Speaker then check controls ==
+  | dBscale-min=-84.00dB,step=1.00dB,mute=1
+rc=0
+  | dBscale-min=-84.00dB,step=1.00dB,mute=1
+  : values=1
+== verbose? dump ==
+alsaucm: expected 1 arguments (got 0)
+== speaker.conf head/tail ==
+SectionVerb {
+	Value.TQ "HiFi"
+	# Configure the FE, macro and WCD ports before ACP probes the PCMs.
+	EnableSequence [
+		cset "name='AW87389 Speaker Switch' 0"
+== ucm2 dir listing ==
+apq8016-sbc
+apq8096
+qcm6490
+qcs6490
+sc7180
+sc8280xp
+sdm845
+sm4450-sky
+sm8250
+sm8550
+sm4450-sky.conf

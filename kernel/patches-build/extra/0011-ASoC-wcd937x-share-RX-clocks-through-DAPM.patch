@@ -1,0 +1,153 @@
+Subject: [PATCH] ASoC: codecs: wcd937x: share RX clocks through a DAPM supply
+
+The second stereo DAC sees the clock already on and skips its increment.
+Both RX mixers release the clock on stop. This shuts down the common
+supplies early and reports "clk already disabled" for the second mixer.
+RDAC3 can also share an RX mixer with another DAC.
+
+Let DAPM turn the shared clock on before the first DAC and off after
+the final path has powered down. Keep each mixer register clear and
+the RX3 shutdown delay in its existing event handler.
+
+---
+--- a/sound/soc/codecs/wcd937x.c
++++ b/sound/soc/codecs/wcd937x.c
+@@ -105,7 +105,6 @@
+ 	struct gpio_desc *us_euro_gpio;
+ 	struct gpio_desc *reset_gpio;
+ 
+-	atomic_t rx_clk_cnt;
+ 	atomic_t ana_clk_count;
+ };
+ 
+@@ -298,11 +297,6 @@
+ 
+ static int wcd937x_rx_clk_enable(struct snd_soc_component *component)
+ {
+-	struct wcd937x_priv *wcd937x = snd_soc_component_get_drvdata(component);
+-
+-	if (atomic_read(&wcd937x->rx_clk_cnt))
+-		return 0;
+-
+ 	snd_soc_component_update_bits(component, WCD937X_DIGITAL_CDC_DIG_CLK_CTL, BIT(3), BIT(3));
+ 	snd_soc_component_update_bits(component, WCD937X_DIGITAL_CDC_ANA_CLK_CTL, BIT(0), BIT(0));
+ 	snd_soc_component_update_bits(component, WCD937X_ANA_RX_SUPPLIES, BIT(0), BIT(0));
+@@ -311,22 +305,11 @@
+ 	snd_soc_component_update_bits(component, WCD937X_DIGITAL_CDC_RX2_CTL, BIT(6), 0x00);
+ 	snd_soc_component_update_bits(component, WCD937X_DIGITAL_CDC_ANA_CLK_CTL, BIT(1), BIT(1));
+ 
+-	atomic_inc(&wcd937x->rx_clk_cnt);
+-
+ 	return 0;
+ }
+ 
+ static int wcd937x_rx_clk_disable(struct snd_soc_component *component)
+ {
+-	struct wcd937x_priv *wcd937x = snd_soc_component_get_drvdata(component);
+-
+-	if (!atomic_read(&wcd937x->rx_clk_cnt)) {
+-		dev_err(component->dev, "clk already disabled\n");
+-		return 0;
+-	}
+-
+-	atomic_dec(&wcd937x->rx_clk_cnt);
+-
+ 	snd_soc_component_update_bits(component, WCD937X_ANA_RX_SUPPLIES, BIT(0), 0x00);
+ 	snd_soc_component_update_bits(component, WCD937X_DIGITAL_CDC_ANA_CLK_CTL, BIT(1), 0x00);
+ 	snd_soc_component_update_bits(component, WCD937X_DIGITAL_CDC_ANA_CLK_CTL, BIT(0), 0x00);
+@@ -334,6 +317,17 @@
+ 	return 0;
+ }
+ 
++static int wcd937x_rx_clk_event(struct snd_soc_dapm_widget *w,
++				struct snd_kcontrol *kcontrol, int event)
++{
++	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
++
++	if (event == SND_SOC_DAPM_PRE_PMU)
++		return wcd937x_rx_clk_enable(component);
++
++	return wcd937x_rx_clk_disable(component);
++}
++
+ static int wcd937x_codec_hphl_dac_event(struct snd_soc_dapm_widget *w,
+ 					struct snd_kcontrol *kcontrol,
+ 					int event)
+@@ -344,7 +338,6 @@
+ 
+ 	switch (event) {
+ 	case SND_SOC_DAPM_PRE_PMU:
+-		wcd937x_rx_clk_enable(component);
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_DIG_CLK_CTL,
+ 					      BIT(0), BIT(0));
+@@ -419,7 +412,6 @@
+ 
+ 	switch (event) {
+ 	case SND_SOC_DAPM_PRE_PMU:
+-		wcd937x_rx_clk_enable(component);
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_DIG_CLK_CTL, BIT(1), BIT(1));
+ 		snd_soc_component_update_bits(component,
+@@ -488,7 +480,6 @@
+ 
+ 	switch (event) {
+ 	case SND_SOC_DAPM_PRE_PMU:
+-		wcd937x_rx_clk_enable(component);
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_HPH_GAIN_CTL,
+ 					      BIT(2), BIT(2));
+@@ -543,7 +534,6 @@
+ 
+ 	switch (event) {
+ 	case SND_SOC_DAPM_PRE_PMU:
+-		wcd937x_rx_clk_enable(component);
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_ANA_CLK_CTL,
+ 					      BIT(2), BIT(2));
+@@ -850,7 +840,6 @@
+ 	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
+ 
+ 	if (event == SND_SOC_DAPM_POST_PMD) {
+-		wcd937x_rx_clk_disable(component);
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_DIG_CLK_CTL,
+ 					      BIT(0), 0x00);
+@@ -865,7 +854,6 @@
+ 	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
+ 
+ 	if (event == SND_SOC_DAPM_POST_PMD) {
+-		wcd937x_rx_clk_disable(component);
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_DIG_CLK_CTL,
+ 					      BIT(1), 0x00);
+@@ -882,7 +870,6 @@
+ 
+ 	if (event == SND_SOC_DAPM_POST_PMD) {
+ 		usleep_range(6000, 6010);
+-		wcd937x_rx_clk_disable(component);
+ 		snd_soc_component_update_bits(component,
+ 					      WCD937X_DIGITAL_CDC_DIG_CLK_CTL,
+ 					      BIT(2), 0x00);
+@@ -2216,6 +2203,9 @@
+ 			    SND_SOC_DAPM_POST_PMD),
+ 
+ 	SND_SOC_DAPM_SUPPLY("VDD_BUCK", SND_SOC_NOPM, 0, 0, NULL, 0),
++	SND_SOC_DAPM_SUPPLY_S("WCD RX Clock", 2, SND_SOC_NOPM, 0, 0,
++			      wcd937x_rx_clk_event,
++			      SND_SOC_DAPM_PRE_PMU | SND_SOC_DAPM_POST_PMD),
+ 	SND_SOC_DAPM_SUPPLY_S("CLS_H_PORT", 1, SND_SOC_NOPM, 0, 0, NULL, 0),
+ 
+ 	/* RX widgets */
+@@ -2385,6 +2375,11 @@
+ 	{ "ADC2 MUX", "INP3", "AMIC3" },
+ 	{ "ADC2 MUX", "INP2", "AMIC2" },
+ 
++	{ "RDAC1", NULL, "WCD RX Clock" },
++	{ "RDAC2", NULL, "WCD RX Clock" },
++	{ "RDAC3", NULL, "WCD RX Clock" },
++	{ "RDAC4", NULL, "WCD RX Clock" },
++
+ 	{ "IN1_HPHL", NULL, "VDD_BUCK" },
+ 	{ "IN1_HPHL", NULL, "CLS_H_PORT" },
+ 	{ "RX1", NULL, "IN1_HPHL" },

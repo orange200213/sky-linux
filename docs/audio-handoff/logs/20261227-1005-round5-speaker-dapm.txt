@@ -1,0 +1,61 @@
+== DAPM On widgets during speaker playback ==
+3000000.remoteproc:glink-edge:gpr:service@1:bedais/dapm/RX_CODEC_DMA_RX_0 Playback:RX_CODEC_DMA_RX_0 Playback: On  in 1 out 2
+3000000.remoteproc:glink-edge:gpr:service@1:bedais/dapm/bias_level:On
+3200000.codec/dapm/AUX_OUT:AUX_OUT: On  in 2 out 1
+3200000.codec/dapm/RX AIF1 PB:RX AIF1 PB: On  in 1 out 2
+3200000.codec/dapm/RX INT2 MIX2:RX INT2 MIX2: On  in 2 out 1
+3200000.codec/dapm/RX INT2 SEC MIX:RX INT2 SEC MIX: On  in 2 out 1
+3200000.codec/dapm/RX INT2_1 INTERP:RX INT2_1 INTERP: On  in 2 out 1
+3200000.codec/dapm/RX INT2_1 MIX1 INP0:RX INT2_1 MIX1 INP0: On  in 1 out 1
+3200000.codec/dapm/RX INT2_1 MIX1 INP1:RX INT2_1 MIX1 INP1: On  in 1 out 1
+3200000.codec/dapm/RX INT2_1 MIX1:RX INT2_1 MIX1: On  in 2 out 1
+3200000.codec/dapm/RX_MACRO RX0 MUX:RX_MACRO RX0 MUX: On  in 1 out 1
+3200000.codec/dapm/RX_MACRO RX1 MUX:RX_MACRO RX1 MUX: On  in 1 out 1
+3200000.codec/dapm/RX_MACRO_AIF1 Playback:RX_MACRO_AIF1 Playback: On  in 1 out 2
+3200000.codec/dapm/RX_MCLK:RX_MCLK: On  in 0 out 0
+3200000.codec/dapm/RX_RX0:RX_RX0: On  in 1 out 1
+3200000.codec/dapm/RX_RX1:RX_RX1: On  in 1 out 1
+3200000.codec/dapm/bias_level:On
+audio-codec/dapm/AUX PGA:AUX PGA: On  in 2 out 1 - R12584(0x3128) mask 0x80
+audio-codec/dapm/AUX:AUX: On  in 2 out 1
+audio-codec/dapm/AUX_RDAC:AUX_RDAC: On  in 2 out 1
+audio-codec/dapm/CLS_H_PORT:CLS_H_PORT: On  in 0 out 0
+audio-codec/dapm/IN3_AUX:IN3_AUX: On  in 2 out 1
+audio-codec/dapm/RDAC4:RDAC4: On  in 2 out 1
+audio-codec/dapm/RX3:RX3: On  in 2 out 1
+audio-codec/dapm/VDD_BUCK:VDD_BUCK: On  in 0 out 0
+audio-codec/dapm/WCD RX Clock:WCD RX Clock: On  in 0 out 0
+audio-codec/dapm/bias_level:On
+gprsvc:service:2:1/dapm/MultiMedia1 Playback:MultiMedia1 Playback: On  in 1 out 2
+gprsvc:service:2:1/dapm/RX_CODEC_DMA_RX_0 Audio Mixer:RX_CODEC_DMA_RX_0 Audio Mixer: On  in 1 out 2
+gprsvc:service:2:1/dapm/bias_level:On
+gprsvc:service:2:1/dapm/device113.codec_dma_rx1:device113.codec_dma_rx1: On  in 1 out 2
+gprsvc:service:2:1/dapm/device113.logger1:device113.logger1: On  in 1 out 2
+gprsvc:service:2:1/dapm/device113.mfc1:device113.mfc1: On  in 1 out 2
+gprsvc:service:2:1/dapm/stream0.logger1:stream0.logger1: On  in 1 out 2
+gprsvc:service:2:1/dapm/stream0.mfc1:stream0.mfc1: On  in 1 out 2
+gprsvc:service:2:1/dapm/stream0.pcm_converter1:stream0.pcm_converter1: On  in 1 out 2
+gprsvc:service:2:1/dapm/stream0.pcm_decoder1:stream0.pcm_decoder1: On  in 1 out 2
+gprsvc:service:2:1/dapm/stream0.vol_ctrl0:stream0.vol_ctrl0: On  in 1 out 2
+gprsvc:service:2:1/dapm/stream0.wrsh_ep1:stream0.wrsh_ep1: On  in 1 out 2
+sky-aw87389.1-0058/dapm/Sky Speaker:Sky Speaker: On  in 2 out 1
+sky-aw87389.1-0058/dapm/bias_level:On
+speaker-test rc=0
+was set buffer_size = 48000
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.255571
+== mix off ==
+== dmesg ==
+[   62.777293] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[   62.783130] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 START ack port=0x10000002 shm=0x6001 link=0x0->0x0
+[   62.785767] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 queued op=0x400100a token=0xbb800000 bytes=48000 map=0xb08747b8
+[   63.036289] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 done op=0x5001004 token=0xbb800000 bytes=48000
+[   69.925122] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[   69.940699] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=24 done=24
+[  118.128502] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[  118.133791] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 START ack port=0x10000008 shm=0x6001 link=0x0->0x0
+[  118.136432] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 queued op=0x400100a token=0xbb800000 bytes=48000 map=0xb08747b8
+[  118.390288] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 done op=0x5001004 token=0xbb800000 bytes=48000
+[  125.253496] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[  125.270067] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=24 done=24

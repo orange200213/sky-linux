@@ -1,0 +1,381 @@
+Subject: [PATCH] ASoC: qcom: sky: drive AW87389 from WCD9370 AUX
+
+Bind the board-specific analogue amp as an auxiliary component, without
+a new PCM or a second DMA backend. Let DAPM sequence Music and Off at the
+speaker endpoint. Probe leaves the PA off, even before rootfs is mounted.
+Only accept the captured Sky firmware and chip ID. Never send the ACF
+monitor record or a vendor DSP topology ID as I2C register data.
+
+Apply after 0005 on Linux 7.3.
+
+---
+--- a/sound/soc/codecs/Kconfig
++++ b/sound/soc/codecs/Kconfig
+@@ -717,6 +717,16 @@
+ 	  digital Smart K audio amplifier. Due to its 9uV noise
+ 	  floor and ultra-low distortion, clean listening is guaranteed.
+ 
++config SND_SOC_SKY_AW87389
++	tristate "Xiaomi sky AW87389 analogue speaker amplifier"
++	depends on I2C && OF
++	default SND_SOC_SC8280XP if ARCH_QCOM
++	select FW_LOADER
++	select CRYPTO_LIB_SHA256
++	help
++	  Control the AW87389 connected to WCD9370 AUX on Xiaomi sky.
++	  Music requires the board-specific aw87xxx_acf.bin at runtime.
++
+ config SND_SOC_AW87390
+ 	tristate "Soc Audio for awinic aw87390"
+ 	depends on I2C
+--- a/sound/soc/codecs/Makefile
++++ b/sound/soc/codecs/Makefile
+@@ -492,6 +492,7 @@
+ obj-$(CONFIG_SND_SOC_ARIZONA)	+= snd-soc-arizona.o
+ obj-$(CONFIG_SND_SOC_AUDIO_IIO_AUX)	+= snd-soc-audio-iio-aux.o
+ obj-$(CONFIG_SND_SOC_AW8738)	+= snd-soc-aw8738.o
++obj-$(CONFIG_SND_SOC_SKY_AW87389) += sky-aw87389.o
+ obj-$(CONFIG_SND_SOC_AW87390)	+= snd-soc-aw87390.o
+ obj-$(CONFIG_SND_SOC_AW88081)	+= snd-soc-aw88081.o
+ obj-$(CONFIG_SND_SOC_AW88395_LIB) += snd-soc-aw88395-lib.o
+--- a/sound/soc/qcom/sc8280xp.c
++++ b/sound/soc/qcom/sc8280xp.c
+@@ -3,6 +3,7 @@
+ 
+ #include <dt-bindings/sound/qcom,q6afe.h>
+ #include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <sound/soc.h>
+ #include <sound/soc-dapm.h>
+@@ -390,6 +391,46 @@
+ 	}
+ }
+ 
++/* Sky has one soldered PA. Leave other SM4450 cards and DTs alone. */
++static const struct snd_soc_dapm_route sky_aux_routes[] = {
++	{ "IN3_AUX", NULL, "AUX_OUT" },
++	{ "Sky Speaker", NULL, "AUX" },
++};
++
++static void sky_put_amp_node(void *node)
++{
++	of_node_put(node);
++}
++
++static int sky_add_amp(struct snd_soc_card *card)
++{
++	struct device_node *np;
++	struct snd_soc_aux_dev *aux;
++	int ret;
++
++	if (!IS_REACHABLE(CONFIG_SND_SOC_SKY_AW87389) || card->num_aux_devs ||
++	    !of_device_is_compatible(card->dev->of_node, "qcom,sm4450-sndcard"))
++		return 0;
++
++	np = of_find_compatible_node(NULL, NULL, "xiaomi,sky-aw87389");
++	if (!np || !of_device_is_available(np)) {
++		of_node_put(np);
++		return 0;
++	}
++	ret = devm_add_action_or_reset(card->dev, sky_put_amp_node, np);
++	if (ret)
++		return ret;
++	aux = devm_kzalloc(card->dev, sizeof(*aux), GFP_KERNEL);
++	if (!aux)
++		return -ENOMEM;
++	aux->dlc.of_node = np;
++	card->aux_dev = aux;
++	card->num_aux_devs = 1;
++	card->dapm_routes = sky_aux_routes;
++	card->num_dapm_routes = ARRAY_SIZE(sky_aux_routes);
++	return 0;
++}
++
+ static int sc8280xp_platform_probe(struct platform_device *pdev)
+ {
+ 	struct snd_soc_card *card;
+@@ -422,6 +463,10 @@
+ 	card->num_controls = data->priv->num_controls;
+ 
+ 	ret = qcom_snd_parse_of(card);
++	if (ret)
++		return ret;
++
++	ret = sky_add_amp(card);
+ 	if (ret)
+ 		return ret;
+ 
+--- /dev/null
++++ b/sound/soc/codecs/sky-aw87389.c
+@@ -0,0 +1,270 @@
++// SPDX-License-Identifier: GPL-2.0-only
++// Xiaomi sky, WCD9370 AUX to the analogue input of an AW87389.
++
++#include <crypto/sha2.h>
++#include <linux/delay.h>
++#include <linux/firmware.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/of.h>
++#include <sound/soc.h>
++#include <sound/soc-dapm.h>
++
++#define SKY_ACF			"aw87xxx_acf.bin"
++#define SKY_ACF_SIZE		1576
++#define SKY_MUSIC_OFFSET	(0x4b4 + 60 + 4)
++#define SKY_MUSIC_BYTES		(22 * 2)
++#define AW87389_ID		0x59
++#define AW87389_SYSCTRL		0x01
++
++struct sky_amp {
++	struct i2c_client *client;
++	struct mutex lock;
++	u8 music[SKY_MUSIC_BYTES];
++	bool present;
++	bool loaded;
++	bool armed;
++	bool powered;
++	bool running;
++	bool off_pending;
++};
++
++/*
++ * Only accept the board's known ACF v1. The first Music descriptor is
++ * monitor data. The next one (section type 4) has a 60-byte bin header,
++ * a LE32 pair count and 22 ordered register/value pairs. Pin the complete
++ * file before using constant offsets, including the final enable write.
++ */
++static int sky_load_music(struct sky_amp *amp)
++{
++	static const u8 expected[SHA256_DIGEST_SIZE] = {
++		0x25, 0x89, 0x74, 0xbf, 0xf0, 0xbd, 0x62, 0x69,
++		0x34, 0xdf, 0x8c, 0x23, 0x39, 0xf2, 0xa8, 0xed,
++		0x26, 0x76, 0x63, 0x02, 0x95, 0x73, 0xfd, 0xed,
++		0xee, 0xf7, 0x99, 0x9d, 0x46, 0x91, 0xa6, 0xfb,
++	};
++	struct device *dev = &amp->client->dev;
++	u8 digest[SHA256_DIGEST_SIZE];
++	const struct firmware *fw;
++	int ret;
++
++	if (amp->loaded)
++		return 0;
++
++	ret = request_firmware_direct(&fw, SKY_ACF, dev);
++	if (ret) {
++		dev_err(dev, "cannot load " SKY_ACF ": %d\n", ret);
++		return ret;
++	}
++
++	ret = -EINVAL;
++	if (fw->size == SKY_ACF_SIZE) {
++		sha256(fw->data, fw->size, digest);
++		if (!memcmp(digest, expected, sizeof(expected))) {
++			memcpy(amp->music, fw->data + SKY_MUSIC_OFFSET, sizeof(amp->music));
++			amp->loaded = true;
++			ret = 0;
++		}
++	}
++	release_firmware(fw);
++	if (ret)
++		dev_err(dev, "unexpected sky ACF, refusing Music\n");
++	return ret;
++}
++
++/* The raw Off descriptor at 0x520 is 01 00 01 00. Try both writes. */
++static int sky_amp_off(struct sky_amp *amp)
++{
++	struct i2c_client *client = amp->client;
++	int ret, val;
++
++	ret = i2c_smbus_write_byte_data(client, AW87389_SYSCTRL, 0);
++	val = i2c_smbus_write_byte_data(client, AW87389_SYSCTRL, 0);
++	if (ret < 0 && val < 0)
++		goto error;
++
++	val = i2c_smbus_read_byte_data(client, AW87389_SYSCTRL);
++	if (val) {
++		if (val > 0)
++			val = -EIO;
++		goto error;
++	}
++	amp->running = false;
++	amp->off_pending = false;
++	dev_info(&client->dev, "AW87389 Off, SYSCTRL=0\n");
++	return 0;
++
++error:
++	amp->off_pending = true;
++	amp->running = false;
++	dev_err(&client->dev, "AW87389 Off not confirmed: %d\n", val);
++	return val;
++}
++
++static int sky_amp_sync(struct sky_amp *amp)
++{
++	struct i2c_client *client = amp->client;
++	int i, ret;
++
++	if (!amp->powered || !amp->armed)
++		return (amp->running || amp->off_pending) ? sky_amp_off(amp) : 0;
++	if (amp->off_pending) {
++		ret = sky_amp_off(amp);
++		if (ret) {
++			amp->armed = false;
++			return ret;
++		}
++	}
++	if (amp->running)
++		return 0;
++
++	for (i = 0; i < sizeof(amp->music); i += 2) {
++		ret = i2c_smbus_write_byte_data(client, amp->music[i], amp->music[i + 1]);
++		if (ret < 0)
++			goto fail;
++	}
++
++	ret = i2c_smbus_read_byte_data(client, AW87389_SYSCTRL);
++	if (ret != amp->music[sizeof(amp->music) - 1]) {
++		if (ret >= 0)
++			ret = -EIO;
++		goto fail;
++	}
++
++	amp->running = true;
++	dev_info(&client->dev, "AW87389 Music, SYSCTRL=%#x\n", ret);
++	return 0;
++
++fail:
++	dev_err(&client->dev, "AW87389 Music failed at pair %d: %d\n", i / 2, ret);
++	amp->armed = false;
++	sky_amp_off(amp);
++	return ret;
++}
++
++static int sky_speaker_event(struct snd_soc_dapm_widget *w,
++			     struct snd_kcontrol *kcontrol, int event)
++{
++	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
++	struct sky_amp *amp = snd_soc_component_get_drvdata(component);
++
++	guard(mutex)(&amp->lock);
++	amp->powered = SND_SOC_DAPM_EVENT_ON(event);
++	return sky_amp_sync(amp);
++}
++
++static int sky_speaker_get(struct snd_kcontrol *kcontrol, struct snd_ctl_elem_value *value)
++{
++	struct sky_amp *amp = snd_soc_component_get_drvdata(snd_kcontrol_chip(kcontrol));
++
++	guard(mutex)(&amp->lock);
++	value->value.integer.value[0] = amp->armed;
++	return 0;
++}
++
++static int sky_speaker_put(struct snd_kcontrol *kcontrol, struct snd_ctl_elem_value *value)
++{
++	struct sky_amp *amp = snd_soc_component_get_drvdata(snd_kcontrol_chip(kcontrol));
++	bool enable = !!value->value.integer.value[0];
++	int changed, ret;
++
++	guard(mutex)(&amp->lock);
++	if (enable) {
++		if (!amp->present)
++			return -ENODEV;
++		ret = sky_load_music(amp);
++		if (ret)
++			return ret;
++	}
++
++	changed = amp->armed != enable;
++	amp->armed = enable;
++	ret = sky_amp_sync(amp);
++	return ret ?: changed;
++}
++
++static const struct snd_kcontrol_new sky_controls[] = {
++	SOC_SINGLE_BOOL_EXT("AW87389 Speaker Switch", 0, sky_speaker_get, sky_speaker_put),
++};
++
++static const struct snd_soc_dapm_widget sky_widgets[] = {
++	SND_SOC_DAPM_SPK("Sky Speaker", sky_speaker_event),
++};
++
++static const struct snd_soc_component_driver sky_component = {
++	.controls = sky_controls,
++	.num_controls = ARRAY_SIZE(sky_controls),
++	.dapm_widgets = sky_widgets,
++	.num_dapm_widgets = ARRAY_SIZE(sky_widgets),
++};
++
++static void sky_amp_shutdown(struct i2c_client *client)
++{
++	struct sky_amp *amp = i2c_get_clientdata(client);
++
++	guard(mutex)(&amp->lock);
++	amp->armed = false;
++	if (amp->present || amp->off_pending)
++		sky_amp_off(amp);
++}
++
++static int sky_amp_probe(struct i2c_client *client)
++{
++	struct device *dev = &client->dev;
++	struct sky_amp *amp;
++	int i, id, ret;
++
++	amp = devm_kzalloc(dev, sizeof(*amp), GFP_KERNEL);
++	if (!amp)
++		return -ENOMEM;
++	amp->client = client;
++	mutex_init(&amp->lock);
++	i2c_set_clientdata(client, amp);
++
++	/*
++	 * Never write to an unidentified device. Keep the headset and mic
++	 * usable on boards populated with the other supplier's PA.
++	 */
++	for (i = 0; i < 3; i++) {
++		id = i2c_smbus_read_byte_data(client, 0);
++		if (id >= 0)
++			break;
++		usleep_range(2000, 2500);
++	}
++	if (id != AW87389_ID) {
++		dev_warn(dev, "AW87389 unavailable (ID read %d), speaker disabled\n", id);
++	} else {
++		ret = i2c_smbus_write_byte_data(client, 0, 0xaa);
++		usleep_range(2000, 2500);
++		if (sky_amp_off(amp) || ret < 0)
++			dev_err(dev, "AW87389 init failed, speaker disabled\n");
++		else {
++			amp->present = true;
++			dev_info(dev, "AW87389 chip ID %#x ready\n", id);
++		}
++	}
++
++	return devm_snd_soc_register_component(dev, &sky_component, NULL, 0);
++}
++
++static const struct of_device_id sky_amp_of_match[] = {
++	{ .compatible = "xiaomi,sky-aw87389" },
++	{}
++};
++MODULE_DEVICE_TABLE(of, sky_amp_of_match);
++
++static struct i2c_driver sky_amp_driver = {
++	.driver = {
++		.name = "sky-aw87389",
++		.of_match_table = sky_amp_of_match,
++	},
++	.probe = sky_amp_probe,
++	.remove = sky_amp_shutdown,
++	.shutdown = sky_amp_shutdown,
++};
++module_i2c_driver(sky_amp_driver);
++
++MODULE_FIRMWARE(SKY_ACF);
++MODULE_DESCRIPTION("Xiaomi sky AW87389 analogue speaker amplifier");
++MODULE_LICENSE("GPL");

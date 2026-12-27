@@ -1,0 +1,5 @@
+Recording WAVE '/tmp/mic_with_spk.wav' : Signed 16 bit Little Endian, Rate 48000 Hz, Stereo
+speaker-test rc=0
+Recording WAVE '/tmp/mic_quiet.wav' : Signed 16 bit Little Endian, Rate 48000 Hz, Stereo
+-rw-r--r-- 1 root root 576044 Apr 13 19:39 /tmp/mic_quiet.wav
+-rw-r--r-- 1 root root 576044 Apr 13 19:39 /tmp/mic_with_spk.wav

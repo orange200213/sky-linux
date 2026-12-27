@@ -1,0 +1,74 @@
+== journal pipewire (boot) ==
+Apr 13 19:38:12 sky systemd[477]: Listening on pipewire-pulse.socket - PipeWire PulseAudio.
+Apr 13 19:38:12 sky systemd[477]: Listening on pipewire.socket - PipeWire Multimedia System Sockets.
+Apr 13 19:38:12 sky systemd[477]: Started pipewire-pulse.service - PipeWire PulseAudio.
+Apr 13 19:38:13 sky pipewire-pulse[506]: mod.rt: Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+Apr 13 19:38:13 sky pipewire-pulse[506]: mod.rt: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+Apr 13 19:38:13 sky pipewire-pulse[506]: mod.rt: RTKit does not give us MaxRealtimePriority, using 1
+Apr 13 19:38:13 sky pipewire-pulse[506]: mod.rt: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+Apr 13 19:38:13 sky pipewire-pulse[506]: mod.rt: RTKit does not give us MinNiceLevel, using 0
+Apr 13 19:38:13 sky pipewire-pulse[506]: mod.rt: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+Apr 13 19:38:13 sky pipewire-pulse[506]: mod.rt: RTKit does not give us RTTimeUSecMax, using -1
+Apr 13 19:38:13 sky pipewire-pulse[506]: spa.dbus: Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+Apr 13 19:38:13 sky systemd[477]: pipewire.socket: Failed to queue service startup job: Unit dbus.service not found.
+Apr 13 19:38:13 sky systemd[477]: pipewire.socket: Failed with result 'resources'.
+Apr 13 19:38:24 sky systemd[816]: pipewire-pulse.socket - PipeWire PulseAudio skipped, unmet condition check ConditionUser=!root
+Apr 13 19:38:24 sky systemd[816]: pipewire.socket - PipeWire Multimedia System Sockets skipped, unmet condition check ConditionUser=!root
+Apr 13 19:38:24 sky systemd[816]: pipewire-pulse.service - PipeWire PulseAudio skipped, unmet condition check ConditionUser=!root
+== status before ==
+× pipewire.socket - PipeWire Multimedia System Sockets
+     Loaded: loaded (/usr/lib/systemd/user/pipewire.socket; enabled; preset: enabled)
+     Active: failed (Result: resources) since Mon 2026-04-13 19:38:13 UTC; 8 months 13 days ago
+   Duration: 131ms
+ Invocation: c428c30e09e4448ebd1dc56963935a4c
+   Triggers: ● pipewire.service
+     Listen: /run/user/1000/pipewire-0 (Stream)
+             /run/user/1000/pipewire-0-manager (Stream)
+
+○ pipewire.service - PipeWire Multimedia Service
+     Loaded: loaded (/usr/lib/systemd/user/pipewire.service; enabled; preset: enabled)
+     Active: inactive (dead)
+TriggeredBy: × pipewire.socket
+
+○ wireplumber.service - Multimedia Service Session Manager
+     Loaded: loaded (/usr/lib/systemd/user/wireplumber.service; enabled; preset: enabled)
+     Active: inactive (dead)
+== restart services ==
+Failed to restart pipewire.service: Unit dbus.service not found.
+Failed to restart wireplumber.service: Unit dbus.service not found.
+UNIT                   LOAD   ACTIVE SUB     DESCRIPTION
+pipewire-pulse.service loaded active running PipeWire PulseAudio
+pipewire-pulse.socket  loaded active running PipeWire PulseAudio
+pipewire.socket        loaded failed failed  PipeWire Multimedia System Sockets
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+3 loaded units listed. Pass --all to see loaded but inactive units, too.
+To show all installed unit files use 'systemctl list-unit-files'.
+== wpctl status ==
+W 01:16:09.403762             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 01:16:09.403833             mod.rt ../src/modules/module-rt.c:995:do_rtkit_setup: RTKit does not give us MaxRealtimePriority, using 1
+Could not connect to PipeWire
+== journal after ==
+Apr 13 19:38:13 sky pipewire-pulse[506]: mod.rt: RTKit does not give us RTTimeUSecMax, using -1
+Apr 13 19:38:13 sky pipewire-pulse[506]: spa.dbus: Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+Apr 13 19:38:13 sky systemd[477]: pipewire.socket: Failed to queue service startup job: Unit dbus.service not found.
+Apr 13 19:38:13 sky systemd[477]: pipewire.socket: Failed with result 'resources'.
+Apr 13 19:38:24 sky systemd[816]: pipewire-pulse.socket - PipeWire PulseAudio skipped, unmet condition check ConditionUser=!root
+Apr 13 19:38:24 sky systemd[816]: pipewire.socket - PipeWire Multimedia System Sockets skipped, unmet condition check ConditionUser=!root
+Apr 13 19:38:24 sky systemd[816]: pipewire-pulse.service - PipeWire PulseAudio skipped, unmet condition check ConditionUser=!root
+Dec 27 01:16:07 sky systemd[477]: Stopping pipewire-pulse.service - PipeWire PulseAudio...
+Dec 27 01:16:07 sky systemd[477]: Stopped pipewire-pulse.service - PipeWire PulseAudio.
+Dec 27 01:16:07 sky systemd[477]: Started pipewire-pulse.service - PipeWire PulseAudio.
+Dec 27 01:16:07 sky pipewire-pulse[3024]: mod.rt: Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+Dec 27 01:16:07 sky pipewire-pulse[3024]: mod.rt: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+Dec 27 01:16:07 sky pipewire-pulse[3024]: mod.rt: RTKit does not give us MaxRealtimePriority, using 1
+Dec 27 01:16:07 sky pipewire-pulse[3024]: mod.rt: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+Dec 27 01:16:07 sky pipewire-pulse[3024]: mod.rt: RTKit does not give us MinNiceLevel, using 0
+Dec 27 01:16:07 sky pipewire-pulse[3024]: mod.rt: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+Dec 27 01:16:07 sky pipewire-pulse[3024]: mod.rt: RTKit does not give us RTTimeUSecMax, using -1
+Dec 27 01:16:07 sky pipewire-pulse[3024]: spa.dbus: Failed to connect to session bus: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+Dec 27 01:16:07 sky pipewire-pulse[3024]: mod.fallback-sink: can't connect: Host is down
+Dec 27 01:16:07 sky pipewire-pulse[3024]: default: can't run command load-module module-always-sink: Host is down

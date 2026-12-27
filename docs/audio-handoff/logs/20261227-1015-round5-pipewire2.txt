@@ -1,0 +1,53 @@
+== pid506 env ==
+XDG_RUNTIME_DIR=/run/user/1000
+== audio/dbus/xfce procs ==
+    352       1 message+ /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+    418       1 root     /usr/sbin/lightdm
+    430     418 root     /usr/lib/xorg/Xorg :0 -seat seat0 -auth /var/run/lightdm/root/:0 -nolisten tcp vt7 -novtswitch
+    466     418 root     lightdm --session-child 15 18
+    506     477 sky      /usr/bin/pipewire-pulse
+    508     466 sky      xfce4-session
+    543       1 sky      /usr/bin/dbus-daemon --syslog --fork --print-pid 5 --print-address 7 --session
+== runtime files ==
+srwxrwxrwx 1 sky sky   0 Apr 13  2026 /tmp/dbus-duLZi4zA87
+
+/run/user/1000/:
+total 4
+drwx------ 9 sky  sky  260 Apr 13  2026 .
+drwxr-xr-x 4 root root  80 Apr 13  2026 ..
+-rw------- 1 sky  sky  302 Apr 13  2026 ICEauthority
+drwx------ 3 sky  sky   60 Apr 13  2026 dbus-1
+drwx------ 2 sky  sky   60 Apr 13  2026 dconf
+drwx------ 2 sky  sky  160 Apr 13  2026 gnupg
+drwx------ 2 sky  sky   40 Apr 13  2026 gvfs
+drwx------ 2 sky  sky   40 Apr 13  2026 gvfsd
+srw------- 1 sky  sky    0 Apr 13  2026 openssh_agent
+srw-rw-rw- 1 sky  sky    0 Apr 13  2026 pipewire-0
+srw-rw-rw- 1 sky  sky    0 Apr 13  2026 pipewire-0-manager
+drwxr-xr-x 2 sky  sky   80 Apr 13  2026 pulse
+drwxr-xr-x 6 sky  sky  160 Apr 13  2026 systemd
+== user units via journal (systemd --user) ==
+Apr 13 19:38:24 sky systemd[816]: pipewire-pulse.service - PipeWire PulseAudio skipped, unmet condition check ConditionUser=!root
+== try wpctl with pid506 env ==
+Could not connect to PipeWire
+== try systemctl --user ==
+○ pipewire.service - PipeWire Multimedia Service
+     Loaded: loaded (/usr/lib/systemd/user/pipewire.service; enabled; preset: enabled)
+     Active: inactive (dead)
+TriggeredBy: × pipewire.socket
+
+○ wireplumber.service - Multimedia Service Session Manager
+     Loaded: loaded (/usr/lib/systemd/user/wireplumber.service; enabled; preset: enabled)
+     Active: inactive (dead)
+
+● pipewire-pulse.service - PipeWire PulseAudio
+     Loaded: loaded (/usr/lib/systemd/user/pipewire-pulse.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-04-13 19:38:12 UTC; 8 months 13 days ago
+ Invocation: d25e1d6779f9422c8d0ba43e33281d32
+TriggeredBy: ● pipewire-pulse.socket
+   Main PID: 506 (pipewire-pulse)
+      Tasks: 3 (limit: 1931)
+     Memory: 3.1M (peak: 4.1M)
+        CPU: 60ms
+     CGroup: /user.slice/user-1000.slice/user@1000.service/session.slice/pipewire-pulse.service
+             └─506 /usr/bin/pipewire-pulse

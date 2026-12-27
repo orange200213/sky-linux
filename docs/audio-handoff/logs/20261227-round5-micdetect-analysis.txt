@@ -1,0 +1,14 @@
+round5-mic_quiet.wav: n=120000 rms_ch0=9.9 rms_ch1=0.0
+  peak in 380-500Hz: 384 Hz (goertzel=0.0)
+  freq   200 Hz: ch0=       0.0 ch1=       0.0
+  freq   440 Hz: ch0=       0.0 ch1=       0.0
+  freq   500 Hz: ch0=       0.0 ch1=       0.0
+  freq  1000 Hz: ch0=       0.0 ch1=       0.0
+  freq  2000 Hz: ch0=       0.0 ch1=       0.0
+round5-mic_with_spk.wav: n=120000 rms_ch0=5.9 rms_ch1=0.0
+  peak in 380-500Hz: 480 Hz (goertzel=0.0)
+  freq   200 Hz: ch0=       0.0 ch1=       0.0
+  freq   440 Hz: ch0=       0.0 ch1=       0.0
+  freq   500 Hz: ch0=       0.0 ch1=       0.0
+  freq  1000 Hz: ch0=       0.0 ch1=       0.0
+  freq  2000 Hz: ch0=       0.0 ch1=       0.0

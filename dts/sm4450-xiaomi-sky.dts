@@ -3197,6 +3197,11 @@
 };
 
 &i2c1 {
+	amplifier@58 {
+		compatible = "xiaomi,sky-aw87389", "awinic,aw87389";
+		reg = <0x58>;
+	};
+
 	backlight: backlight@36 {
 		compatible = "ktd,ktd3136";
 		reg = <0x36>;

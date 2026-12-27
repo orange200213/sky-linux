@@ -1,0 +1,41 @@
+== uptime ==
+33.89
+== dmesg aw87/984000/speaker ==
+[    0.201526] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[    0.201620] sky-aw87389 1-0058: AW87389 chip ID 0x59 ready
+[    0.996444] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[   27.617070] auxiliary pmic_glink.altmode.0: deferred probe pending: pmic_glink_altmode.pmic_glink_altmode: failed to acquire orientation-switch for port: 0
+== acf ==
+-rwxrwxrwx 1 root root 1576 Dec 27  2026 /lib/firmware/aw87xxx_acf.bin
+== amixer AW87389 control ==
+numid=95,iface=MIXER,name='AW87389 Speaker Switch'
+  ; type=BOOLEAN,access=rw------,values=1
+  : values=off
+== amixer controls with AW/Sky ==
+Simple mixer control 'AW87389 Speaker',0
+== cards/pcm ==
+ 0 [sm4450sky      ]: sm4450 - sm4450-sky
+                      sm4450-sky
+00-00: MultiMedia1 Playback (*) :  : playback 1
+00-01: MultiMedia2 Capture (*) :  : capture 1
+00-02: MultiMedia3 Capture (*) :  : capture 1
+== ucm files ==
+/usr/share/alsa/ucm2/Qualcomm/sm4450-sky/:
+HiFi.conf
+Speaker.conf
+
+/usr/share/alsa/ucm2/conf.d/sm4450/:
+sm4450-sky.conf
+== wireplumber conf ==
+60-sm4450-sky.conf
+== ucm verbs test ==
+  0: HiFi
+    Sky headphones and internal microphone
+  1: Speaker
+    Sky speaker and internal microphone
+== dpkg bt/pulse pkgs ==
+bluez	5.82-1.1
+libspa-0.2-bluetooth	
+pipewire:arm64	1.4.2-1
+pulseaudio-utils	
+wireplumber	0.5.8-2

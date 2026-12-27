@@ -1,0 +1,17 @@
+== batch test: Speaker verb + Speaker device ==
+rc=0
+== controls after ==
+  : values=on
+  : values=5
+  : values=on
+== speaker-test ==
+was set buffer_size = 48000
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.255529
+[  868.158017] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 queued op=0x400100a token=0xbb800000 bytes=48000 map=0xb08747b8
+[  868.412036] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 done op=0x5001004 token=0xbb800000 bytes=48000
+[  875.277349] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[  875.293271] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=24 done=24
+== disable ==
+  : values=off

@@ -1,0 +1,21 @@
+== list _devices ==
+alsaucm: error failed to get list _devices: No such file or directory
+== set verb Speaker (strace-free, rc) ==
+rc=0
+== get _verb ==
+alsaucm: error failed to get _verb: No such file or directory
+rc=1
+== set verb HiFi ==
+rc=0
+== list _devices after verb ==
+alsaucm: error failed to get list _devices: No such file or directory
+== try alsaucm -c 0 / -c sm4450sky ==
+  0: HiFi
+    Sky headphones and internal microphone
+  1: Speaker
+    Sky speaker and internal microphone
+ALSA lib main.c:1554:(snd_use_case_mgr_open) error: failed to import sm4450sky use case configuration -2
+alsaucm: error failed to open sound card sm4450sky: No such file or directory
+== amixer states now ==
+  : values=off
+  | dBscale-min=-84.00dB,step=1.00dB,mute=1

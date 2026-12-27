@@ -1,0 +1,70 @@
+== switch to Speaker profile ==
+card=48
+48	alsa_card.platform-sound	alsa
+---
+66	alsa_output.platform-sound.Speaker__Speaker__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+---
+PipeWire 'pipewire-0' [1.4.2, sky@sky, cookie:3618373284]
+ └─ Clients:
+        33. WirePlumber                         [1.4.2, sky@sky, pid:508]
+        34. pipewire                            [1.4.2, sky@sky, pid:509]
+        35. wpctl                               [1.4.2, sky@sky, pid:1138]
+        47. WirePlumber [export]                [1.4.2, sky@sky, pid:508]
+
+Audio
+ ├─ Devices:
+ │      48. sm4450-sky                          [alsa]
+ │  
+ ├─ Sinks:
+ │  *   50. sm4450-sky Internal speaker         [vol: 0.40]
+ │  
+ ├─ Sources:
+ │  *   54. sm4450-sky Internal microphone      [vol: 1.00]
+ │  
+ ├─ Filters:
+ │  
+ └─ Streams:
+
+Video
+ ├─ Devices:
+ │  
+ ├─ Sinks:
+ │  
+ ├─ Sources:
+ │  
+ ├─ Filters:
+ │  
+ └─ Streams:
+
+Settings
+ └─ Default Configured Devices:
+== dmesg after Speaker profile ==
+[    0.221490] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[    0.221596] sky-aw87389 1-0058: AW87389 chip ID 0x59 ready
+== speaker-test -D pipewire (Speaker) ==
+was set period_size = 12000
+was set buffer_size = 48000
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.025298
+== dmesg after pipewire speaker-test ==
+[    0.221490] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[    0.221596] sky-aw87389 1-0058: AW87389 chip ID 0x59 ready
+[   75.368095] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+== arecord -D pipewire (Mic) 3s ==
+Recording WAVE '/tmp/pw.wav' : Signed 16 bit Little Endian, Rate 48000 Hz, Stereo
+-rw-r--r-- 1 sky sky 576044 Apr 13 19:39 /tmp/pw.wav
+== back to HiFi profile ==
+93	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+---
+93	alsa_output.platform-sound.HiFi__Headphones__sink.monitor	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+94	alsa_input.platform-sound.HiFi__Mic__source	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+was set buffer_size = 48000
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.049979
+== dmesg final ==
+[    0.221490] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[    0.221596] sky-aw87389 1-0058: AW87389 chip ID 0x59 ready
+[   75.368095] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[   84.739106] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0

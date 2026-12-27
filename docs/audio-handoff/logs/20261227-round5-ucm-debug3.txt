@@ -1,0 +1,67 @@
+== upstream qcm6490 IDP HiFi.conf (structure) ==
+HiFi.conf
+QCM6490-IDP.conf
+1:SectionVerb {
+15:SectionDevice."Speaker" {
+25:		PlaybackPCM "hw:${CardId},0"
+31:SectionDevice."Mic1" {
+41:		CapturePCM "hw:${CardId},1"
+45:SectionDevice."Headphones" {
+55:		PlaybackPCM "hw:${CardId},2"
+62:SectionDevice."Mic2" {
+72:		CapturePCM "hw:${CardId},3"
+== dump text (ours) ==
+Verb.HiFi {
+	Comment "Sky headphones and internal microphone"
+	Device.Headphones {
+		Comment "Wired headphones"
+		Values {
+			CaptureCTL "_ucm0001.hw:sm4450sky"
+			PlaybackCTL "_ucm0001.hw:sm4450sky"
+			PlaybackChannels 2
+			PlaybackPCM "_ucm0001.hw:sm4450sky,0"
+			PlaybackPriority 200
+			PlaybackRate 48000
+			TQ HiFi
+		}
+	}
+	Device.Mic {
+		Comment "Internal microphone"
+		Values {
+			CaptureCTL "_ucm0001.hw:sm4450sky"
+			CaptureChannels 2
+			CapturePCM "_ucm0001.hw:sm4450sky,1"
+			CapturePriority 100
+			CaptureRate 48000
+			PlaybackCTL "_ucm0001.hw:sm4450sky"
+			TQ HiFi
+		}
+	}
+}
+Verb.Speaker {
+	Comment "Sky speaker and internal microphone"
+	Device.Speaker {
+		Comment "Internal speaker"
+		Values {
+			CaptureCTL "_ucm0001.hw:sm4450sky"
+			PlaybackCTL "_ucm0001.hw:sm4450sky"
+			PlaybackChannels 2
+			PlaybackPCM "_ucm0001.hw:sm4450sky,0"
+			PlaybackPriority 100
+			PlaybackRate 48000
+			TQ HiFi
+		}
+	}
+	Device.Mic {
+		Comment "Internal microphone"
+		Values {
+			CaptureCTL "_ucm0001.hw:sm4450sky"
+			CaptureChannels 2
+			CapturePCM "_ucm0001.hw:sm4450sky,1"
+			CapturePriority 100
+			CaptureRate 48000
+			PlaybackCTL "_ucm0001.hw:sm4450sky"
+			TQ HiFi
+		}
+	}
+}

@@ -1,8 +1,9 @@
 #!/bin/sh
-# M11-05, device side. Close the PCMs before changing routes.
+# M11-06, device side. Close the PCMs before changing routes.
 # ssh root@192.168.7.1 'sh -s -- playback' < tools/m11-audio-mix.sh
 # Run capture for AMIC1 (round 4 DT), headset for AMIC2, va for DMIC0/1.
 # Default "all" sets up WCD playback and AMIC1. Test VA separately.
+# "speaker" arms the AW87389 only after AUX setup. "off" disables outputs.
 # Run status while a stream is active to sample its pointers and powered widgets.
 set -eu
 export LC_ALL=C
@@ -40,13 +41,55 @@ mix() {
     fi
 }
 
-playback() {
+rx_input() {
     mix 'RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1' on
+    for i in 0 1; do
+        mix "RX_MACRO RX$i MUX" AIF1_PB
+    done
+}
+
+speaker_off() {
+    # Allow playback on the previous kernel, where the PA control is absent.
+    controls=$(amixer -c0 controls)
+    case "$controls" in
+        *"name='AW87389 Speaker Switch'"*) mix 'AW87389 Speaker Switch' off force ;;
+    esac
+    mix 'AUX_RDAC Switch' off
+    mix 'LO Switch' off force
+    mix 'RX INT2_1 MIX1 INP0' ZERO
+    mix 'RX INT2_1 MIX1 INP1' ZERO
+}
+
+headphones_off() {
+    mix 'HPHL_RDAC Switch' off
+    mix 'HPHR_RDAC Switch' off
+    mix 'HPHL Switch' off force
+    mix 'HPHR Switch' off force
+    mix 'RX INT0_1 MIX1 INP0' ZERO
+    mix 'RX INT1_1 MIX1 INP0' ZERO
+}
+
+speaker() {
+    mix 'AW87389 Speaker Switch' off force
+    headphones_off
+    mix 'RX HPH Mode' CLS_H_ULP
+    # Sky's topology has DMA RX0 only. Mix its L/R into INT2 (AUX).
+    mix 'RX_RX2 Digital Volume' 48
+    rx_input
+    mix 'RX INT2_1 MIX1 INP0' RX0
+    mix 'RX INT2_1 MIX1 INP1' RX1
+    mix 'LO Switch' on force
+    mix 'AUX_RDAC Switch' on
+    mix 'AW87389 Speaker Switch' on
+}
+
+playback() {
+    speaker_off
     mix 'RX HPH Mode' CLS_H_LOHIFI
     mix 'RX_HPH PWR Mode' LOHIFI
+    rx_input
     for i in 0 1; do
         mix "RX_RX$i Digital Volume" 54
-        mix "RX_MACRO RX$i MUX" AIF1_PB
         mix "RX INT${i}_1 MIX1 INP0" "RX$i"
         mix "RX INT$i DEM MUX" CLSH_DSM_OUT
     done
@@ -115,10 +158,12 @@ status() {
 case "${1:-all}" in
     all) playback; setup_tx adc1 ;;
     playback) playback ;;
+    speaker) speaker ;;
+    off) speaker_off; headphones_off ;;
     capture) setup_tx adc1 ;;
     headset) setup_tx adc2 ;;
     va) va ;;
     status) status; exit 0 ;;
-    *) echo 'Usage: sh m11-audio-mix.sh [all|playback|capture|headset|va|status]' >&2; exit 2 ;;
+    *) echo 'Usage: sh m11-audio-mix.sh [all|playback|speaker|off|capture|headset|va|status]' >&2; exit 2 ;;
 esac
 echo "Mixer readback OK (${1:-all})"

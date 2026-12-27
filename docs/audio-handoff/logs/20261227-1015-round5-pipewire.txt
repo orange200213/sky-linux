@@ -1,0 +1,60 @@
+== ps user audio ==
+    418 root     lightdm
+    430 root     Xorg
+    466 root     lightdm
+    506 sky      pipewire-pulse
+    508 sky      xfce4-session
+    631 sky      xfce4-panel
+    655 sky      xfce4-notifyd
+    657 sky      xfce4-power-man
+== runtime dir ==
+total 4
+drwx------ 9 sky  sky  260 Apr 13  2026 .
+drwxr-xr-x 4 root root  80 Apr 13  2026 ..
+-rw------- 1 sky  sky  302 Apr 13  2026 ICEauthority
+drwx------ 3 sky  sky   60 Apr 13  2026 dbus-1
+drwx------ 2 sky  sky   60 Apr 13  2026 dconf
+drwx------ 2 sky  sky  160 Apr 13  2026 gnupg
+drwx------ 2 sky  sky   40 Apr 13  2026 gvfs
+drwx------ 2 sky  sky   40 Apr 13  2026 gvfsd
+srw------- 1 sky  sky    0 Apr 13  2026 openssh_agent
+srw-rw-rw- 1 sky  sky    0 Apr 13  2026 pipewire-0
+srw-rw-rw- 1 sky  sky    0 Apr 13  2026 pipewire-0-manager
+drwxr-xr-x 2 sky  sky   80 Apr 13  2026 pulse
+drwxr-xr-x 6 sky  sky  160 Apr 13  2026 systemd
+== systemctl --user ==
+UNIT                                                                                                                                    LOAD   ACTIVE SUB       DESCRIPTION
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda1.device                                             loaded active plugged   HN8T062EHKX039 ssd
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda10.device                                            loaded active plugged   HN8T062EHKX039 vbmeta_system_a
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda11.device                                            loaded active plugged   HN8T062EHKX039 vbmeta_system_b
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda12.device                                            loaded active plugged   HN8T062EHKX039 metadata
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda13.device                                            loaded active plugged   HN8T062EHKX039 rawdump
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda14.device                                            loaded active plugged   HN8T062EHKX039 opconfig
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda15.device                                            loaded active plugged   HN8T062EHKX039 gsort
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda16.device                                            loaded active plugged   HN8T062EHKX039 ffu
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda17.device                                            loaded active plugged   HN8T062EHKX039 minidump
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda18.device                                            loaded active plugged   HN8T062EHKX039 oem
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda19.device                                            loaded active plugged   HN8T062EHKX039 log
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda2.device                                             loaded active plugged   HN8T062EHKX039 persist
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda20.device                                            loaded active plugged   HN8T062EHKX039 userdata
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda21.device                                            loaded active plugged   HN8T062EHKX039 linuxroot
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda3.device                                             loaded active plugged   HN8T062EHKX039 misc
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda4.device                                             loaded active plugged   HN8T062EHKX039 countrycode
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda5.device                                             loaded active plugged   HN8T062EHKX039 keystore
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda6.device                                             loaded active plugged   HN8T062EHKX039 frp
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda7.device                                             loaded active plugged   HN8T062EHKX039 rescue
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda8.device                                             loaded active plugged   HN8T062EHKX039 cust
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda-sda9.device                                             loaded active plugged   HN8T062EHKX039 super
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:0-block-sda.device                                                  loaded active plugged   HN8T062EHKX039
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:1-block-sdb-sdb1.device                                             loaded active plugged   HN8T062EHKX039 xbl_a
+sys-devices-platform-soc\x400-1d84000.ufshc-host0-target0:0:0-0:0:0:1-block-sdb-sdb2.device                                             loaded active plugged   HN8T062EHKX039 xbl_config_a
+== wpctl status ==
+E 01:15:48.036759             mod.rt ../src/modules/module-rt.c:294:pw_rtkit_bus_get: Failed to connect to session bus: Failed to connect to socket /run/user/1000/bus: No such file or directory
+W 01:15:48.040700             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 01:15:48.040727             mod.rt ../src/modules/module-rt.c:995:do_rtkit_setup: RTKit does not give us MaxRealtimePriority, using 1
+W 01:15:48.041349             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 01:15:48.041363             mod.rt ../src/modules/module-rt.c:1000:do_rtkit_setup: RTKit does not give us MinNiceLevel, using 0
+W 01:15:48.042012             mod.rt ../src/modules/module-rt.c:330:translate_error: RTKit error: org.freedesktop.DBus.Error.ServiceUnknown
+W 01:15:48.042026             mod.rt ../src/modules/module-rt.c:1005:do_rtkit_setup: RTKit does not give us RTTimeUSecMax, using -1
+Could not connect to PipeWire
+== pw-dump cards summary ==
