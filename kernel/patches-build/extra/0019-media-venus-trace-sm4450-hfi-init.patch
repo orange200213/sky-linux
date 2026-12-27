@@ -1,0 +1,350 @@
+Subject: [PATCH] media: venus: trace the SM4450 probe handshake
+
+Temporary diagnostics for sky M14-T2-r1 on top of 0018. The observed
+-ETIMEDOUT after 1.09 s does not identify which wait expired. Trace
+the PAS and memory protection results, hardware boot poll, HFI writes,
+interrupts and responses through the SYS_INIT completion. Snapshot all
+three rings before teardown without dequeuing pending messages.
+
+Use Linux 7.3 Venus register definitions and the driver's own queue
+headers. Limit tracing to SM4450 probe and bound IRQ and packet output.
+Keep the firmware, clocks, SID, protocol and timeouts unchanged.
+
+---
+diff --git a/drivers/media/platform/qcom/venus/core.h b/drivers/media/platform/qcom/venus/core.h
+--- a/drivers/media/platform/qcom/venus/core.h
++++ b/drivers/media/platform/qcom/venus/core.h
+@@ -189,6 +189,7 @@
+  * @venus_ver:	the venus firmware version
+  * @dump_core:	a flag indicating that a core dump is required
+  * @ocs:	OF changeset pointer
++ * @trace_init: trace the initial SM4450 firmware handshake
+  * @hwmode_dev:	a flag indicating that HW_CTRL_TRIGGER is used in clock driver
+  */
+ struct venus_core {
+@@ -250,6 +251,7 @@
+ 	struct firmware_version venus_ver;
+ 	unsigned long dump_core;
+ 	struct of_changeset *ocs;
++	bool trace_init;
+ 	bool hwmode_dev;
+ };
+ 
+diff --git a/drivers/media/platform/qcom/venus/core.c b/drivers/media/platform/qcom/venus/core.c
+--- a/drivers/media/platform/qcom/venus/core.c
++++ b/drivers/media/platform/qcom/venus/core.c
+@@ -433,6 +433,7 @@
+ 	INIT_DELAYED_WORK(&core->work, venus_sys_error_handler);
+ 	init_waitqueue_head(&core->sys_err_done);
+ 
++	core->trace_init = of_device_is_compatible(dev->of_node, "qcom,sm4450-venus");
+ 	ret = hfi_create(core, &venus_core_ops);
+ 	if (ret)
+ 		goto err_core_put;
+@@ -454,10 +455,14 @@
+ 	pm_runtime_enable(dev);
+ 
+ 	ret = pm_runtime_get_sync(dev);
++	if (core->trace_init)
++		dev_info(dev, "T2r1 runtime get=%d irq=%d\n", ret, core->irq);
+ 	if (ret < 0)
+ 		goto err_runtime_disable;
+ 
+ 	ret = venus_firmware_init(core);
++	if (core->trace_init)
++		dev_info(dev, "T2r1 firmware_init=%d tz=%u\n", ret, core->use_tz);
+ 	if (ret)
+ 		goto err_runtime_disable;
+ 
+@@ -466,6 +471,8 @@
+ 		goto err_firmware_deinit;
+ 
+ 	ret = venus_firmware_cfg(core);
++	if (core->trace_init)
++		dev_info(dev, "T2r1 firmware_cfg=%d\n", ret);
+ 	if (ret)
+ 		goto err_venus_shutdown;
+ 
+@@ -474,6 +481,8 @@
+ 		goto err_venus_shutdown;
+ 
+ 	ret = hfi_core_init(core);
++	if (core->trace_init)
++		dev_info(dev, "T2r1 hfi_core_init=%d error=%#x\n", ret, READ_ONCE(core->error));
+ 	if (ret)
+ 		goto err_venus_shutdown;
+ 
+@@ -500,6 +509,10 @@
+ 		goto err_of_depopulate;
+ 
+ 	ret = pm_runtime_put_sync(dev);
++	if (core->trace_init) {
++		dev_info(dev, "T2r1 runtime put=%d\n", ret);
++		WRITE_ONCE(core->trace_init, false);
++	}
+ 	if (ret) {
+ 		pm_runtime_get_noresume(dev);
+ 		goto err_of_depopulate;
+diff --git a/drivers/media/platform/qcom/venus/firmware.c b/drivers/media/platform/qcom/venus/firmware.c
+--- a/drivers/media/platform/qcom/venus/firmware.c
++++ b/drivers/media/platform/qcom/venus/firmware.c
+@@ -60,6 +60,9 @@
+ 
+ 	if (core->use_tz) {
+ 		ret = qcom_pas_set_remote_state(resume, 0);
++		if (core->trace_init)
++			dev_info(core->dev, "T2r1 PAS remote_state resume=%d raw=%d\n",
++				 resume, ret);
+ 		if (resume && ret == -EINVAL)
+ 			ret = 0;
+ 		return ret;
+@@ -132,6 +135,9 @@
+ 		ret = qcom_mdt_load_no_init(dev, mdt, fwname, mem_va,
+ 					    *mem_phys, *mem_size, NULL);
+ 
++	if (core->trace_init)
++		dev_info(dev, "T2r1 MDT %s ret=%d phys=%pa mem=%#zx fw=%#zx tz=%u\n",
++			 fwname, ret, mem_phys, *mem_size, (size_t)fw_size, core->use_tz);
+ 	memunmap(mem_va);
+ err_release_fw:
+ 	release_firmware(mdt);
+@@ -230,6 +236,8 @@
+ 
+ 	ret = venus_load_fw(core, fwpath, &mem_phys, &mem_size);
+ 	if (ret) {
++		if (core->trace_init)
++			dev_info(dev, "T2r1 load %s ret=%d\n", fwpath, ret);
+ 		dev_err(dev, "fail to load video firmware\n");
+ 		return -EINVAL;
+ 	}
+@@ -241,6 +249,10 @@
+ 		ret = qcom_pas_auth_and_reset(VENUS_PAS_ID);
+ 	else
+ 		ret = venus_boot_no_tz(core, mem_phys, mem_size);
++
++	if (core->trace_init)
++		dev_info(dev, "T2r1 %s ret=%d\n",
++			 core->use_tz ? "PAS auth_and_reset" : "boot_no_tz", ret);
+ 
+ 	if (ret)
+ 		return ret;
+@@ -260,6 +272,10 @@
+ 						     res->cp_size,
+ 						     res->cp_nonpixel_start,
+ 						     res->cp_nonpixel_size);
++		if (core->trace_init)
++			dev_info(dev, "T2r1 protect cp=%#x+%#x nonpixel=%#x+%#x ret=%d\n",
++				 res->cp_start, res->cp_size, res->cp_nonpixel_start,
++				 res->cp_nonpixel_size, ret);
+ 		if (ret) {
+ 			qcom_pas_shutdown(VENUS_PAS_ID);
+ 			dev_err(dev, "set virtual address ranges fail (%d)\n",
+diff --git a/drivers/media/platform/qcom/venus/hfi.c b/drivers/media/platform/qcom/venus/hfi.c
+--- a/drivers/media/platform/qcom/venus/hfi.c
++++ b/drivers/media/platform/qcom/venus/hfi.c
+@@ -63,6 +63,8 @@
+ 		goto unlock;
+ 
+ 	ret = wait_for_completion_timeout(&core->done, TIMEOUT);
++	if (core->trace_init)
++		venus_hfi_trace_init(core, ret ? "completed" : "SYS_INIT timeout");
+ 	if (!ret) {
+ 		ret = -ETIMEDOUT;
+ 		goto unlock;
+diff --git a/drivers/media/platform/qcom/venus/hfi_msgs.c b/drivers/media/platform/qcom/venus/hfi_msgs.c
+--- a/drivers/media/platform/qcom/venus/hfi_msgs.c
++++ b/drivers/media/platform/qcom/venus/hfi_msgs.c
+@@ -277,6 +277,11 @@
+ 
+ done:
+ 	core->error = error;
++	if (READ_ONCE(core->trace_init))
++		dev_info_ratelimited(core->dev,
++				     "T2r1 SYS_INIT fw_err=%#x props=%u parsed=%#x wait_ver=%d\n",
++				     pkt->error_type, pkt->num_properties, error,
++				     !!core->res->min_fw);
+ 	/*
+ 	 * Since core_init could ask for the firmware version to be validated,
+ 	 * completion might have to wait until the version is retrieved.
+diff --git a/drivers/media/platform/qcom/venus/hfi_venus.h b/drivers/media/platform/qcom/venus/hfi_venus.h
+--- a/drivers/media/platform/qcom/venus/hfi_venus.h
++++ b/drivers/media/platform/qcom/venus/hfi_venus.h
+@@ -8,6 +8,7 @@
+ 
+ struct venus_core;
+ 
++void venus_hfi_trace_init(struct venus_core *core, const char *stage);
+ void venus_hfi_destroy(struct venus_core *core);
+ int venus_hfi_create(struct venus_core *core);
+ void venus_hfi_queues_reinit(struct venus_core *core);
+diff --git a/drivers/media/platform/qcom/venus/hfi_venus.c b/drivers/media/platform/qcom/venus/hfi_venus.c
+--- a/drivers/media/platform/qcom/venus/hfi_venus.c
++++ b/drivers/media/platform/qcom/venus/hfi_venus.c
+@@ -115,6 +115,10 @@
+ 	struct venus_core *core;
+ 	u32 irq_status;
+ 	u32 last_packet_type;
++	u32 init_cmds;
++	u32 init_kicks;
++	atomic_t init_irqs;
++	atomic_t init_msgs;
+ 	bool power_enabled;
+ 	bool suspended;
+ 	enum venus_state state;
+@@ -129,6 +133,44 @@
+ 	u8 dbg_buf[IFACEQ_VAR_HUGE_PKT_SIZE];
+ };
+ 
++/* Called only during probe, with the device powered and queues allocated. */
++void venus_hfi_trace_init(struct venus_core *core, const char *stage)
++{
++	struct venus_hfi_device *hdev = to_hfi_priv(core);
++	void __iomem *wrapper = core->wrapper_base;
++	unsigned int i;
++
++	dev_info(core->dev,
++		 "T2r1 %s power=%d arg0=%08x intr=%08x mask=%08x cmds=%u kicks=%u irqs=%d msgs=%d\n",
++		 stage, hdev->power_enabled, readl(core->cpu_cs_base + CPU_CS_SCIACMDARG0),
++		 readl(wrapper + WRAPPER_INTR_STATUS), readl(wrapper + WRAPPER_INTR_MASK),
++		 READ_ONCE(hdev->init_cmds), READ_ONCE(hdev->init_kicks),
++		 atomic_read(&hdev->init_irqs), atomic_read(&hdev->init_msgs));
++
++	for (i = 0; i < IFACEQ_NUM; i++) {
++		struct iface_queue *q = &hdev->queues[i];
++		struct hfi_queue_header *hdr = q->qhdr;
++		u32 rd = READ_ONCE(hdr->read_idx);
++		u32 wr = READ_ONCE(hdr->write_idx);
++
++		dev_info(core->dev,
++			 "T2r1 q%u dma=%pad bytes=%u status=%x rd=%u wr=%u rx=%u tx=%u drop=%u\n",
++			 i, &q->qmem.da, q->qmem.size, READ_ONCE(hdr->status),
++			 rd, wr, READ_ONCE(hdr->rx_req), READ_ONCE(hdr->tx_req),
++			 READ_ONCE(hdr->pkt_drop_cnt));
++
++		/* Inspect a pending header without advancing the firmware ring. */
++		if (i == IFACEQ_MSG_IDX && rd < wr && wr - rd >= 2 &&
++		    wr < q->qmem.size / sizeof(u32)) {
++			u32 *words = q->qmem.kva;
++
++			dma_rmb();
++			dev_info(core->dev, "T2r1 pending msg type=%#x bytes=%u\n",
++				 READ_ONCE(words[rd + 1]), READ_ONCE(words[rd]));
++		}
++	}
++}
++
+ static bool venus_pkt_debug;
+ int venus_fw_debug = HFI_DEBUG_MSG_ERROR | HFI_DEBUG_MSG_FATAL;
+ static bool venus_fw_low_power_mode = true;
+@@ -425,6 +467,14 @@
+ 	if (rx_req)
+ 		venus_soft_int(hdev);
+ 
++	if (READ_ONCE(hdev->core->trace_init)) {
++		WRITE_ONCE(hdev->init_cmds, hdev->init_cmds + 1);
++		WRITE_ONCE(hdev->init_kicks, hdev->init_kicks + rx_req);
++		dev_info_ratelimited(dev, "T2r1 cmd[%u] type=%#x bytes=%u kick=%u\n",
++				     hdev->init_cmds, cmd_packet->pkt_type,
++				     cmd_packet->size, rx_req);
++	}
++
+ 	return 0;
+ }
+ 
+@@ -501,6 +551,10 @@
+ 	if (count >= max_tries)
+ 		ret = -ETIMEDOUT;
+ 
++	if (hdev->core->trace_init)
++		dev_info(dev, "T2r1 boot poll ret=%d tries=%u arg0=%08x intr=%08x\n",
++			 ret, count, ctrl_status, readl(wrapper_base + WRAPPER_INTR_STATUS));
++
+ 	if (IS_IRIS2(hdev->core) || IS_IRIS2_1(hdev->core) || IS_AR50_LITE(hdev->core)) {
+ 		writel(0x1, cpu_cs_base + CPU_CS_H2XSOFTINTEN_V6);
+ 
+@@ -524,6 +578,11 @@
+ 	minor = ver & WRAPPER_HW_VERSION_MINOR_VERSION_MASK;
+ 	minor = minor >> WRAPPER_HW_VERSION_MINOR_VERSION_SHIFT;
+ 	step = ver & WRAPPER_HW_VERSION_STEP_VERSION_MASK;
++
++	if (hdev->core->trace_init)
++		dev_info(dev, "T2r1 hw=%08x table=%pad bytes=%u shared=%zu sfr=%pad\n",
++			 ver, &hdev->ifaceq_table.da, hdev->ifaceq_table.size,
++			 (size_t)SHARED_QSIZE, &hdev->sfr.da);
+ 
+ 	dev_dbg(dev, VDBGL "venus hw version %x.%x.%x\n", major, minor, step);
+ 
+@@ -702,8 +761,11 @@
+ 	queue = &hdev->queues[IFACEQ_MSG_IDX];
+ 
+ 	ret = venus_read_queue(hdev, queue, pkt, &tx_req);
+-	if (ret)
+-		return ret;
++	if (ret) {
++		if (ret != -ENODATA && READ_ONCE(hdev->core->trace_init))
++			dev_info_ratelimited(hdev->core->dev, "T2r1 msgq read=%d\n", ret);
++		return ret;
++	}
+ 
+ 	if (tx_req)
+ 		venus_soft_int(hdev);
+@@ -1100,8 +1162,19 @@
+ 	res = hdev->core->res;
+ 	pkt = hdev->pkt_buf;
+ 
+-
+ 	while (!venus_iface_msgq_read(hdev, pkt)) {
++		struct hfi_pkt_hdr *hdr = pkt;
++
++		if (READ_ONCE(core->trace_init) && atomic_inc_return(&hdev->init_msgs) <= 16) {
++			struct hfi_msg_event_notify_pkt *event = pkt;
++
++			dev_info(core->dev, "T2r1 msg type=%#x bytes=%u\n",
++				 hdr->pkt_type, hdr->size);
++			if (hdr->pkt_type == HFI_MSG_EVENT_NOTIFY &&
++			    hdr->size >= sizeof(*event))
++				dev_info(core->dev, "T2r1 event=%#x data=%#x/%#x\n",
++					 event->event_id, event->event_data1, event->event_data2);
++		}
+ 		msg_ret = hfi_process_msg_packet(core, pkt);
+ 		switch (msg_ret) {
+ 		case HFI_MSG_EVENT_NOTIFY:
+@@ -1164,6 +1237,9 @@
+ 	if (!(IS_IRIS2(core) || IS_IRIS2_1(core) || IS_AR50_LITE(core)))
+ 		writel(status, wrapper_base + WRAPPER_INTR_CLEAR);
+ 
++	if (READ_ONCE(core->trace_init) && atomic_inc_return(&hdev->init_irqs) <= 16)
++		dev_info(core->dev, "T2r1 isr status=%08x\n", status);
++
+ 	return IRQ_WAKE_THREAD;
+ }
+ 
+@@ -1178,6 +1254,8 @@
+ 	pkt_sys_init(&pkt, HFI_VIDEO_ARCH_OX);
+ 
+ 	venus_set_state(hdev, VENUS_STATE_INIT);
++	if (core->trace_init)
++		venus_hfi_trace_init(core, "before SYS_INIT");
+ 
+ 	ret = venus_iface_cmdq_write(hdev, &pkt, false);
+ 	if (ret)
+@@ -1190,6 +1268,8 @@
+ 		dev_warn(dev, "failed to send image version pkt to fw\n");
+ 
+ 	ret = venus_sys_set_default_properties(hdev);
++	if (core->trace_init)
++		venus_hfi_trace_init(core, "after commands");
+ 	if (ret)
+ 		return ret;
+ 
+@@ -1475,6 +1555,10 @@
+ unlock:
+ 	if (!ret)
+ 		hdev->suspended = false;
++
++	if (core->trace_init)
++		dev_info(core->dev, "T2r1 resume ret=%d power=%d suspended=%d\n",
++			 ret, hdev->power_enabled, hdev->suspended);
+ 
+ 	mutex_unlock(&hdev->lock);
+ 
