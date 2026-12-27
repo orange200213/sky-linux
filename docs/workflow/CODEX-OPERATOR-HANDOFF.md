@@ -1,4 +1,9 @@
 # Operator（我） + Codex（写驱动/代码）协作交接文档
+> **说明（2026-12-27 更新）**：编码 agent 可以是 **Codex** 或 **Gemini**（M14-T2-r5-r1 起交接 Gemini）；本文档对两者通用。
+> 目录索引 / M14 轮次台账见 \docs/workflow/README.md\；每轮 Operator 验收清单见 \docs/workflow/CHECKLIST.md\。
+> 交给新 agent 的入口 = 对应的**自包含**任务包 \docs/workflow/briefs/<轮次>.md\（不依赖之前对话）。
+> 若 agent 访问不到本机 WSL 的缓存树，让它在仓库内改文件即可，编译/dry-run 自测由 Operator 代跑。
+
 
 适用范围：`D:\redmi125g`（sky-linux，Redmi 12 5G / SM4450）后续内核驱动与用户态代码工作（当前 M14 视频解码）。
 

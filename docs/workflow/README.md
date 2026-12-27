@@ -1,0 +1,61 @@
+# 工作流总览（Operator + 编码 agent：Codex / Gemini）
+
+本目录放「Operator 与编码 agent 分工协作」的所有文档。当前阶段：**M14 视频解码（Venus / HFI Gen2）**。
+编码 agent 可以换（前几轮 Codex，T2-r5-r1 起交接 Gemini）——流程、任务包、验收、日志归档不变。
+
+## 角色（不变）
+- **Operator（这台机器上的操作 agent）**：唯一能碰手机（`fastboot boot` / SSH / adb）、跑构建
+  （`tools/build-sky-debian.sh`）、部署 rootfs、抓 dmesg/pstore、写验收报告、`git commit/push`、
+  维护下面的轮次台账。
+- **编码 agent（Codex / Gemini / …）**：只写代码与内核补丁（venus 驱动、DTS、工具程序），
+  自己做轻量自测（补丁 dry-run、单目录 `-Werror` 编译、测试程序编译）；
+  **不碰设备、不 commit/push、不跑全量构建**。
+
+## 目录与文件
+| 路径 | 用途 |
+|---|---|
+| `docs/workflow/README.md` | 本文件：角色、轮次台账、如何交给新 agent |
+| `docs/workflow/CODEX-OPERATOR-HANDOFF.md` | 环境红线、硬约束、任务包模板、回报格式（对 Codex/Gemini 通用） |
+| `docs/workflow/CHECKLIST.md` | Operator 每轮验收清单（可勾选，后续轮次照用） |
+| `docs/workflow/briefs/` | 任务包（每轮一个文件；给 agent 的就是这一个文件，自包含） |
+| `docs/workflow/reviews/` | Operator 验收报告（每轮一个，含上机日志摘要与结论） |
+| `docs/m14-video/HANDOFF.md` / `PLAN.md` | M14 现状交接 / 调研计划 |
+| `docs/m14-video/logs/` | 全量上机日志（dmesg、pstore console、测试程序输出） |
+| `kernel/patches-build/extra/0018..0023-*.patch` | M14 目前的内核补丁（0018–0023） |
+| `tools/m14-venus-first-frame.c`、`out/tmp/m14-t2-r5/venus-first-frame` | 首帧测试程序源码/预编译 |
+| `out/tmp/ref/dragon-q6a`（WSL `/root/m14-ref/dragon-q6a`） | QCS6490/iris/HFI Gen2 参考仓库 |
+
+## M14 轮次台账（后续检查看这里）
+| 轮次 | 任务包 | 编码 | 补丁 | 验收报告 | 结果 |
+|---|---|---|---|---|---|
+| T1 | `briefs/M14-T1-kernel-media-venus-config-gdsc.md` | Codex | （仅 `tools/build-sky.sh`，无补丁） | `reviews/M14-T1-review.md` | ✅ 通过（媒体/venus Kconfig 生效；GDSC 无需 dtsi 补丁，gcc 驱动已注册两个 genpd） |
+| T2 | `briefs/M14-T2-venus-sm4450-res-dts-vidc.md` | Codex | `0018` + DTS + build-sky-debian | `reviews/M14-T2-review.md` | ⚠️ 部分：能编译/DT 解析，probe `-110`（HFI 初始化超时） |
+| T2-r1 | `briefs/M14-T2-r1-venus-hfi-init-timeout.md` | Codex | `0019`（trace） | `reviews/M14-T2-r1-review.md` | ✅ 诊断：固件跑起来但回 64B `pkt_type=0` 消息；固件只读走 SYS_INIT |
+| T2-r2 | `briefs/M14-T2-r2-venus-unknown-msg-and-smmu-fault.md` | Codex | `0020`（trace） | `reviews/M14-T2-r2-review.md` | ✅ 确认 **HFI Gen2**（回 `HFI_SYS_ERROR_FATAL 0x05000003`）；SMMU fault 归 MDSS |
+| T2-r3 | `briefs/M14-T2-r3-venus-hfi-gen2.md` | Codex | `0021`（Gen2 后端） | `reviews/M14-T2-r3-review.md` | ⚠️ Gen2 命令全被消费，但回 4×28B 错误短包 → 解析 `-EBADMSG` |
+| T2-r4 | `briefs/M14-T2-r4-venus-gen2-short-response.md` | Codex | `0022` | `reviews/M14-T2-r4-review.md` | ✅ 通过：**SFR_ADDR 加 LX 位**（`0xdfbff001`）→ 固件回标准 Gen2 应答；probe 全通；`/dev/video0`(enc)/`/dev/video1`(dec) 注册 |
+| T2-r5 | `briefs/M14-T2-r5-venus-gen2-session-decode.md` | Codex | `0023` + `tools/m14-venus-first-frame.c` | `reviews/M14-T2-r5-review.md` | ❌ 未通过：V4L2/QBUF 过、固件回 4 条应答后**无 SOURCE_CHANGE** 且**内核硬挂死**（无 panic；console 已用 pstore 抓到） |
+| **T2-r5-r1** | `briefs/M14-T2-r5-r1-venus-gen2-decode-hang.md` | **Gemini**（接手） | 待定（0024 起） | 待写 `reviews/M14-T2-r5-r1-review.md` | ⏳ 已交接，待回报 |
+
+（提交记录：每轮验收+/补丁 都在 `git log` 里；例如 T2-r4 = `71c7b23`，T2-r5 = `dd5898e`。）
+
+## 当前进展一句话
+venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；H.264 8-bit 解码会话第一版已落地，
+但首帧未出（固件无 SOURCE_CHANGE，随后内核挂死）。**T2-r5-r1 任务包已写好，待 Gemini 接手。**
+
+## 把任务交给新的编码 agent（每次照做）
+1. 看 `docs/workflow/README.md`（本文件台账）+ `docs/m14-video/HANDOFF.md` 了解状态；
+2. 选/写任务包：`docs/workflow/briefs/<轮次>.md` —— **必须是自包含的**（新 agent 没有之前的对话：
+   把背景、已验收事实、失败现场原文、约束红线、自测命令、Operator 验收方式、回报模板全写进去）；
+   新 agent 只要读这一个文件就能开工（内部会指向 `CODEX-OPERATOR-HANDOFF.md`/`CHECKLIST.md`/参考代码）。
+3. 把任务包给 agent（Gemini / Codex，按你手上的入口），要求它按模板回报、不 commit/push。
+4. 收到回报后，Operator 按 `CHECKLIST.md` 走一遍：审 diff → 构建 → 上机 → 抓日志/（若崩溃）pstore →
+   写 `reviews/<轮次>-review.md` → 更新本台账 → 提交推送 → 如有下一轮，写新的 brief。
+
+## 换 agent 时的注意点（Gemini）
+- Gemini 与 Codex 的能力边界按「编码 agent」通用假设：可能不能访问本机 WSL 的文件系统/缓存树 ——
+  如果是这样，让它在**仓库内**工作（`D:\redmi125g`：`dts/`、`kernel/patches-build/extra/`、`tools/`、
+  `docs/`），补丁与源码拿得到；缓存树里的编译/dry-run 自测由 Operator 代跑（回报里注明即可）。
+- 任务包里已经写了「Operator 会怎么验收」，让它照着自查（修补丁后 dry-run、venus `-Werror` 编译）。
+- 任何新 agent 都不需要、也不应该重复前面 6 轮走过的排查；`docs/workflow/reviews/` 里已有结论
+  （HFI Gen2、LX 位、SMMU 归 MDSS、pstore 抓取流程等）。
