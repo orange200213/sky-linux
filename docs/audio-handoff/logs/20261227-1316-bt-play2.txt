@@ -1,0 +1,30 @@
+== state ==
+	Paired: yes
+	Bonded: yes
+	Connected: yes
+85	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+129	bluez_output.9C_DE_F0_4B_33_EC.1	PipeWire	s16le 2ch 44100Hz	SUSPENDED
+---
+bluez_output.9C_DE_F0_4B_33_EC.1
+---
+ │  
+ ├─ Sinks:
+ │      54. sm4450-sky Wired headphones         [vol: 0.40]
+ │  *   56. OPPO Enco Buds3 Pro                 [vol: 0.76]
+ │  
+ ├─ Sources:
+ │  *   51. sm4450-sky Internal microphone      [vol: 1.00]
+ │  
+ ├─ Filters:
+ │  
+ └─ Streams:
+
+Video
+default=bluez_output.9C_DE_F0_4B_33_EC.1
+=== 04:16:00 BT TONE A: 440Hz (5s) ===
+ 1 - Front Right
+Time per period = 4.999834
+=== 04:16:09 BT TONE B: 880Hz (5s) ===
+ 1 - Front Right
+Time per period = 5.024044
+=== 04:16:15 done ===

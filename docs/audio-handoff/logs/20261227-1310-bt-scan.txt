@@ -1,0 +1,45 @@
+== rfkill ==
+0: hci0: Bluetooth
+	Soft blocked: no
+	Hard blocked: no
+1: phy0: Wireless LAN
+	Soft blocked: no
+	Hard blocked: no
+== bluetoothctl show ==
+Controller FC:5B:8C:CD:10:A7 (public)
+	Manufacturer: 0x001d (29)
+	Version: 0x09 (9)
+	Name: sky
+	Alias: sky
+	Class: 0x000c0000 (786432)
+	Powered: yes
+	PowerState: on
+	Discoverable: no
+	DiscoverableTimeout: 0x000000b4 (180)
+== scan 20s (look for OPPO/Enco) ==
+[[0;92mNEW[0m] Device 9C:DE:F0:4B:33:EC 9C-DE-F0-4B-33-EC
+[[0;92mNEW[0m] Device 63:E7:F7:EF:4B:86 63-E7-F7-EF-4B-86
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC RSSI: 0xffffffcd (-51)
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC Name: OPPO Enco Buds3 Pro
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC Alias: OPPO Enco Buds3 Pro
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC Class: 0x00240404 (2360324)
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC Icon: audio-headset
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 00001000-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 0000110e-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 0000110f-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 0000110c-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 0000110b-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 0000111e-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 00001203-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 00001200-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 00001800-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: 00001801-0000-1000-8000-00805f9b34fb
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC UUIDs: df21fe2c-2515-4fdb-8886-f12c4d67927c
+[[0;92mNEW[0m] Device 59:7E:94:52:25:8C 59-7E-94-52-25-8C
+[[0;92mNEW[0m] Device D4:76:86:AB:46:E7 D4-76-86-AB-46-E7
+[[0;93mCHG[0m] Device 9C:DE:F0:4B:33:EC RSSI: 0xffffffe5 (-27)
+== known devices ==
+Device D4:76:86:AB:46:E7 D4-76-86-AB-46-E7
+Device 59:7E:94:52:25:8C 59-7E-94-52-25-8C
+Device 63:E7:F7:EF:4B:86 63-E7-F7-EF-4B-86
+Device 9C:DE:F0:4B:33:EC OPPO Enco Buds3 Pro

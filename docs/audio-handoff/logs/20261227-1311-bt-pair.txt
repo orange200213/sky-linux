@@ -1,0 +1,67 @@
+== pair/trust/connect 9C:DE:F0:4B:33:EC ==
+Waiting to connect to bluetoothd...[0;94m[bluetoothctl]> [0m                                                                                       hci0 new_settings: powered bondable ssp br/edr le secure-conn 
+[0;94m[bluetoothctl]> [0magent on
+Failed to register agent object
+[0;94m[bluetoothctl]> [0m                                                               [0;94m[bluetoothctl]> [0mdefault-agent
+No agent is registered
+[0;94m[bluetoothctl]> [0m                                                               [0;94m[bluetoothctl]> [0mpair 9C:DE:F0:4B:33:EC
+Attempting to pair with 9C:DE:F0:4B:33:EC
+[0;94m[bluetoothctl]> [0m                                                               [0;94m[bluetoothctl]> [0mtrust 9C:DE:F0:4B:33:EC
+[0;94m[bluetoothctl]> [0m                                                               [0;94m[bluetoothctl]> [0mconnect 9C:DE:F0:4B:33:EC
+Attempting to connect to 9C:DE:F0:4B:33:EC
+[0;94m[bluetoothctl]> [0m                                                               [0;94m[bluetoothctl]> [0m                                                                               hci0 device_flags_changed: 9C:DE:F0:4B:33:EC (BR/EDR)
+[0;94m[bluetoothctl]> [0m                                                                                    supp: 0x00000007  curr: 0x00000000
+[0;94m[bluetoothctl]> [0m                                                                               Agent registered
+[0;94m[bluetoothctl]> [0m                                                                               [[0;93mCHG[0m] Controller FC:5B:8C:CD:10:A7 Pairable: yes
+[0;94m[bluetoothctl]> [0m                           
+== info ==
+Device 9C:DE:F0:4B:33:EC (public)
+	Name: OPPO Enco Buds3 Pro
+	Alias: OPPO Enco Buds3 Pro
+	Class: 0x00240404 (2360324)
+	Icon: audio-headset
+	Paired: no
+	Bonded: no
+	Trusted: yes
+	Blocked: no
+	Connected: no
+	LegacyPairing: no
+	UUID: Service Discovery Serve.. (00001000-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control        (0000110e-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control Cont.. (0000110f-0000-1000-8000-00805f9b34fb)
+	UUID: A/V Remote Control Target (0000110c-0000-1000-8000-00805f9b34fb)
+	UUID: Audio Sink                (0000110b-0000-1000-8000-00805f9b34fb)
+	UUID: Handsfree                 (0000111e-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Audio             (00001203-0000-1000-8000-00805f9b34fb)
+	UUID: PnP Information           (00001200-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Access Profile    (00001800-0000-1000-8000-00805f9b34fb)
+	UUID: Generic Attribute Profile (00001801-0000-1000-8000-00805f9b34fb)
+	UUID: Vendor specific           (df21fe2c-2515-4fdb-8886-f12c4d67927c)
+== pactl cards/sinks (sky) ==
+48	alsa_card.platform-sound	alsa
+---
+85	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+== wpctl status (sky) ==
+ ├─ Sinks:
+ │  *   54. sm4450-sky Wired headphones         [vol: 0.40]
+ │  
+ ├─ Sources:
+ │  *   51. sm4450-sky Internal microphone      [vol: 1.00]
+ │  
+ ├─ Filters:
+ │  
+ └─ Streams:
+
+Video
+ ├─ Devices:
+ │  
+ ├─ Sinks:
+ │  
+ ├─ Sources:
+ │  
+ ├─ Filters:
+ │  
+ └─ Streams:
+
+Settings
+ └─ Default Configured Devices:

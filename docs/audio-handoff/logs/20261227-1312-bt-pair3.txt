@@ -1,0 +1,44 @@
+== quick scan check ==
+== pair with yes confirmations ==
+[bluetoothctl]>                                                                                [CHG] Controller FC:5B:8C:CD:10:A7 Pairable: yes
+[bluetoothctl]>                                                                [bluetoothctl]>                                                                                Default agent request successful
+[bluetoothctl]> pair 9C:DE:F0:4B:33:EC
+Attempting to pair with 9C:DE:F0:4B:33:EC
+[bluetoothctl]>                                                                [bluetoothctl]>                                                                                hci0 9C:DE:F0:4B:33:EC type BR/EDR connected eir_len 21
+[bluetoothctl]> [OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Connected: yes
+[OPPO Enco Buds3 Pro]>                                                                                Request confirmation
+[OPPO Enco Buds3 Pro]> [agent] Confirm passkey 261097 (yes/no): yes
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Bonded: yes
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Paired: yes
+[OPPO Enco Buds3 Pro]>                                                                                Pairing successful
+[OPPO Enco Buds3 Pro]>                                                                                hci0 9C:DE:F0:4B:33:EC type BR/EDR disconnected with reason 2
+[OPPO Enco Buds3 Pro]> [bluetoothctl]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Connected: no
+[bluetoothctl]>                                                                [bluetoothctl]> trust 9C:DE:F0:4B:33:EC
+[bluetoothctl]>                                                                [bluetoothctl]>                                                                                Changing 9C:DE:F0:4B:33:EC trust succeeded
+[bluetoothctl]> connect 9C:DE:F0:4B:33:EC
+Attempting to connect to 9C:DE:F0:4B:33:EC
+[bluetoothctl]>                                                                [bluetoothctl]>                                                                                hci0 9C:DE:F0:4B:33:EC type BR/EDR connected eir_len 21
+[bluetoothctl]> [OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Connected: yes
+[OPPO Enco Buds3 Pro]>                                                                                Connection successful
+	Paired: yes
+	Bonded: yes
+	Trusted: yes
+	Connected: yes
+	LegacyPairing: no
+== info ==
+Device 9C:DE:F0:4B:33:EC (public)
+	Name: OPPO Enco Buds3 Pro
+	Alias: OPPO Enco Buds3 Pro
+	Class: 0x00240404 (2360324)
+	Icon: audio-headset
+	Paired: yes
+	Bonded: yes
+	Trusted: yes
+	Blocked: no
+	Connected: yes
+== pactl (sky) ==
+48	alsa_card.platform-sound	alsa
+99	bluez_card.9C_DE_F0_4B_33_EC	module-bluez5-device.c
+---
+85	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+100	bluez_output.9C_DE_F0_4B_33_EC.1	PipeWire	s16le 2ch 48000Hz	SUSPENDED

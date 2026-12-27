@@ -1,0 +1,38 @@
+== bluez card profiles (before) ==
+	Name: bluez_card.9C_DE_F0_4B_33_EC
+		api.bluez5.icon = "audio-headset"
+		device.form_factor = "headset"
+		device.icon_name = "audio-headset-bluetooth"
+		off: Off (sinks: 0, sources: 0, priority: 0, available: yes)
+		a2dp-sink: High Fidelity Playback (A2DP Sink, codec SBC) (sinks: 1, sources: 0, priority: 18, available: yes)
+		a2dp-sink-sbc_xq: High Fidelity Playback (A2DP Sink, codec SBC-XQ) (sinks: 1, sources: 0, priority: 17, available: yes)
+	Active Profile: a2dp-sink
+		headset-output: Headset (type: Headset, priority: 0, latency offset: 0 usec, available)
+				port.type = "headset"
+			Part of profile(s): a2dp-sink, a2dp-sink-sbc_xq
+== set profile a2dp-sink & default sink ==
+card=99
+sink=bluez_output.9C_DE_F0_4B_33_EC.1
+85	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+100	bluez_output.9C_DE_F0_4B_33_EC.1	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+48	alsa_card.platform-sound	alsa
+99	bluez_card.9C_DE_F0_4B_33_EC	module-bluez5-device.c
+=== 04:13:17 BT TONE A: 440Hz ===
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.004578
+=== 04:13:25 BT TONE B: 880Hz ===
+ 0 - Front Left
+ 1 - Front Right
+Time per period = 5.007808
+== bluez card active profile after ==
+	Active Profile: a2dp-sink
+== dmesg bt/audio ==
+[    5.756847] Bluetooth: hci0: QCA Product ID   :0x0000000f
+[    5.756865] Bluetooth: hci0: QCA SOC Version  :0x40074130
+[    5.756868] Bluetooth: hci0: QCA ROM Version  :0x00000103
+[    5.756871] Bluetooth: hci0: QCA Patch Version:0x00000001
+[    5.767670] Bluetooth: hci0: QCA controller version 0x41300103
+[    5.770256] Bluetooth: hci0: QCA Downloading qca/cmbtfw13.tlv
+[    5.991190] Bluetooth: hci0: QCA Downloading qca/cmnv13t.bin
+[    6.054767] Bluetooth: hci0: QCA setup on UART is completed

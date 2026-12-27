@@ -1,0 +1,63 @@
+== interactive pair with delays ==
+[bluetoothctl]> scan off
+[bluetoothctl]>                                                                [bluetoothctl]>                                                                                hci0 type 7 discovering off
+[bluetoothctl]>                                                                                Discovery stopped
+[bluetoothctl]>                                                                                [CHG] Device 59:7E:94:52:25:8C TxPower is nil
+[bluetoothctl]>                                                                                [CHG] Device 59:7E:94:52:25:8C RSSI is nil
+[bluetoothctl]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC RSSI is nil
+[bluetoothctl]>                                                                                [CHG] Controller FC:5B:8C:CD:10:A7 Discovering: no
+[bluetoothctl]> pair 9C:DE:F0:4B:33:EC
+Attempting to pair with 9C:DE:F0:4B:33:EC
+[bluetoothctl]>                                                                [bluetoothctl]>                                                                                hci0 9C:DE:F0:4B:33:EC type BR/EDR connected eir_len 26
+[bluetoothctl]> [OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Connected: yes
+[OPPO Enco Buds3 Pro]>                                                                                Request confirmation
+[OPPO Enco Buds3 Pro]> [agent] Confirm passkey 701420 (yes/no): trust 9C:DE:F0:4B:33:EC
+[OPPO Enco Buds3 Pro]>                                                         [OPPO Enco Buds3 Pro]>                                                                                hci0 9C:DE:F0:4B:33:EC auth failed with status 0x05 (Authentication Failed)
+[OPPO Enco Buds3 Pro]>                                                                                Failed to pair: org.bluez.Error.AuthenticationFailed
+[OPPO Enco Buds3 Pro]>                                                                                hci0 9C:DE:F0:4B:33:EC type BR/EDR disconnected with reason 3
+[OPPO Enco Buds3 Pro]> [bluetoothctl]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Connected: no
+[bluetoothctl]> connect 9C:DE:F0:4B:33:EC
+Attempting to connect to 9C:DE:F0:4B:33:EC
+[bluetoothctl]>                                                                [bluetoothctl]>                                                                                hci0 9C:DE:F0:4B:33:EC type BR/EDR connected eir_len 26
+[bluetoothctl]> [OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Connected: yes
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Modalias: bluetooth:v02B0p0000d001F
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 0000079a-d102-11e1-9b23-00025b00a5a5
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 00001000-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 0000110b-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 0000110c-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 0000110e-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 0000110f-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 0000111e-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 00001200-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 00001203-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 00001800-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 00001801-0000-1000-8000-00805f9b34fb
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: 99999999-9999-9999-9999-999999999999
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC UUIDs: df21fe2c-2515-4fdb-8886-f12c4d67927c
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC ServicesResolved: yes
+[OPPO Enco Buds3 Pro]>                                                                                Request confirmation
+[OPPO Enco Buds3 Pro]> [agent] Confirm passkey 347667 (yes/no): info 9C:DE:F0:4B:33:EC
+[OPPO Enco Buds3 Pro]>                                                         [OPPO Enco Buds3 Pro]>                                                                                hci0 9C:DE:F0:4B:33:EC auth failed with status 0x05 (Authentication Failed)
+[OPPO Enco Buds3 Pro]>                                                                                Failed to connect: org.bluez.Error.Failed br-connection-refused
+[OPPO Enco Buds3 Pro]>                                                                                hci0 9C:DE:F0:4B:33:EC type BR/EDR disconnected with reason 3
+[OPPO Enco Buds3 Pro]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC ServicesResolved: no
+[OPPO Enco Buds3 Pro]> [bluetoothctl]>                                                                                [CHG] Device 9C:DE:F0:4B:33:EC Connected: no
+[bluetoothctl]> quit
+[bluetoothctl]>                                                                [bluetoothctl]>                            
+== info ==
+Device 9C:DE:F0:4B:33:EC (public)
+	Name: OPPO Enco Buds3 Pro
+	Alias: OPPO Enco Buds3 Pro
+	Class: 0x00240404 (2360324)
+	Icon: audio-headset
+	Paired: no
+	Bonded: no
+	Trusted: yes
+	Blocked: no
+	Connected: no
+	LegacyPairing: no
+	UUID: Vendor specific           (0000079a-d102-11e1-9b23-00025b00a5a5)
+== pactl (sky) ==
+48	alsa_card.platform-sound	alsa
+---
+85	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
