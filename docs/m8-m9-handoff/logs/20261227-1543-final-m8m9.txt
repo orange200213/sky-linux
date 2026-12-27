@@ -1,0 +1,35 @@
+== uptime/kernel ==
+25.41
+7.3.0-sky
+== wifi ==
+    inet 192.168.1.186/24 brd 192.168.1.255 scope global noprefixroute wlan0
+Connected to 78:8c:b5:82:fd:88 (on wlan0)
+	SSID: TP-Link_FD895G
+	freq: 5200.0
+HTTP/1.1 200 OK
+== BT ==
+Controller FC:5B:8C:CD:10:A7 sky [default]
+hci0:	Type: Primary  Bus: UART
+	BD Address: FC:5B:8C:CD:10:A7  ACL MTU: 1024:8  SCO MTU: 60:8
+	UP RUNNING 
+	RX bytes:3844 acl:0 sco:0 events:143 errors:0
+[    5.348329] Bluetooth: hci0: QCA ROM Version  :0x00000103
+[    5.350508] Bluetooth: hci0: QCA Patch Version:0x00000001
+[    5.363615] Bluetooth: hci0: QCA controller version 0x41300103
+[    5.366128] Bluetooth: hci0: QCA Downloading qca/cmbtfw13.tlv
+[    5.591145] Bluetooth: hci0: QCA Downloading qca/cmnv13t.bin
+[    5.655752] Bluetooth: hci0: QCA setup on UART is completed
+== scan 10 s ==
+[NEW] Device 6F:A3:5B:40:19:0C 6F-A3-5B-40-19-0C
+[NEW] Device D4:76:86:AB:46:E7 D4-76-86-AB-46-E7
+== dmesg bt errors after scan ==
+[    2.370508] Bluetooth: hci0: Reading QCA version information failed (-110)
+[    2.452027] Bluetooth: hci0: Frame reassembly failed (-84)
+[    5.233122] Bluetooth: hci0: Frame reassembly failed (-84)
+== wifi log ==
+sky-wifi-load: power_save off
+sky-wifi-load: wlan0 left to NetworkManager
+sky-wifi-load: === done ===
+== wpss ==
+  adsp: running
+  wpss: running

@@ -1,5 +1,5 @@
 [Unit]
-Description=Ensure the WCN3950 Bluetooth controller is up
+Description=Ensure the Bluetooth controller is up (WCN3988 over hci_qca, wcn3950-bt config)
 After=bluetooth.service sky-adsp.service
 Wants=bluetooth.service
 

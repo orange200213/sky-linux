@@ -190,40 +190,22 @@ chmod 0600 "$root/etc/wpa_supplicant/wpa_supplicant.conf"
 chmod 0440 "$root/etc/sudoers.d/sky-reboot"
 install -D -m 0755 "$busybox" "$root/usr/local/libexec/sky/busybox"
 
-# Firmware: ADSP (battery/charging), WPSS + adrastea (Wi-Fi), Novatek (touch).
+# Firmware: ADSP (battery/charging), WPSS (ath10k_snoc Wi-Fi), WCN3990,
+# WCN3988 Bluetooth, Novatek (touch), GPU zap, speaker amp.
 install -d -m 0755 "$root/lib/firmware"
 cp -a -- "$firmware/." "$root/lib/firmware/"
 rm -f -- "$root/lib/firmware/SHA256SUMS"
 for f in qcom/sm4450/xiaomi-sky/adsp.mdt qcom/sm4450/xiaomi-sky/wpss.mdt \
-         qcom/sm4450/xiaomi-sky/wpss.mbn adrastea/regdb.bin adrastea/bdwlant_jp.bin \
-         adrastea/bdwlant_cn.bin wlan/qca_cld/WCNSS_qcom_cfg.ini novatek/nt36672c.bin \
-         qca/crbtfw11.tlv qca/crbtfw20.tlv qca/crbtfw21.tlv \
-         qca/crnv11.bin qca/crnv20.bin qca/crnv21.bin \
+         qcom/sm4450/xiaomi-sky/wpss.mbn novatek/nt36672c.bin \
+         ath10k/WCN3990/hw1.0/firmware-5.bin ath10k/WCN3990/hw1.0/board-2.bin \
+         qca/cmbtfw13.tlv qca/cmnv13t.bin \
          qcom/sm4450/sm4450-sky-tplg.bin aw87xxx_acf.bin \
          qcom/sm4450/a613_zap.mbn qcom/a630_sqe.fw; do
     [[ -s $root/lib/firmware/$f ]] || die "Firmware tree is missing $f"
 done
 
-# Out-of-tree WLAN modules built against this exact kernel.
-[[ -r $out/kernel/kernelrelease ]] ||
-    die "Missing $out/kernel/kernelrelease; run with --boot-image first."
-release=$(tr -d '\r\n' < "$out/kernel/kernelrelease")
-moddir=$root/lib/modules/$release/extra
-install -d -m 0755 "$moddir"
-for name in wlan_firmware_service cnss_utils icnss2 wlan; do
-    ko=$modules/$name.ko
-    [[ -s $ko ]] || die "Missing kernel module $ko (run tools/build-sky.sh --modules-only)."
-    aarch64-linux-gnu-readelf -h "$ko" | grep -q 'Machine:.*AArch64' ||
-        die "$ko is not an AArch64 module."
-    vermagic=$(modinfo -F vermagic "$ko")
-    [[ ${vermagic%% *} == "$release" ]] ||
-        die "$ko vermagic '$vermagic' does not match kernel release '$release'."
-    install -m 0644 "$ko" "$moddir/$name.ko"
-done
-# No depmod metadata on purpose: modules.alias makes udev autoload icnss2 via
-# the qcom,icnss OF modalias before WPSS is running, and then sky-wifi-load.sh
-# finds half the stack loaded. Without it, the loader controls the load order
-# with insmod (CONFIG_MODULE_UNLOAD=n means one load per boot anyway).
+# M8/M9: Wi-Fi is mainline ath10k_snoc (WCN3988 on WPSS) and Bluetooth is
+# mainline hci_qca (qcom,wcn3988-bt); no out-of-tree qcacld/icnss modules.
 
 printf 'sky-debian-trixie-arm64\n' > "$root/etc/sky-debian"
 printf 'sky\n' > "$root/etc/hostname"

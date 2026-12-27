@@ -60,6 +60,8 @@
 
 ---
 
+> **2026-12-27 覆盖 M8/M9**：M8 Wi-Fi 换成主线 **ath10k_snoc**（`qcom,wcn3990-wifi`，固件 `ath10k/WCN3990/hw1.0/*` + WPSS；删掉 qcacld/icnss2 模块与构建；MSA 3 MiB + `qcom,msa-fixed-perm`；udev 规则启动 WPSS）；M9 蓝牙**保留**我们原来好用的 `qcom,wcn3950-bt`（hci_qca + `cmbtfw13.tlv`/`cmnv13t.bin`）——cheip 的 `wcn3988-bt`+补丁路线试过但控制器处于 HCI_UNCONFIGURED（需 bootmac 设地址），已回退。NetworkManager profile 钉死 cloned MAC `02:11:22:33:44:77` + 静态 `192.168.1.186/24`（ath10k 无 MAC 随机）。详见 `docs/m8-m9-handoff/HANDOFF.md`。
+
 ## 2. M9 蓝牙（下一步第一件事）
 
 ### 2.1 现状核对（2026-12-26 重新查过，注意和旧 handoff 的出入）

@@ -83,12 +83,8 @@ trap 'printf "Build stopped at line %s. See %s/build.log\n" "$LINENO" "$work" >&
 
 downloads=$work/downloads
 mkdir -p -- "$downloads"
-wifi_rev=978c4671050f99ae61fe7dcd97751b6eb9bb0f50
-fw_rev=02e10575f1357db03d74b9d59a1edd3a88614181
 rock_rev=39580f60ab8815971d4cdc4d7b3c742fa5ab6cf7
 rock_path=projects/ROCKNIX/devices/SM4450/patches/linux
-wifi=$downloads/wifi
-fw=$downloads/micode-wlan
 rock=$downloads/rocknix
 
 fetch_source() {
@@ -107,10 +103,7 @@ fetch_source() {
     fi
 }
 
-fetch_source "$wifi" https://github.com/orange200213/sky-qcacld-3.0-mainline.git "$wifi_rev" src dts
-fetch_source "$fw" https://github.com/MiCode/vendor_qcom_opensource_wlan.git "$fw_rev" fw-api
 fetch_source "$rock" https://github.com/ROCKNIX/distribution.git "$rock_rev" "$rock_path"
-ln -sfnT "$fw/fw-api" "$wifi/src/fw-api"
 
 archive=$downloads/linux-7.3.tar.xz
 if [[ ! -f $archive ]]; then
@@ -164,9 +157,10 @@ if $modules_only; then
         die "No configured kernel tree at $kernel; run a full build first."
     release=$("${kmake[@]}" -s --no-print-directory kernelrelease)
     printf 'Reusing configured kernel tree %s (%s)\n' "$kernel" "$release"
+    printf 'M8: Wi-Fi is in-kernel ath10k_snoc; no WLAN modules to build.\n'
+    exit 0
 else
 drivers=$repo/kernel/drivers
-stage_text "$wifi/src/icnss2/include/soc/qcom/icnss2.h" "$kernel/include/soc/qcom/icnss2.h"
 stage_text "$drivers/panel/panel-xiaomi-m19.c" "$kernel/drivers/gpu/drm/panel/panel-xiaomi-m19.c"
 stage_text "$drivers/backlight/ktd3136.c" "$kernel/drivers/video/backlight/ktd3136.c"
 touch_dir=$kernel/drivers/input/touchscreen/nt36xxx-ml
@@ -224,6 +218,7 @@ tr -d '\r' < "$repo/kernel/configs/sky-m1.config" > "$config"
  --enable SND_SOC_LPASS_VA_MACRO --enable SND_SOC_LPASS_MACRO_COMMON \
  --enable SND_SOC_SKY_AW87389 --enable CRYPTO_LIB_SHA256 \
  --enable NVMEM_REBOOT_MODE --enable NVMEM_SPMI_SDAM \
+ --enable MAC80211 --enable ATH10K --enable ATH10K_SNOC \
  --enable PINCTRL_LPASS_LPI --enable PINCTRL_SM8450_LPASS_LPI
 
 "${kmake[@]}" olddefconfig
@@ -236,6 +231,7 @@ for symbol in MODULES PACKET CFG80211 QRTR QRTR_SMD IIO QCOM_QMI_HELPERS QCOM_Q6
               SND_SOC_QDSP6 SND_SOC_LPASS_RX_MACRO SND_SOC_LPASS_TX_MACRO \
               SND_SOC_LPASS_VA_MACRO SND_SOC_SKY_AW87389 CRYPTO_LIB_SHA256 \
               NVMEM_REBOOT_MODE NVMEM_SPMI_SDAM \
+              MAC80211 ATH10K ATH10K_SNOC \
               SOUNDWIRE SOUNDWIRE_QCOM QCOM_APR \
               PINCTRL_LPASS_LPI PINCTRL_SM8450_LPASS_LPI; do
     grep -qx "CONFIG_$symbol=y" "$config" || die "Kconfig did not enable $symbol."
@@ -245,7 +241,7 @@ done
 release=$("${kmake[@]}" -s --no-print-directory kernelrelease)
 
 dtb=$kernel/arch/arm64/boot/dts/qcom/sm4450-xiaomi-sky.dtb
-fdtget "$dtb" /soc@0/wifi@22800000 compatible | grep -qw 'qcom,icnss'
+fdtget "$dtb" /soc@0/wifi@22800000 compatible | grep -qw 'qcom,wcn3990-wifi'
 if $kernel_only; then
     install -m 644 "$kernel/arch/arm64/boot/Image" "$dtb" "$config" "$kernel/Module.symvers" "$out/"
     printf '%s\n' "$release" > "$out/kernelrelease"
@@ -254,30 +250,8 @@ if $kernel_only; then
 fi
 fi
 
-icnss=$wifi/src/icnss2
-qcacld=$wifi/src/qcacld-3.0
-port=(make -C "$icnss" -f port.mk -j"$jobs" KERNEL_SRC="$kernel"
-      ARCH=arm64 CROSS_COMPILE="$cross" LOCALVERSION=)
-"${port[@]}" dependencies
-"${port[@]}" WLAN_DIR="$qcacld" wlan
-
-modules=("$icnss/wlan_firmware_service.ko" "$icnss/cnss_utils.ko"
-         "$icnss/drivers/soc/qcom/icnss2/icnss2.ko" "$qcacld/wlan.ko")
-for module in "${modules[@]}"; do
-    "${cross}readelf" -h "$module" | grep -q 'Machine:.*AArch64'
-    vermagic=$(modinfo -F vermagic "$module")
-    [[ ${vermagic%% *} == "$release" ]] || die "${module##*/} vermagic does not match $release."
-done
-
-if $modules_only; then
-    install -d "$out/wifi"
-    install -m 644 "${modules[@]}" "$out/wifi/"
-    printf '\nBuilt Wi-Fi modules (%s) in %s/wifi\n' "$release" "$out"
-    exit 0
-fi
-
+# M8: Wi-Fi is the in-kernel ath10k_snoc (WCN3988); there are no out-of-tree
+# qcacld/icnss modules to build any more.
 install -m 644 "$kernel/arch/arm64/boot/Image" "$dtb" "$config" "$kernel/Module.symvers" "$out/"
-install -d "$out/wifi"
-install -m 644 "${modules[@]}" "$out/wifi/"
 printf '%s\n' "$release" > "$out/kernelrelease"
-printf '\nBuilt Linux %s and Wi-Fi modules in %s\n' "$release" "$out"
+printf '\nBuilt Linux %s in %s\n' "$release" "$out"

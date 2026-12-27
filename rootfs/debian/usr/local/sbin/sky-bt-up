@@ -1,5 +1,5 @@
 #!/bin/sh
-# Make sure the WCN3950 Bluetooth controller is up.
+# Make sure the Bluetooth controller (WCN3988, hci_qca wcn3950-bt config) is up.
 #
 # The hci_qca driver already powers the chip on at boot, but the first
 # attempt (right after the serdev probes, ~0.2 s) regularly times out before

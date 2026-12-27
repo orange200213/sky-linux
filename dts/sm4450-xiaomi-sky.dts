@@ -583,8 +583,8 @@
 	};
 
 	wlan_msa_mem: wlan-msa@82a00000 {
-		/* 对齐原厂日版 ROM：12 MiB（原为 3 MiB） */
-		reg = <0x0 0x82a00000 0x0 0xc00000>;
+		/* stock DT: 3 MiB; TZ keeps the MSA region for ath10k (qcom,msa-fixed-perm) */
+		reg = <0x0 0x82a00000 0x0 0x300000>;
 		no-map;
 	};
 
@@ -1725,16 +1725,13 @@
 
 &soc {
 	wifi: wifi@22800000 {
-		compatible = "qcom,icnss";
+		/* M8: mainline ath10k_snoc WCN3988 (was qcom,icnss + qcacld) */
+		compatible = "qcom,wcn3990-wifi";
 		reg = <0x0 0x22800000 0x0 0x800000>;
-		interrupt-parent = <&intc>;
 		reg-names = "membase";
-		qcom,wlan-msa-fixed-region = <&wlan_msa_mem>;
-		qcom,rproc-handle = <&remoteproc_wpss>;
-		qcom,fw-prefix;
-		qcom,wlan;
-		bdf-download-support;
-		wpss-support-enable;
+		memory-region = <&wlan_msa_mem>;
+		/* TZ refuses to reassign the MSA region (-EINVAL), as on sm6350/sm6375 */
+		qcom,msa-fixed-perm;
 
 		interrupts = <GIC_SPI 389 IRQ_TYPE_LEVEL_HIGH>,
 			     <GIC_SPI 413 IRQ_TYPE_LEVEL_HIGH>,
@@ -1750,39 +1747,13 @@
 			     <GIC_SPI 454 IRQ_TYPE_LEVEL_HIGH>;
 
 		iommus = <&apps_smmu 0x4c0 0x1>;
-		qcom,iommu-dma = "fastmap";
-		qcom,iommu-faults = "stall-disable", "HUPCF", "non-fatal";
-		qcom,iommu-dma-addr-pool = <0xa0000000 0x10000000>;
-		qcom,iommu-geometry = <0xa0000000 0x10000000>;
 
-		qcom,vdd-cx-mx-config = <0 0>;
-		qcom,vdd-3.3-ch0-config = <3000000 3312000>;
-		qcom,smem-states = <&wlan_smp2p_out 0>,
-				   <&wlan_smp2p_2_out 0>,
-				   <&wlan_smp2p_3_out 0>;
-		qcom,smem-state-names = "wlan-smp2p-out",
-					"wlan-soc-wake-smp2p-out",
-					"wlan-ep-powersave-smp2p-out";
-
-		vdd-cx-mx-supply = <&vreg_l11b_0p348>;
+		vdd-0.8-cx-mx-supply = <&vreg_l11b_0p348>;
 		vdd-1.8-xo-supply = <&vreg_l23b_1p8>;
 		vdd-1.3-rfa-supply = <&vreg_l14b_1p15>;
 		vdd-3.3-ch0-supply = <&vreg_l7e_3>;
-		/* Stock has a separate ch1 supply; its board rail is not verified here. */
 
 		status = "okay";
-
-		qcom,smp2p_map_wlan_1_in {
-			interrupts-extended = <&wlan_smp2p_in 0 0>,
-					      <&wlan_smp2p_in 1 0>;
-			interrupt-names = "qcom,smp2p-force-fatal-error",
-					  "qcom,smp2p-early-crash-ind";
-		};
-
-		qcom,smp2p_map_wlan_2_in {
-			interrupts-extended = <&wlan_smp2p_2_in 0 0>;
-			interrupt-names = "qcom,smp2p-soc-wake-ack";
-		};
 	};
 		/* ---- ath11k (qcom,wcn6750-wifi) 节点：本机固件不放权，已停用；
 		 *      与 icnss 节点互斥（同地址不能有两个节点），故整段注释保留。

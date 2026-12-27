@@ -1,0 +1,48 @@
+# 2026-12-27 15:25 first boot with ath10k_snoc (DTS wifi node switched, BT still wcn3988-bt at that point)
+# device: 7.3.0-sky, uptime ~258 s, WiFi SSH not reachable at 192.168.1.186 (ath10k random MAC -> DHCP gave .228);
+# accessed via USB gadget SSH 192.168.7.1.  (transcribed from the session output)
+
+== uptime ==
+252.52
+
+== dmesg ath10k/wpss/qmi/qrtr (excerpt) ==
+[    0.125636] ath10k_snoc 22800000.wifi: supply vdd-3.3-ch1 not found, using dummy regulator
+[    0.351789] remoteproc remoteproc1: wpss is available
+[    3.417211] remoteproc remoteproc1: powering up wpss
+[    3.420203] remoteproc remoteproc1: Booting fw image qcom/sm4450/xiaomi-sky/wpss.mbn, size 4684
+[    3.552689] remoteproc remoteproc1: remote processor wpss is now up
+[    3.707287] ath10k_snoc 22800000.wifi: qmi chip_id 0x4130 chip_family 0x4007 board_id 0xff soc_id 0x406a0000
+[    3.711767] ath10k_snoc 22800000.wifi: qmi fw_version 0x3431fb72 fw_build_timestamp 2024-09-03 13:50 fw_build_id QC_IMAGE_VERSION_STRING=WLAN.HL.3.4.3-00346-QCAHLSWMTPLZ-1.31602.10
+[    5.326731] remoteproc remoteproc0: remote processor adsp is now up
+[    6.945131] ath10k_snoc 22800000.wifi: wcn3990 hw1.0 target 0x00000008 chip_id 0x00000000 sub 0000:0000
+[    6.945170] ath10k_snoc 22800000.wifi: kconfig debug 0 debugfs 0 tracing 0 dfs 0 testmode 0
+[    6.945184] ath10k_snoc 22800000.wifi: firmware ver  api 5 features wowlan,mgmt-tx-by-reference,non-bmi crc32 b3d4b790
+[    6.980361] ath10k_snoc 22800000.wifi: htt-ver 3.123 wmi-op 4 htt-op 3 cal file max-sta 32 raw 0 hwcrypto 1
+[    7.135041] ath10k_snoc 22800000.wifi: invalid MAC address; choosing random
+[    9.160104] ath10k_snoc 22800000.wifi: chan info: invalid frequency 0 (idx 41 out of bounds)
+[   13.135462] ath10k_snoc 22800000.wifi: chan info: invalid frequency 0 (idx 41 out of bounds)
+
+== remoteproc ==
+  adsp: running
+  wpss: running
+
+== net / NM ==
+wlan0  UP  de:81:dc:d9:70:be
+iw: Interface wlan0  ssid TP-Link_FD895G  channel 40 (5200 MHz), width 80 MHz
+nmcli device status: wlan0:wifi:connected:TP-Link_FD895G
+ip: 192.168.1.228/24 (DHCP, random MAC)
+
+== BT (at that point still wcn3988-bt + cheip patches + apbtfw0b/apnv0b) ==
+[   20.696250] Bluetooth: hci0: setting up wcn399x
+[   20.820558] Bluetooth: hci0: QCA Product ID   :0x0000000f
+[   20.820589] Bluetooth: hci0: QCA SOC Version  :0x40074130
+[   20.820598] Bluetooth: hci0: QCA ROM Version  :0x00000103
+[   20.820607] Bluetooth: hci0: QCA Patch Version:0x00000001
+[   20.831989] Bluetooth: hci0: QCA controller version 0x41300103
+[   20.832047] Bluetooth: hci0: QCA Downloading qca/apbtfw0b.tlv
+[   21.055102] Bluetooth: hci0: QCA Downloading qca/apnv0b.bin
+[   21.124180] Bluetooth: hci0: QCA setup on UART is completed
+hciconfig hci0: UP RUNNING  BD Address FC:5B:8C:CD:10:A7
+bluetoothctl list: (empty)             # HCI_UNCONFIGURED -> excluded from mgmt index list
+btmgmt info: Index list with 0 items
+# -> reason to fall back to qcom,wcn3950-bt (valid BD_ADDR, bluetoothd sees controller)

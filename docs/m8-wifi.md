@@ -1,3 +1,5 @@
+> **2026-12-27: superseded.** M8 now runs mainline **ath10k_snoc** (`qcom,wcn3990-wifi`) instead of qcacld-3.0 — see `docs/m8-m9-handoff/HANDOFF.md`. This file is kept as the history of the qcacld/ath11k work.
+
 # M8 — Wi-Fi (WCN6750 "adrastea" on SM4450)
 
 > ## Status: ✅ works — through the out-of-tree `qcacld-3.0` stack

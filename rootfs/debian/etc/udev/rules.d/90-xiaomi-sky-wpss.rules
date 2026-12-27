@@ -1,0 +1,3 @@
+# M8: boot the WPSS (Wi-Fi firmware processor) as soon as it appears;
+# ath10k_snoc waits for the WCN3988 firmware service on it (cheip-os rule).
+ACTION=="add", SUBSYSTEM=="remoteproc", ATTR{name}=="wpss", ATTR{state}="start"

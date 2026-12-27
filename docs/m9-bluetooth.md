@@ -1,3 +1,5 @@
+> **2026-12-27:** M9 stays on the `qcom,wcn3950-bt` setup described here (a `qcom,wcn3988-bt` + hci_qca patch attempt was reverted; see `docs/m8-m9-handoff/HANDOFF.md`).
+
 # M9 — Bluetooth (WCN3950, `hci_qca` over UART2) 完成记录
 
 状态：**可用**（2026-12-26）。冷启动自动初始化成功，`hci0` up、`bluetoothctl scan on` 能发现周边设备。

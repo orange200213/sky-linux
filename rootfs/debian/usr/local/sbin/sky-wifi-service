@@ -31,8 +31,9 @@ start)
         echo "sky-wifi: previous bring-up was interrupted without crash evidence; retrying" >&2
         rm -f "$marker"
     fi
-    # Run last: sshd, the USB gadget link and the serial getty are already up.
-    sleep 20
+    # Run shortly after boot; the udev rule starts WPSS earlier, this only
+    # waits for wlan0 and turns power_save off.
+    sleep 3
     : > "$marker"
     sync
     "$loader" >>"$log" 2>&1
