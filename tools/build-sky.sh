@@ -207,6 +207,9 @@ tr -d '\r' < "$repo/kernel/configs/sky-m1.config" > "$config"
     --enable TOUCHSCREEN_NT36XXX_ML --enable REGMAP_SPI \
     --enable SPI_QCOM_GENI --enable I2C_QCOM_GENI --enable QCOM_GPI_DMA \
     --enable SM_DISPCC_4450 --enable SM_GPUCC_4450 \
+    --enable MEDIA_SUPPORT --enable MEDIA_SUPPORT_FILTER --enable MEDIA_PLATFORM_SUPPORT \
+    --enable MEDIA_PLATFORM_DRIVERS --enable MEDIA_CONTROLLER --enable VIDEO_DEV \
+    --enable V4L_MEM2MEM_DRIVERS --enable VIDEO_QCOM_VENUS --disable VIDEO_QCOM_IRIS \
     --enable BT --enable BT_LE --enable BT_HCIUART --enable BT_HCIUART_QCA \
     --enable RFKILL --enable HID --enable UHID --enable BT_HIDP \
     --enable ZRAM --enable ZRAM_BACKEND_ZSTD --enable ZRAM_BACKEND_LZO \
@@ -222,9 +225,14 @@ tr -d '\r' < "$repo/kernel/configs/sky-m1.config" > "$config"
  --enable PINCTRL_LPASS_LPI --enable PINCTRL_SM8450_LPASS_LPI
 
 "${kmake[@]}" olddefconfig
+# SM4450 GCC exposes both Venus power domains by ID through its GDSC provider.
 for symbol in MODULES PACKET CFG80211 QRTR QRTR_SMD IIO QCOM_QMI_HELPERS QCOM_Q6V5_PAS \
               QCOM_PMIC_GLINK BATTERY_QCOM_BATTMGR QCOM_PD_MAPPER \
               INTERCONNECT_QCOM_SM4450 SCSI_UFS_QCOM DRM_MSM DRM_PANEL_XIAOMI_M19 \
+              SM_GCC_4450 QCOM_GDSC PM_GENERIC_DOMAINS_OF \
+              MEDIA_SUPPORT MEDIA_PLATFORM_SUPPORT MEDIA_PLATFORM_DRIVERS MEDIA_CONTROLLER \
+              VIDEO_DEV V4L_MEM2MEM_DRIVERS VIDEO_QCOM_VENUS V4L2_MEM2MEM_DEV \
+              VIDEOBUF2_DMA_CONTIG QCOM_MDT_LOADER QCOM_SCM QCOM_PAS \
               BACKLIGHT_KTD3136 TOUCHSCREEN_NT36XXX_ML BT BT_HCIUART_QCA RFKILL \
               HID UHID BT_HIDP ZRAM ZRAM_BACKEND_ZSTD \
               SOUND SND_SOC SND_SOC_QCOM SND_SOC_SC8280XP SND_SOC_WCD937X_SDW \

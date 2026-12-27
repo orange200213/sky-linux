@@ -51,7 +51,7 @@
        clocks = <&gcc GCC_VIDEO_VENUS_CTL_CLK>, <&gcc GCC_VIDEO_AHB_CLK>, <&gcc GCC_VENUS_CTL_AXI_CLK>,
                 <&gcc GCC_VIDEO_VCODEC0_SYS_CLK>, <&gcc GCC_VCODEC0_AXI_CLK>, <&gcc GCC_VIDEO_THROTTLE_CORE_CLK>;
        clock-names = "core", "iface", "bus", "vcodec0_core", "vcodec0_bus", "throttle";
-       power-domains = <&gcc GCC_VENUS_GDSC>, <&gcc GCC_VCODEC0_GDSC>;
+       power-domains = <&gcc GCC_VENUS_GDSC>, <&gcc GCC_VCODEC0_GDSC>;   /* T1 已验证：两个 GDSC 由 gcc-sm4450 驱动按 ID 注册（genpd provider 存在），无需 dtsi 补丁 */
        power-domain-names = "venus", "vcodec0";
        /* 需按 binding + venus/core.c 确认是否需要 opp-pmdomain/required-opps (cx) 以及 icc；先给最小可 probe 集 */
        iommus = <&apps_smmu 0x1980 0x20>;
@@ -60,8 +60,9 @@
    };
    ```
    （上面的 clocks/names 映射以 gcc-sm4450.c 驱动实际注册的 clk 名为准，**请先核对**再写；
-   `GCC_VENUS_GDSC`/`GCC_VCODEC0_GDSC` 的 gcc 节点引用 label 用 T1 补丁里的 label；若 T1 还没有就写
-   `power-domains = <&gcc 4>, <&gcc 3>;` 用 cell 数字代也行——按实际头文件值。）
+   `power-domains = <&gcc GCC_VENUS_GDSC>, <&gcc GCC_VCODEC0_GDSC>;`（头文件 `qcom,sm4450-gcc.h`：
+   `GCC_VCODEC0_GDSC=3`、`GCC_VENUS_GDSC=4`）——T1 已验收：gcc-sm4450 驱动自己注册这两个 GDSC
+   （`/sys/devices/genpd_provider/gcc_venus_gdsc`、`gcc_vcodec0_gdsc` 已在设备上出现），**不需要** dtsi gdsc 补丁。）
 3. `tools/build-sky-debian.sh`：固件校验 for 循环列表加 `qcom/venus-7.0/venus.mbn`。
 
 ## 约束
@@ -69,7 +70,7 @@
 - 补丁要能 `patch -p1 --dry-run --forward` 过；改完 DTS 用
   `make -C /root/sky-build/linux-7.3-2d2255712702 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- qcom/sm4450-xiaomi-sky.dtb`
   编译验证；venus 驱动改动用单目标编译验证（`... drivers/media/platform/qcom/venus/core.o` 或 `M=`）。
-- 改动依赖 T1 的“gdsc label + Kconfig”，若 T1 未落地请说明你用了什么假设。
+- 依赖 T1 的 Kconfig（已验收落地）；GDSC 无需补丁（见上）。
 
 ## 验收标准
 - Codex 自测：补丁 dry-run OK；dtb 编译过；venus `core.o` 编译过；`bash -n tools/build-sky-debian.sh`。
