@@ -57,21 +57,33 @@ freedreno 不认 A613，glxinfo 仍是 llvmpipe；上游 Mesa 26.2.0 才加入 A
 * `/dev/dri/card1`、`renderD128` 存在；`msm` 的 drm device = card1。
 * glxinfo：仍 `llvmpipe (LLVM 19.1.7) / 25.0.7 / Accelerated: no`（预期，Mesa 没升级）。
 
-## 下一步（Mesa 编译，本文件写作时正在进行）
+## 4. Mesa 26.3.3（freedreno）在设备上编译安装 —— 已完成 ✅（2026-12-27 14:0x）
 
-* 设备上（WiFi 有外网）已完成：3 GiB swapfile + zram；apt 装好 build-essential、meson 1.7、ninja 1.12、
-  gcc 14.2、bison/flex/gettext、python3-mako/yaml/jsonschema/ply、libdrm-dev、libx11(-xcb)-dev、
-  xcb 各 -dev、libxshmfence-dev、libexpat1-dev、libzstd-dev、libelf-dev、libudev-dev、
-  libglvnd-dev、libvulkan-dev、libgbm-dev、libxrandr/xrender/xdamage/xxf86vm/sensors-dev、zlib1g-dev、libpng-dev。
-* 正在下载 `mesa_26.3.3.orig.tar.xz`（91.8 MB）到 `/root/mesa-build/` 并解包。
-* 计划 meson 配置（只编 freedreno）：
-  `meson setup build -Dbuildtype=release -Dplatforms=x11 -Dglx=dri -Degl=enabled -Dgles2=enabled \
-   -Dgallium-drivers=freedreno -Dvulkan-drivers=freedreno -Dllvm=disabled -Dgbm=enabled \
-   -Dlibunwind=disabled -Dperfetto=disabled -Dtools=[] -Dprefix=/usr -Dlibdir=lib/aarch64-linux-gnu`
-  （选项名按 26.3.3 的 meson_options.txt 调整；先确认 `freedreno_devices.py` 里有 A613/613）。
-* 编译（`ninja -j4` 左右，设备 1.15 GB RAM + 4.2 GB swap，8 核）→ `meson install` 覆盖
-  `/usr/lib/aarch64-linux-gnu/dri/freedreno_dri.so`（以及 libgallium/libGLX_mesa/libEGL_mesa 等）。
-* 验收：`DISPLAY=:0 glxinfo -B` 应显示 `Adreno 613` / freedreno、`Accelerated: yes`；
-  可选 `glmark2-es2` / `vkmark`（turnip）跑分、Xorg/XFCE 用硬件渲染。
-* 之后：把 Mesa 构建方式（脚本/步骤）写进 docs；考虑是否把 Mesa 26.3.3 装进 rootfs 镜像本身
-  （体积大；也可只在最终 rootfs 做一次 `meson install`，或做成 `/opt/mesa-26.3` + env 配置）。
+* 设备上（WiFi 有外网）：3 GiB swapfile + zram；apt 装 build-essential、meson 1.7、ninja 1.12、gcc 14.2、
+  glslang-tools、spirv-tools、python3-mako/yaml/jsonschema/ply、libdrm-dev、libx11(-xcb)-dev、xcb 各 -dev、
+  libxshmfence-dev、libexpat1-dev、libzstd-dev、libelf-dev、libudev-dev、libglvnd-dev、libvulkan-dev、
+  libgbm-dev、libxrandr/xrender/xdamage/xxf86vm/sensors-dev、zlib1g-dev、libpng-dev。
+* 源：`http://deb.debian.org/debian/pool/main/m/mesa/mesa_26.3.3.orig.tar.xz`（91.8 MB）→ `/root/mesa-build/mesa-26.3.3`；
+  确认 `src/freedreno/common/freedreno_devices.py` 有 `GPUId(613)`（26.2.0 起）。
+* meson：`-Dbuildtype=release -Dprefix=/usr -Dlibdir=lib/aarch64-linux-gnu -Dplatforms=x11
+  -Dgallium-drivers=freedreno -Dvulkan-drivers=freedreno -Dglx=dri -Degl=enabled -Dgles2=enabled
+  -Dllvm=disabled -Dgbm=enabled -Dlibunwind=disabled -Dperfetto=false -Dtools=[] -Dfreedreno-kmds=msm`
+  （1655 个 ninja 目标，`ninja -j4` 约 20 分钟）→ `ninja install` + `ldconfig`。
+  安装产物：`/usr/lib/aarch64-linux-gnu/dri/msm_dri.so`（+kgsl）、`libgallium-26.3.3.so`、
+  `libGLX_mesa.so.0.0.0`、`libEGL_mesa.so.0.0.0`、`libvulkan_freedreno.so`、
+  `/usr/share/vulkan/icd.d/freedreno_icd.aarch64.json`。
+  完整可复用脚本：`tools/m12-mesa-build-on-device.sh`。
+* **必须 `systemctl restart lightdm`**：Xorg 起于开机时，进程里还是旧的 libGLX_mesa；重启后加载新 Mesa。
+* 验收（日志 `docs/gpu-handoff/logs/20261227-14*-mesa2633-*.txt`）：
+  - `glxinfo -B`（user sky, `DISPLAY=:0`）：`Vendor: freedreno (0x5143)`、**`Device: FD613`**、
+    `Version: 26.3.3`、**`Accelerated: yes`**、OpenGL core 4.6 / compat 4.6 / GLES 3.2；
+  - `glxgears -info`：`GL_RENDERER = FD613`、`GL_VERSION = 4.6 (Compatibility Profile) Mesa 26.3.3`、~89 FPS（vsync）；
+  - `glmark2-es2`：`GL_RENDERER: FD613`、`GL_VERSION: OpenGL ES 3.2 Mesa 26.3.3`，各项 250–276 FPS；
+  - `vulkaninfo --summary`：`deviceName = Turnip Adreno (TM) 613`、`driverName = turnip Mesa driver`、
+    `driverInfo = Mesa 26.3.3`、`apiVersion = 1.3.363`；
+  - Xorg log：`AIGLX: Loaded and initialized msm`、`modeset(0): [DRI2] VDPAU driver: msm`。
+* 备注：Mesa 26.3.3 只装在设备 live rootfs 的 `/usr`（ldconfig 后覆盖 dpkg 的 25.0.7 文件）。
+  重新 deploy rootfs tar 会回到 25.0.7（需再跑 `tools/m12-mesa-build-on-device.sh`，或以后烘进镜像）。
+  设备上保留着 `/root/mesa-build`（源码+构建目录）和 /swapfile，重跑只需 `ninja install`。
+* 已知小告警（不阻塞）：dmesg `devfreq 3d00000.gpu: Couldn't update frequency transition information.`（偶发）、
+  开机早期 `arm-smmu 15000000.iommu: Unhandled context fault ... SID=0x800 iova=0xb820d800`（splash 扫描期，早于本次 GPU 改动）。

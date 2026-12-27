@@ -46,7 +46,7 @@
 | **M9 蓝牙** | ✅ 已完成（2026-12-26）：实测芯片是 **WCN3950**（`SOC Version 0x40074130`），`compatible = "qcom,wcn3950-bt"` + `cmbtfw13.tlv`/`cmnv13t.bin` + 4 路 rail（l21b_1p8/l23b_1p8/l14b_1p15/l7e_3）+ `local-bd-address`；`hci0` up、`bluetoothctl scan on` 发现设备。见 `docs/m9-bluetooth.md` | — | 完成 |
 | **M10 用户态** | ✅ 已完成（2026-12-26）：NetworkManager 接管 wlan0（扫描到 AP）、zram(zstd) 1.1G swap、Xfce + LightDM 自动登录（用户 `sky`，密码 `sky`）、触摸/键盘 libinput、firefox-esr 等；见 `docs/m10-userland.md` | — | 完成 |
 | **M11 音频** | ✅ 完成（六轮验收，2026-12-27）：内核音频全套 + 补丁 0005–0014（sm4450-sndcard、q6prm core-vote skip、q6apm SPF 查询延迟、trace、AW87389 驱动、wcd937x RX 时钟 DAPM、AUX PA input conn、interrupt NULL regmap、rx_macro RX2 DSM/CDSM 修正 + AW87389 时序）+ 自建拓扑 `sm4450-sky-tplg.bin`；**耳机 HPH 清晰出声**、**喇叭 AW87389 出声且无爆音**（用户听感确认）、AMIC1 采集、UCM HiFi/Speaker + PipeWire/WirePlumber（`wpctl`/`pactl`/`speaker-test -D pipewire`/`arecord -D pipewire`）全部通过；`sky-reboot-fastboot`（Debian 直进 fastboot，PMK8350 reboot-reason nvmem）可用；WiFi SSH 可用。余项：可选 `xfce4-pulseaudio-plugin` 与告警清理；**BT A2DP 已用 OPPO Enco Buds3 Pro 实测正常**。详见 `docs/audio-handoff/HANDOFF.md` §8–§16、`docs/reboot-fastboot.md` 与日志 `docs/audio-handoff/logs/` | — | 大 |
-| **M12 GPU** | Adreno 613：DT + zap/GMU 固件 + SMMU + OPP + Mesa | 无 | 中大 |
+| **M12 GPU** | ✅ 完成（2026-12-27）：Adreno 613 内核 + 固件（`a630_sqe.fw`、`a613_zap.mbn`）+ 补丁 0015（gpucc GX/SMMU vote/SMMU 限 5CB·7SMG）+ DTS（GPU 使能、reserved-memory 修正）+ 设备上自编 Mesa 26.3.3 freedreno → `glxinfo` FD613 / Accelerated yes、glmark2-es2 ~260 FPS、Turnip Vulkan 可用；见 `docs/gpu-handoff/HANDOFF.md` | 无 | 中大 |
 | **M13 电源与稳定性** | suspend/resume、thermals/DVFS、reboot hang 根因、日志/看门狗 | 无 | 中 |
 | **M14 传感器** | SSC via QMI（libssc）+ iio-sensor-proxy | ADSP（已有） | 中大（不确定） |
 | **M15 Venus** | 视频硬编解码（Qualcomm Venus） | MEDIA_SUPPORT | 中 |
@@ -178,14 +178,18 @@
 
 ## 5. M12 GPU（Adreno 613）
 
-现状：`CONFIG_DRM_MSM=y` 已在；`DRM_MSM_GPU_STATE=y`；GPU 节点 `status = "disabled"`，`3da00000.iommu` 探测 10 s 超时（见 `docs/hardware.md`）；无 zap/GMU 固件路径。
+现状（2026-12-27 已完成 ✅）：见 `docs/gpu-handoff/HANDOFF.md`。主线 7.3 自带 A613（a6xx catalog、GMU wrapper、UBWC 2.0）；
+我们补了 0015（gpucc `gx_gdsc.parent = cx_gdsc`、`GPU_CC_HLOS1_VOTE_GPU_SMMU_CLK`(0x7000) 常开、GPU SMMU 限 5 CB/7 SMG）、
+DTS 使能 `gpu@3d00000`、把 reserved-memory 里错的 `gpu_microcode@8941a000` 改回 stock 的 `89c1a000`
+（错地址会让 TZ `PAS_MEM_SETUP` 返回 -EINVAL）、放入 `qcom/a630_sqe.fw` + `qcom/sm4450/a613_zap.mbn`。
+Mesa：trixie 25.0.7 不认 A613，26.2.0 起才支持 → 在设备上用 Debian pool 的 `mesa_26.3.3.orig.tar.xz` 编 freedreno
+（`-Dgallium-drivers=freedreno -Dvulkan-drivers=freedreno -Dllvm=disabled`），装到 `/usr` 后重启 lightdm：
+`glxinfo`: freedreno FD613 / Accelerated yes / GL 4.6 / GLES 3.2；`glmark2-es2` ~250–276 FPS；
+Vulkan Turnip `Turnip Adreno (TM) 613`（1.3.363）；Xorg `AIGLX: Loaded and initialized msm`。
+注意：Mesa 26.3.3 目前只装在设备 live rootfs（重新 deploy rootfs tar 会回到 25.0.7，需要重编或后续烘进镜像）；
+设备上已装编译依赖（meson/ninja/gcc14/glslang-tools/各 dev 包）和 3G swapfile。构建步骤见 `tools/m12-mesa-build-on-device.sh`。
 
-步骤：
-1. DTS：使能 GPU 节点（`gpu@3d00000`，a6xx/Adreno 613 = 6xx 代）、GPUCC（`SM_GPUCC_4450=y` 已有）、GPU SMMU（`3da00000.iommu`）、GMU、OPP/电源域（`gpu_cc`/`vddgfx` regulator）；对照 vendor DTS。
-2. 固件：从 `firmware/vendor-firmware/` 找 `a610_zap.mbn`/`a610_sqe.fw`/`a662_gmu.bin`/`gmu_gen70000.bin`（要确认 SM4450/Adreno 613 用哪一个 — vendor 打包了多 SKU 的 zap）。放 `/lib/firmware/qcom/`，文件名按 mainline `adreno` 驱动期望（如 `qcom/a610_zap.mbn`、`qcom/a610_gmu.bin`；看 `drivers/gpu/drm/msm/adreno/adreno_gpu.c` 的 `fw_name` 规则）。
-3. 调试 SMMU probe 超时问题（可能需要 GPU 侧的 `qcom,adreno-smmu` 配置/时钟）。
-4. 验证：`dmesg | grep -i adreno`；Debian 装 `mesa-utils`/`glmark2-es2`/`eglinfo`，确认 `fdinfo`/渲染器是 `FD613` 或 freedreno。
-5. 完成后桌面（GNOME/Phosh/Sway）流畅度大幅提升；Venus（M15）也会间接受益。
+（历史）原计划步骤 1–5 已完成；后续可选：把 Mesa 26.3.3 烘进 rootfs 镜像、跑 `vkmark`/`glmark2-drm` 压测与功耗观察。
 
 ---
 

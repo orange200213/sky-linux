@@ -1,0 +1,37 @@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:9u0sKpQ9VYHXPUwsQxGP/2hrCAS1YCxSR2mpuvGQ6LY.
+Please contact your system administrator.
+Add correct host key in /root/.ssh/known_hosts_sky to get rid of this message.
+Offending ED25519 key in /root/.ssh/known_hosts_sky:1
+  remove with:
+  ssh-keygen -f '/root/.ssh/known_hosts_sky' -R '192.168.1.186'
+Password authentication is disabled to avoid man-in-the-middle attacks.
+Keyboard-interactive authentication is disabled to avoid man-in-the-middle attacks.
+Setting up vulkan-tools (1.4.304.0+dfsg1-1) ...
+Setting up glmark2-es2-x11 (2023.01+dfsg-2) ...
+== glmark2-es2 ==
+    GL_RENDERER:    FD613
+    GL_VERSION:     OpenGL ES 3.2 Mesa 26.3.3
+[build] use-vbo=false: FPS: 252 FrameTime: 3.982 ms
+[build] use-vbo=true: FPS: 276 FrameTime: 3.631 ms
+[texture] texture-filter=nearest: FPS: 263 FrameTime: 3.814 ms
+[texture] texture-filter=linear: FPS: 267 FrameTime: 3.751 ms
+[texture] texture-filter=mipmap: FPS: 262 FrameTime: 3.821 ms
+[shading] shading=gouraud: FPS: 259 FrameTime: 3.870 ms
+[shading] shading=blinn-phong-inf: FPS: 253 FrameTime: 3.962 ms
+== vulkan (turnip) ==
+	apiVersion         = 1.3.363
+	deviceName         = Turnip Adreno (TM) 613
+	driverName         = turnip Mesa driver
+	driverInfo         = Mesa 26.3.3
+== dmesg tail ==
+[ 1186.021200] [Networ][0x559840acd][05:04:28.515688] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1192.019305] [Networ][0x560614c51][05:04:34.513774] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1197.246136] sky-dsc-buffer: max_addr=299 slices=2
+[ 1197.258099] sky-dsc-buffer: max_addr=299 slices=2

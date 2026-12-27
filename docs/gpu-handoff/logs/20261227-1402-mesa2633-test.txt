@@ -1,0 +1,55 @@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:9u0sKpQ9VYHXPUwsQxGP/2hrCAS1YCxSR2mpuvGQ6LY.
+Please contact your system administrator.
+Add correct host key in /root/.ssh/known_hosts_sky to get rid of this message.
+Offending ED25519 key in /root/.ssh/known_hosts_sky:1
+  remove with:
+  ssh-keygen -f '/root/.ssh/known_hosts_sky' -R '192.168.1.186'
+Password authentication is disabled to avoid man-in-the-middle attacks.
+Keyboard-interactive authentication is disabled to avoid man-in-the-middle attacks.
+== install ==
+Installing symlink pointing to libgbm.so.1 to /usr/lib/aarch64-linux-gnu/libgbm.so
+Installing symlink pointing to libEGL_mesa.so.0.0.0 to /usr/lib/aarch64-linux-gnu/libEGL_mesa.so.0
+Installing symlink pointing to libEGL_mesa.so.0 to /usr/lib/aarch64-linux-gnu/libEGL_mesa.so
+Running custom install script '/usr/bin/python3 /root/mesa-build/mesa-26.3.3/bin/install_megadrivers.py --libname-suffix so /root/mesa-build/mesa-26.3.3/build/src/gallium/targets/dril/libdril_dri.so /usr/lib/aarch64-linux-gnu/dri apple_dri.so armada-drm_dri.so exynos_dri.so gm12u320_dri.so hdlcd_dri.so hx8357d_dri.so ili9163_dri.so ili9225_dri.so ili9341_dri.so ili9486_dri.so imx-drm_dri.so imx-dcss_dri.so imx-lcdif_dri.so ingenic-drm_dri.so kirin_dri.so komeda_dri.so mali-dp_dri.so mcde_dri.so mediatek_dri.so meson_dri.so mi0283qt_dri.so mxsfb-drm_dri.so panel-mipi-dbi_dri.so pl111_dri.so rcar-du_dri.so repaper_dri.so rockchip_dri.so rzg2l-du_dri.so ssd130x_dri.so st7586_dri.so st7735r_dri.so sti_dri.so stm_dri.so sun4i-drm_dri.so udl_dri.so vkms_dri.so zynqmp-dpsub_dri.so msm_dri.so kgsl_dri.so'
+== installed files ==
+ls: cannot access '/usr/lib/aarch64-linux-gnu/dri/freedreno_dri.so': No such file or directory
+lrwxrwxrwx 1 root root       20 Dec 27 05:02 /usr/lib/aarch64-linux-gnu/libEGL_mesa.so.0 -> libEGL_mesa.so.0.0.0
+-rwxr-xr-x 1 root root   461632 Dec 27 05:02 /usr/lib/aarch64-linux-gnu/libEGL_mesa.so.0.0.0
+lrwxrwxrwx 1 root root       20 Dec 27 05:02 /usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0 -> libGLX_mesa.so.0.0.0
+-rwxr-xr-x 1 root root   497192 Dec 27 05:02 /usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0.0.0
+-rwxr-xr-x 1 root root 25157456 Dec 27 05:00 /usr/lib/aarch64-linux-gnu/libgallium-26.3.3.so
+-rwxr-xr-x 1 root root 17225264 Dec 27 05:02 /usr/lib/aarch64-linux-gnu/libvulkan_freedreno.so
+freedreno_icd.aarch64.json
+== glxinfo -B (sky) ==
+glx: failed to create drisw screen
+X Error of failed request:  BadValue (integer parameter out of range for operation)
+  Major opcode of failed request:  151 (GLX)
+  Minor opcode of failed request:  24 (X_GLXCreateNewContext)
+  Value in failed request:  0x0
+  Serial number of failed request:  30
+  Current serial number in output stream:  31
+name of display: :0
+== glxinfo renderer ==
+== glxgears 5s ==
+glx: failed to create drisw screen
+Error: glXCreateContext failed
+== dmesg tail (gpu) ==
+[    0.372565] msm_dpu ae01000.display-controller: bound 3d00000.gpu (ops a3xx_ops)
+[    0.495546] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] *ERROR* failed to load a630_sqe.fw
+[    0.524719] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0xb820d800, fsynr=0x90021, cbfrsynra=0x800, cb=8
+[    1.656357] systemd[1]: Queued start job for default target graphical.target.
+[    3.659603] rx_macro 3200000.codec: Driver needs fixing: Unsorted reg_defaults, sorting the copy
+[    3.901193] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] loaded qcom/a630_sqe.fw from new location
+[    3.959244] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+[   24.803671] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   39.673418] Property qcom,vdd-1.8-xo-config doesn't exist, use default
+[   39.673573] Property qcom,vdd-1.3-rfa-config doesn't exist, use default
+[   43.763851] [kworke][0x3e4e562e][04:45:13.363601] wlan: [12:I:HDD] hdd_initialize_mac_address: using default MAC address
+[   66.155249] devfreq 3d00000.gpu: Couldn't update frequency transition information.
