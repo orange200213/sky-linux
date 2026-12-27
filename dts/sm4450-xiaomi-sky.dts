@@ -2570,6 +2570,7 @@
 };
 
 &pon_pwrkey {
+	wakeup-source;
 	status = "okay";
 };
 

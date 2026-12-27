@@ -1,0 +1,67 @@
+== uptime/date ==
+115.78
+07:17:25
+== /tmp/suspend-log.txt ==
+=== s2idle test start 07:15:18 uptime=32.47 ===
+mem_sleep=s2idle [deep]
+before bat: I=0 V=4412845 cap=100 status=Full
+wakeup_count=17
+wakesrc c400000.spmi:pmic@0:pon@1300:pwrkey active=0 ev=0
+wakesrc c263000.thermal-sensor active=0 ev=0
+wakesrc gpio-keys active=0 ev=0
+wakesrc c265000.thermal-sensor active=0 ev=0
+wakesrc 988000.serial active=0 ev=0
+wakesrc qcom-battmgr-bat active=10 ev=14
+wakesrc qcom-battmgr-usb active=6 ev=7
+wakesrc qcom-battmgr-wls active=1 ev=1
+wakesrc mmc0 active=0 ev=0
+wakesrc 3000000.remoteproc active=0 ev=0
+wakesrc 8a00000.remoteproc active=0 ev=0
+sleeping 25s before suspend (operator reads chat message)...
+1798355786 07:16:26 entering s2idle (echo mem)
+1798355812 07:16:52 resumed rc=0 uptime=82.75
+after bat: I=0 V=4412067 cap=100 status=Full
+=== done 07:16:52 ===
+== dmesg suspend ==
+[    1.009376] PM: genpd: Not disabling unused power domains
+[   57.593770] PM: suspend entry (s2idle)
+[   57.604897] printk: Suspending console(s) (use no_console_suspend to debug)
+[   58.878775] PM: suspend exit
+== suspend_stats ==
+fail=0 failed_freeze=0 failed_prepare=0 failed_resume=0 failed_resume_early=0 failed_resume_noirq=0 failed_suspend=0 failed_suspend_late=0 failed_suspend_noirq=0 last_failed_dev= last_failed_errno=0 last_failed_step= success=1 
+== wakeup sources ==
+c400000.spmi:pmic@0:pon@1300:pwrkey active=0 ev=0
+c263000.thermal-sensor active=0 ev=0
+gpio-keys active=0 ev=0
+c265000.thermal-sensor active=0 ev=0
+988000.serial active=0 ev=0
+qcom-battmgr-bat active=10 ev=14
+qcom-battmgr-usb active=6 ev=7
+qcom-battmgr-wls active=1 ev=1
+mmc0 active=1 ev=1
+3000000.remoteproc active=0 ev=0
+8a00000.remoteproc active=0 ev=0
+== wifi/bt/audio ==
+    inet 192.168.1.186/24 brd 192.168.1.255 scope global noprefixroute wlan0
+Connected to 78:8c:b5:82:fd:88 (on wlan0)
+	SSID: TP-Link_FD895G
+	freq: 5200.0
+Controller FC:5B:8C:CD:10:A7 sky [default]
+hci0:	Type: Primary  Bus: UART
+	BD Address: FC:5B:8C:CD:10:A7  ACL MTU: 1024:8  SCO MTU: 60:8
+	UP RUNNING 
+**** List of PLAYBACK Hardware Devices ****
+card 0: sm4450sky [sm4450-sky], device 0: MultiMedia1 Playback (*) []
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+== mem_sleep ==
+[s2idle] deep
+== tail dmesg ==
+[   63.837872] ath10k_snoc 22800000.wifi: chan info: invalid frequency 0 (idx 41 out of bounds)
+[   63.878997] wlan0: authenticate with 78:8c:b5:82:fd:88 (local address=02:11:22:33:44:77)
+[   63.879055] wlan0: send auth to 78:8c:b5:82:fd:88 (try 1/3)
+[   63.887093] wlan0: authenticated
+[   63.890732] wlan0: associate with 78:8c:b5:82:fd:88 (try 1/3)
+[   63.899739] wlan0: RX AssocResp from 78:8c:b5:82:fd:88 (capab=0x1111 status=0 aid=16)
+[   63.968475] wlan0: associated
+[   63.968678] wlan0: Limiting TX power to 30 (30 - 0) dBm as advertised by 78:8c:b5:82:fd:88

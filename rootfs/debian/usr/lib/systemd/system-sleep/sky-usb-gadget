@@ -1,0 +1,32 @@
+#!/bin/sh
+# M13: deep suspend fails with
+#   dwc3-qcom a600000.usb: PM: dpm_run_callback(): dwc3_qcom_pm_suspend returns -11
+# when the USB gadget is bound and the cable is unplugged (dwc3_gadget_run_stop
+# times out waiting for DEVCTRLHLT, so dwc3_gadget_suspend() bails out with
+# -EAGAIN and aborts the whole system suspend).  Release the UDC before suspend
+# and bind it again after resume.
+G=/sys/kernel/config/usb_gadget/sky
+SAVED=/run/sky-usb-udc
+
+case "$1" in
+pre)
+    if [ -r "$G/UDC" ]; then
+        udc=$(cat "$G/UDC" 2>/dev/null)
+        if [ -n "$udc" ]; then
+            printf '%s\n' "$udc" > "$SAVED"
+            printf '\n' > "$G/UDC"
+        fi
+    fi
+    ;;
+post)
+    if [ -s "$SAVED" ] && [ -d "$G" ]; then
+        udc=$(cat "$SAVED")
+        if [ -n "$udc" ] && [ -e "/sys/class/udc/$udc" ]; then
+            printf '%s\n' "$udc" > "$G/UDC"
+            systemctl restart sky-usb-ncm.service 2>/dev/null || true
+        fi
+        rm -f "$SAVED"
+    fi
+    ;;
+esac
+exit 0

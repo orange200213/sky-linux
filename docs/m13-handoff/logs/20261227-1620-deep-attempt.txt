@@ -1,0 +1,65 @@
+== uptime/date ==
+204.00
+07:18:53
+== /tmp/suspend-log.txt ==
+=== deep test start 07:17:45 uptime=136.12 ===
+mem_sleep=[s2idle] deep
+before: charge_counter=5049000 cap=100 V=4411288 I=0 status=Full usb.online=1
+waiting for USB unplug (up to 120 s)...
+usb.online=0 after 26s; settling 6 s
+mem_sleep=s2idle [deep]
+before2: charge_counter=5049000 V=4352121 I=-367741 status=Discharging
+1798355897 07:18:17 entering deep (echo mem) uptime=168.41
+/tmp/susp-deep.sh: 18: echo: echo: I/O error
+1798355902 07:18:22 resumed rc=1 uptime=173.03
+after: charge_counter=5049000 cap=100 V=4360685 I=-310062 status=Discharging
+=== done 07:18:22 ===
+== dmesg suspend ==
+[    1.009376] PM: genpd: Not disabling unused power domains
+[   57.593770] PM: suspend entry (s2idle)
+[   57.604897] printk: Suspending console(s) (use no_console_suspend to debug)
+[   58.878775] PM: suspend exit
+[  144.541533] PM: suspend entry (deep)
+[  144.552595] printk: Suspending console(s) (use no_console_suspend to debug)
+[  148.835776] dwc3-qcom a600000.usb: PM: dpm_run_callback(): dwc3_qcom_pm_suspend returns -11
+[  148.835813] dwc3-qcom a600000.usb: PM: failed to suspend: error -11
+[  148.836447] PM: Some devices failed to suspend, or early wake event detected
+[  149.151105] PM: suspend exit
+== suspend_stats ==
+fail=1 failed_freeze=0 failed_prepare=0 failed_resume=0 failed_resume_early=0 failed_resume_noirq=0 failed_suspend=1 failed_suspend_late=0 failed_suspend_noirq=0 last_failed_dev=a600000.usb last_failed_errno=-11 last_failed_step=suspend success=1 
+== wakeup sources ==
+c400000.spmi:pmic@0:pon@1300:pwrkey active=0 ev=0
+c263000.thermal-sensor active=0 ev=0
+gpio-keys active=0 ev=0
+c265000.thermal-sensor active=0 ev=0
+988000.serial active=0 ev=0
+qcom-battmgr-bat active=11 ev=16
+qcom-battmgr-usb active=8 ev=9
+qcom-battmgr-wls active=1 ev=1
+mmc0 active=1 ev=1
+3000000.remoteproc active=0 ev=0
+8a00000.remoteproc active=0 ev=0
+== wifi/bt/audio ==
+    inet 192.168.1.186/24 brd 192.168.1.255 scope global noprefixroute wlan0
+Connected to 78:8c:b5:82:fd:88 (on wlan0)
+	SSID: TP-Link_FD895G
+	freq: 5200.0
+Controller FC:5B:8C:CD:10:A7 sky [default]
+hci0:	Type: Primary  Bus: UART
+	BD Address: FC:5B:8C:CD:10:A7  ACL MTU: 1024:8  SCO MTU: 60:8
+	UP RUNNING 
+**** List of PLAYBACK Hardware Devices ****
+card 0: sm4450sky [sm4450-sky], device 0: MultiMedia1 Playback (*) []
+  Subdevices: 1/1
+  Subdevice #0: subdevice #0
+== mem_sleep ==
+s2idle [deep]
+== tail dmesg ==
+[  149.871557] nt36xxx-ml spi0.0: sky-crc: ILM bin=0x008dfc02 golden=0x008dfc02 result=0x008dfc02
+[  149.872858] nt36xxx-ml spi0.0: sky-crc: DLM bin=0xe7882a2b golden=0x8706e664 result=0x8706e664
+[  149.874188] nt36xxx-ml spi0.0: sky-fwinfo: fw_ver=0x18 ~=0xE7 raw=18e710240438099c
+[  150.199529] sky-m19: DDIC display bit cleared (pm=98), display on ret=0
+[  150.210181] nt36xxx-ml spi0.0: Touch IC fw loaded ok
+[  150.211050] nt36xxx-ml spi0.0: sky-report[0]: 777777777777 state=a30c01000000 irq_line=0
+[  150.449833] nt36xxx-ml spi0.0: sky-report[1]: 777777777777 state=a30c01000000 irq_line=0
+[  150.687950] nt36xxx-ml spi0.0: sky-report[2]: 777777777777 state=a30c01000000 irq_line=0

@@ -1,0 +1,32 @@
+Subject: [PATCH] Bluetooth: hci_qca: skip the IBS suspend handshake on WCN3950
+
+The WCN3950 firmware never acks HCI_IBS_WAKE_IND, so qca_setup() keeps
+QCA_IBS_DISABLED set (link permanently awake).  qca_suspend() however
+treats a set QCA_IBS_DISABLED as "firmware download in progress": it
+waits FW_DOWNLOAD_TIMEOUT (3 s) for the bit to clear and then returns
+-ETIMEDOUT (-110), which makes the whole system suspend fail
+("hci_uart_qca serial0-0: PM: dpm_run_callback(): qca_suspend returns
+-110").
+
+Skip the IBS handshake in qca_suspend() for WCN3950 (same reasoning as
+cheip-os 0011 for the WCN3988 on this board).
+
+---
+--- a/drivers/bluetooth/hci_qca.c
++++ b/drivers/bluetooth/hci_qca.c
+@@ -2676,6 +2676,15 @@
+ 	if (test_bit(QCA_ROM_FW, &qca->flags))
+ 		return 0;
+ 
++	/* WCN3950 keeps IBS disabled (its firmware never acks
++	 * HCI_IBS_WAKE_IND, see qca_setup()), so there is no IBS sleep
++	 * handshake to do here.  The QCA_IBS_DISABLED wait below would
++	 * otherwise time out after FW_DOWNLOAD_TIMEOUT and make suspend
++	 * fail with -ETIMEDOUT.
++	 */
++	if (qca_soc_type(hu) == QCA_WCN3950)
++		return 0;
++
+ 	/* During SSR after memory dump collection, controller will be
+ 	 * powered off and then powered on.If controller is powered off
+ 	 * during SSR then we should wait until SSR is completed.

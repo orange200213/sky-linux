@@ -218,7 +218,7 @@ tr -d '\r' < "$repo/kernel/configs/sky-m1.config" > "$config"
  --enable SND_SOC_LPASS_VA_MACRO --enable SND_SOC_LPASS_MACRO_COMMON \
  --enable SND_SOC_SKY_AW87389 --enable CRYPTO_LIB_SHA256 \
  --enable NVMEM_REBOOT_MODE --enable NVMEM_SPMI_SDAM \
- --enable MAC80211 --enable ATH10K --enable ATH10K_SNOC \
+ --enable MAC80211 --enable ATH10K --enable ATH10K_SNOC --enable POWER_RESET_QCOM_PON \
  --enable PINCTRL_LPASS_LPI --enable PINCTRL_SM8450_LPASS_LPI
 
 "${kmake[@]}" olddefconfig
@@ -231,7 +231,7 @@ for symbol in MODULES PACKET CFG80211 QRTR QRTR_SMD IIO QCOM_QMI_HELPERS QCOM_Q6
               SND_SOC_QDSP6 SND_SOC_LPASS_RX_MACRO SND_SOC_LPASS_TX_MACRO \
               SND_SOC_LPASS_VA_MACRO SND_SOC_SKY_AW87389 CRYPTO_LIB_SHA256 \
               NVMEM_REBOOT_MODE NVMEM_SPMI_SDAM \
-              MAC80211 ATH10K ATH10K_SNOC \
+              MAC80211 ATH10K ATH10K_SNOC POWER_RESET_QCOM_PON \
               SOUNDWIRE SOUNDWIRE_QCOM QCOM_APR \
               PINCTRL_LPASS_LPI PINCTRL_SM8450_LPASS_LPI; do
     grep -qx "CONFIG_$symbol=y" "$config" || die "Kconfig did not enable $symbol."

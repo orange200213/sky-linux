@@ -185,7 +185,8 @@ chmod 0755 "$root/usr/local/sbin/sky-adsp" "$root/usr/local/sbin/sky-wifi-load.s
     "$root/usr/local/sbin/sky-reboot-android" \
     "$root/usr/local/sbin/sky-reboot-fastboot" \
     "$root/usr/local/sbin/sky-display-setup" \
-    "$root/usr/local/libexec/sky/udhcpc.script"
+    "$root/usr/local/libexec/sky/udhcpc.script" \
+    "$root/usr/lib/systemd/system-sleep/sky-usb-gadget"
 chmod 0600 "$root/etc/wpa_supplicant/wpa_supplicant.conf"
 chmod 0440 "$root/etc/sudoers.d/sky-reboot"
 install -D -m 0755 "$busybox" "$root/usr/local/libexec/sky/busybox"
