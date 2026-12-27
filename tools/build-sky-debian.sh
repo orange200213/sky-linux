@@ -102,6 +102,10 @@ aarch64-linux-gnu-gcc -Os -static -s -Wall -Wextra -Werror \
     "$repo/initramfs/debian/switch-root.c" -o "$initrd/sky-switch-root"
 install -d -m 0755 "$initrd/lib/firmware/novatek"
 install -m 0644 "$touch_fw" "$initrd/lib/firmware/novatek/nt36672c.bin"
+# Built-in Venus requests its firmware during probe, before switch_root.
+venus_fw=qcom/venus-7.0/venus.mbn
+[[ -s $firmware/$venus_fw ]] || die "Missing Venus firmware $firmware/$venus_fw"
+install -D -m 0644 "$firmware/$venus_fw" "$initrd/lib/firmware/$venus_fw"
 mknod -m 0600 "$initrd/dev/console" c 5 1
 mknod -m 0666 "$initrd/dev/null" c 1 3
 find "$initrd" -exec touch -h -d @0 {} +
@@ -192,7 +196,7 @@ chmod 0440 "$root/etc/sudoers.d/sky-reboot"
 install -D -m 0755 "$busybox" "$root/usr/local/libexec/sky/busybox"
 
 # Firmware: ADSP (battery/charging), WPSS (ath10k_snoc Wi-Fi), WCN3990,
-# WCN3988 Bluetooth, Novatek (touch), GPU zap, speaker amp.
+# WCN3988 Bluetooth, Novatek (touch), GPU zap, Venus, speaker amp.
 install -d -m 0755 "$root/lib/firmware"
 cp -a -- "$firmware/." "$root/lib/firmware/"
 rm -f -- "$root/lib/firmware/SHA256SUMS"
@@ -201,7 +205,7 @@ for f in qcom/sm4450/xiaomi-sky/adsp.mdt qcom/sm4450/xiaomi-sky/wpss.mdt \
          ath10k/WCN3990/hw1.0/firmware-5.bin ath10k/WCN3990/hw1.0/board-2.bin \
          qca/cmbtfw13.tlv qca/cmnv13t.bin \
          qcom/sm4450/sm4450-sky-tplg.bin aw87xxx_acf.bin \
-         qcom/sm4450/a613_zap.mbn qcom/a630_sqe.fw; do
+         qcom/sm4450/a613_zap.mbn qcom/a630_sqe.fw "$venus_fw"; do
     [[ -s $root/lib/firmware/$f ]] || die "Firmware tree is missing $f"
 done
 

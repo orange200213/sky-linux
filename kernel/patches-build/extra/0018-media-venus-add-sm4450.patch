@@ -1,0 +1,187 @@
+Subject: [PATCH] media: venus: add SM4450 AR50 Lite support
+
+Use the Linux 7.3 QCM2290 HFI 4xx resources and bandwidth tables as a
+starting point. The Xiaomi sky vendor DT (qcom,vidc@aa00000) supplies
+the context bank layout and identifies venus_v7.mbn. Use the start of
+the non-secure pool, 0x25800000, as the end of the protected range.
+
+SM4450 GCC keeps VIDEO_AHB on without exporting a clock handle. Describe
+only the five consumer clocks and one non-secure IOMMU stream specifier.
+The board supplies the four GCC frequencies as OPPs.
+
+The relocatable segments of sky's Venus 7 firmware span 7 MiB after
+page alignment. Allow that size only on SM4450 and still check the
+reserved region. Keep the existing 6 MiB limit for other platforms.
+
+---
+diff --git a/Documentation/devicetree/bindings/media/qcom,qcm2290-venus.yaml b/Documentation/devicetree/bindings/media/qcom,qcm2290-venus.yaml
+--- a/Documentation/devicetree/bindings/media/qcom,qcm2290-venus.yaml
++++ b/Documentation/devicetree/bindings/media/qcom,qcm2290-venus.yaml
+@@ -4,7 +4,7 @@
+ $id: http://devicetree.org/schemas/media/qcom,qcm2290-venus.yaml#
+ $schema: http://devicetree.org/meta-schemas/core.yaml#
+ 
+-title: Qualcomm QCM2290 Venus video encode and decode accelerators
++title: Qualcomm AR50 Lite Venus video encode and decode accelerators
+ 
+ maintainers:
+   - Jorge Ramirez-Ortiz <jorge.ramirez@oss.qualcomm.com>
+@@ -15,6 +15,38 @@
+ 
+ allOf:
+   - $ref: qcom,venus-common.yaml#
++  - if:
++      properties:
++        compatible:
++          contains:
++            const: qcom,sm4450-venus
++    then:
++      properties:
++        clocks:
++          maxItems: 5
++        clock-names:
++          items:
++            - const: core
++            - const: bus
++            - const: throttle
++            - const: vcodec0_core
++            - const: vcodec0_bus
++        iommus:
++          maxItems: 1
++    else:
++      properties:
++        clocks:
++          maxItems: 6
++        clock-names:
++          items:
++            - const: core
++            - const: iface
++            - const: bus
++            - const: throttle
++            - const: vcodec0_core
++            - const: vcodec0_bus
++        iommus:
++          maxItems: 2
+ 
+ properties:
+   compatible:
+@@ -22,7 +54,9 @@
+       - items:
+           - const: qcom,sm6115-venus
+           - const: qcom,qcm2290-venus
+-      - const: qcom,qcm2290-venus
++      - enum:
++          - qcom,qcm2290-venus
++          - qcom,sm4450-venus
+ 
+   power-domains:
+     maxItems: 3
+@@ -32,21 +66,6 @@
+       - const: venus
+       - const: vcodec0
+       - const: cx
+-
+-  clocks:
+-    maxItems: 6
+-
+-  clock-names:
+-    items:
+-      - const: core
+-      - const: iface
+-      - const: bus
+-      - const: throttle
+-      - const: vcodec0_core
+-      - const: vcodec0_bus
+-
+-  iommus:
+-    maxItems: 2
+ 
+   interconnects:
+     maxItems: 2
+diff --git a/drivers/media/platform/qcom/venus/core.c b/drivers/media/platform/qcom/venus/core.c
+--- a/drivers/media/platform/qcom/venus/core.c
++++ b/drivers/media/platform/qcom/venus/core.c
+@@ -14,6 +14,7 @@
+ #include <linux/of.h>
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
++#include <linux/sizes.h>
+ #include <linux/slab.h>
+ #include <linux/types.h>
+ #include <linux/pm_domain.h>
+@@ -1170,6 +1171,36 @@
+ 	.min_fw = &min_fw,
+ };
+ 
++static const struct venus_resources sm4450_res = {
++	.bw_tbl_dec = qcm2290_bw_table_dec,
++	.bw_tbl_dec_size = ARRAY_SIZE(qcm2290_bw_table_dec),
++	.bw_tbl_enc = qcm2290_bw_table_enc,
++	.bw_tbl_enc_size = ARRAY_SIZE(qcm2290_bw_table_enc),
++	.clks = { "core", "bus", "throttle" },
++	.clks_num = 3,
++	.vcodec0_clks = { "vcodec0_core", "vcodec0_bus" },
++	.vcodec_clks_num = 2,
++	.vcodec_pmdomains = (const char *[]) { "venus", "vcodec0" },
++	.vcodec_pmdomains_num = 2,
++	.opp_pmdomain = (const char *[]) { "cx" },
++	.opp_pmdomain_num = 1,
++	.vcodec_num = 1,
++	.hfi_version = HFI_VERSION_4XX,
++	.vpu_version = VPU_VERSION_AR50_LITE,
++	.max_load = 352800,
++	.num_vpp_pipes = 1,
++	.vmem_id = VIDC_RESOURCE_NONE,
++	.cp_start = 0,
++	.cp_size = 0x25800000,
++	.cp_nonpixel_start = 0x1000000,
++	.cp_nonpixel_size = 0x24800000,
++	.dma_mask = 0xe0000000 - 1,
++	.fwname = "qcom/venus-7.0/venus.mbn",
++	.max_fw_size = 7 * SZ_1M,
++	.dec_nodename = "video-decoder",
++	.enc_nodename = "video-encoder",
++};
++
+ static const struct of_device_id venus_dt_match[] = {
+ 	{ .compatible = "qcom,msm8916-venus", .data = &msm8916_res, },
+ 	{ .compatible = "qcom,msm8939-venus", .data = &msm8939_res, },
+@@ -1180,6 +1211,7 @@
+ 	{ .compatible = "qcom,sdm660-venus", .data = &sdm660_res, },
+ 	{ .compatible = "qcom,sdm845-venus", .data = &sdm845_res, },
+ 	{ .compatible = "qcom,sdm845-venus-v2", .data = &sdm845_res_v2, },
++	{ .compatible = "qcom,sm4450-venus", .data = &sm4450_res, },
+ #if (!IS_ENABLED(CONFIG_VIDEO_QCOM_IRIS))
+ 	{ .compatible = "qcom,sc7280-venus", .data = &sc7280_res, },
+ 	{ .compatible = "qcom,sm8250-venus", .data = &sm8250_res, },
+diff --git a/drivers/media/platform/qcom/venus/core.h b/drivers/media/platform/qcom/venus/core.h
+--- a/drivers/media/platform/qcom/venus/core.h
++++ b/drivers/media/platform/qcom/venus/core.h
+@@ -104,6 +104,7 @@
+ 	u32 cp_nonpixel_start;
+ 	u32 cp_nonpixel_size;
+ 	const char *fwname;
++	u32 max_fw_size;
+ 	const char *enc_nodename;
+ 	const char *dec_nodename;
+ 	const struct firmware_version *min_fw;
+diff --git a/drivers/media/platform/qcom/venus/firmware.c b/drivers/media/platform/qcom/venus/firmware.c
+--- a/drivers/media/platform/qcom/venus/firmware.c
++++ b/drivers/media/platform/qcom/venus/firmware.c
+@@ -82,6 +82,7 @@
+ static int venus_load_fw(struct venus_core *core, const char *fwname,
+ 			 phys_addr_t *mem_phys, size_t *mem_size)
+ {
++	size_t max_fw_size = core->res->max_fw_size ?: VENUS_FW_MEM_SIZE;
+ 	const struct firmware *mdt;
+ 	struct resource res;
+ 	struct device *dev;
+@@ -112,7 +113,7 @@
+ 	*mem_phys = res.start;
+ 	*mem_size = resource_size(&res);
+ 
+-	if (*mem_size < fw_size || fw_size > VENUS_FW_MEM_SIZE) {
++	if (*mem_size < fw_size || fw_size > max_fw_size) {
+ 		ret = -EINVAL;
+ 		goto err_release_fw;
+ 	}
