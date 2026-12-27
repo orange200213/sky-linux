@@ -1,0 +1,617 @@
+From: Antigravity <antigravity@local>
+Subject: [PATCH] media: venus: SM4450 Gen2 multi-frame decode polish and trace cleanup
+
+Harden SM4450 HFI Gen2 H.264 8-bit continuous multi-frame decoding and
+silence temporary T2r* debug logging by default:
+- Propagate HFI_PROP_PICTURE_TYPE (0x03000162) to V4L2 KEYFRAME/PFRAME/BFRAME
+  flags on decoded CAPTURE buffers, widen slot address tracking to u64,
+  accept 96x96 Ravelin minimum coded size, guard duplicate DRAIN, handle
+  zero-byte OUTPUT EOS QBUF without leaking vb2 buffers, clear stale
+  timestamp slots on release, and keep SID non-zero across wrap.
+- Skip runtime PM resume in vdec_close()/vdec_stop_streaming() for probe-only
+  Gen2 open/close without an active session (eliminating Firefox/PipeWire
+  device-enumeration firmware wakeups).
+- Gate all T2r5/T2r6 info prints and Gen2 FWDBG output behind the runtime-
+  toggleable venus_core.trace_probe module parameter (default 0), keeping
+  ratelimited error/warning logs and concise boot summary lines.
+- Log vdec_open caller comm/pid at dev_dbg (or dev_info_ratelimited when
+  trace_probe=1).
+---
+--- a/drivers/media/platform/qcom/venus/core.h
++++ b/drivers/media/platform/qcom/venus/core.h
+@@ -563,6 +563,13 @@
+ 	return IS_AR50_LITE(core);
+ }
+ 
++extern bool venus_trace_probe;
++
++static inline bool venus_trace_enabled(const struct venus_core *core)
++{
++	return core && core->res->hfi_gen2 && READ_ONCE(venus_trace_probe);
++}
++
+ #define ctrl_to_inst(ctrl)	\
+ 	container_of((ctrl)->handler, struct venus_inst, ctrl_handler)
+ 
+--- a/drivers/media/platform/qcom/venus/core.c
++++ b/drivers/media/platform/qcom/venus/core.c
+@@ -378,9 +378,10 @@
+ static void venus_remove_dynamic_nodes(struct venus_core *core) {}
+ #endif
+ 
+-static bool trace_probe;
+-module_param(trace_probe, bool, 0644);
+-MODULE_PARM_DESC(trace_probe, "Trace SM4450 Venus firmware boot and queue contents");
++bool venus_trace_probe;
++EXPORT_SYMBOL_GPL(venus_trace_probe);
++module_param_named(trace_probe, venus_trace_probe, bool, 0644);
++MODULE_PARM_DESC(trace_probe, "Trace SM4450 Venus Gen2 boot, queue and decode activity");
+ 
+ static int venus_probe(struct platform_device *pdev)
+ {
+@@ -437,7 +438,7 @@
+ 	INIT_DELAYED_WORK(&core->work, venus_sys_error_handler);
+ 	init_waitqueue_head(&core->sys_err_done);
+ 
+-	core->trace_init = trace_probe && core->res->hfi_gen2;
++	core->trace_init = READ_ONCE(venus_trace_probe) && core->res->hfi_gen2;
+ 	ret = hfi_create(core, &venus_core_ops);
+ 	if (ret)
+ 		goto err_core_put;
+@@ -530,7 +531,7 @@
+ 
+ 	venus_dbgfs_init(core);
+ 	if (core->res->hfi_gen2)
+-		dev_info(dev, "T2r3 Gen2 probe complete dec=%#lx enc=%#lx\n",
++		dev_info(dev, "venus Gen2 ready (dec=%#lx enc=%#lx)\n",
+ 			 core->dec_codecs, core->enc_codecs);
+ 
+ 	return 0;
+--- a/drivers/media/platform/qcom/venus/hfi_gen2.c
++++ b/drivers/media/platform/qcom/venus/hfi_gen2.c
+@@ -100,7 +100,7 @@
+ 		/* The suffix after '-' is a git hash. */
+ 		core->venus_ver.rev = 0;
+ 	}
+-	dev_info_ratelimited(core->dev, "T2r3 IMAGE_VERSION %s\n", strim(version));
++	dev_info_ratelimited(core->dev, "venus firmware: %s\n", strim(version));
+ }
+ 
+ /*
+--- a/drivers/media/platform/qcom/venus/pm_helpers.c
++++ b/drivers/media/platform/qcom/venus/pm_helpers.c
+@@ -606,7 +606,7 @@
+ 				return ret;
+ 		}
+ 
+-		if (core->res->hfi_gen2)
++		if (venus_trace_enabled(core))
+ 			dev_info(core->dev,
+ 				 "T2r6 vcodec0 OFF hwmode=%d pwr_stat=%#x pwr_ctrl=%#x\n",
+ 				 core->hwmode_dev,
+@@ -665,7 +665,7 @@
+ 			ret = vcodec_control_v4(core, VIDC_CORE_ID_1, false);
+ 			if (ret < 0)
+ 				return ret;
+-		} else {
++		} else if (venus_trace_enabled(core)) {
+ 			dev_info(core->dev,
+ 				 "T2r6 vcodec0 ON hwmode=%d pwr_stat=%#x pwr_ctrl=%#x clk_cfg=%#x\n",
+ 				 core->hwmode_dev,
+--- a/drivers/media/platform/qcom/venus/hfi_venus.c
++++ b/drivers/media/platform/qcom/venus/hfi_venus.c
+@@ -506,8 +506,9 @@
+ 		u32 new_val = val & ~0x3U;
+ 
+ 		writel(new_val, hdev->core->base + 0xb0080);
+-		dev_info(hdev->core->dev, "T2r6 preset 0xb0080 %#x -> %#x\n",
+-			 val, new_val);
++		if (venus_trace_enabled(hdev->core))
++			dev_info(hdev->core->dev, "T2r6 preset 0xb0080 %#x -> %#x\n",
++				 val, new_val);
+ 	}
+ }
+ 
+@@ -594,7 +595,8 @@
+ 		     struct venus_gen2_packet *pkt)
+ {
+ 	struct venus_hfi_device *hdev = to_hfi_priv(core);
+-	bool trace_stop = pkt->type == 0x01000006 || pkt->type == 0x01000004;
++	bool trace_stop = venus_trace_enabled(core) &&
++			  (pkt->type == 0x01000006 || pkt->type == 0x01000004);
+ 	int ret;
+ 
+ 	mutex_lock(&hdev->lock);
+@@ -1243,10 +1245,15 @@
+ 			/* Gen2 debug header: size, level and two reserved words. */
+ 			const u32 *data = packet;
+ 
+-			if (data[0] > 16 && data[0] <= IFACEQ_VAR_HUGE_PKT_SIZE)
+-				dev_info_ratelimited(dev, "T2r6 FWDBG lvl=%#x %.*s",
+-						     data[1], (int)data[0] - 16,
+-						     (const char *)(data + 4));
++			if (data[0] > 16 && data[0] <= IFACEQ_VAR_HUGE_PKT_SIZE) {
++				if (venus_trace_enabled(hdev->core))
++					dev_info_ratelimited(dev, "T2r6 FWDBG lvl=%#x %.*s",
++							     data[1], (int)data[0] - 16,
++							     (const char *)(data + 4));
++				else
++					dev_dbg(dev, VDBGFW "%.*s", (int)data[0] - 16,
++						(const char *)(data + 4));
++			}
+ 			continue;
+ 		}
+ 
+@@ -1399,7 +1406,7 @@
+ 			if (ret != -EHOSTDOWN)
+ 				continue;
+ 		} else {
+-			if (!hdev->gen2.pending)
++			if (!hdev->gen2.pending && venus_trace_enabled(core))
+ 				dev_info_ratelimited(core->dev,
+ 						     "T2r6 sysrx sid=%#x hdr=%u size=%u pkts=%u\n",
+ 						     hdr->session_id, hdr->header_id,
+@@ -1874,8 +1881,13 @@
+ 		int dbg_ret = venus_gen2_send(hdev, GEN2_DEBUG);
+ 		int pwr_ret = venus_gen2_send(hdev, GEN2_POWER);
+ 
+-		dev_info(core->dev, "T2r6 resume gen2 dbg=%d pwr=%d\n",
+-			 dbg_ret, pwr_ret);
++		if (dbg_ret || pwr_ret)
++			dev_warn_ratelimited(core->dev,
++					     "venus gen2 resume init failed dbg=%d pwr=%d\n",
++					     dbg_ret, pwr_ret);
++		else if (venus_trace_enabled(core))
++			dev_info(core->dev, "T2r6 resume gen2 dbg=%d pwr=%d\n",
++				 dbg_ret, pwr_ret);
+ 	}
+ 
+ unlock:
+--- a/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
++++ b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+@@ -52,6 +52,12 @@
+ #define BUF_NON_COMV		11
+ #define BUF_PERSIST		12
+ #define BUF_LAST		BIT(28)
++#define PIC_IDR			BIT(0)
++#define PIC_P			BIT(1)
++#define PIC_B			BIT(2)
++#define PIC_I			BIT(3)
++#define PIC_CRA			BIT(4)
++#define PIC_BLA			BIT(5)
+ #define FW_SUCCESS		BIT(0)
+ #define FW_SESSION_ERROR	BIT(2)
+ #define FW_SYSTEM_ERROR		BIT(3)
+@@ -89,7 +95,7 @@
+ };
+ 
+ struct gen2_slot {
+-	u32 addr;
++	u64 addr;
+ 	u32 size;
+ };
+ 
+@@ -151,7 +157,11 @@
+ 		memcpy(msg.data, data, len);
+ 
+ 	ret = venus_gen2_write(inst->core, &msg.hdr, &msg.pkt);
+-	if (ret || (type != CMD_BUFFER && dec->tx_count++ < 48))
++	if (ret)
++		dev_err_ratelimited(inst->core->dev,
++				    "venus gen2 tx sid=%x id=%u op=%#x port=%u failed %d\n",
++				    inst->gen2_id, msg.pkt.packet_id, type, port, ret);
++	else if (venus_trace_enabled(inst->core) && type != CMD_BUFFER && dec->tx_count++ < 48)
+ 		dev_info(inst->core->dev, "T2r5 tx sid=%x id=%u op=%#x port=%u ret=%d\n",
+ 			 inst->gen2_id, msg.pkt.packet_id, type, port, ret);
+ 	return ret;
+@@ -289,12 +299,17 @@
+ 	dec->count = 4;
+ 	dec->level = 11;
+ 	inst->gen2 = dec;
+-	sid = GEN2_DEC_SID | (atomic_inc_return(&next_sid) & (GEN2_DEC_SID - 1));
++	sid = atomic_inc_return(&next_sid) & (GEN2_DEC_SID - 1);
++	if (!sid)
++		sid = atomic_inc_return(&next_sid) & (GEN2_DEC_SID - 1);
++	sid |= GEN2_DEC_SID;
+ 	WRITE_ONCE(inst->gen2_id, sid);
+ 	inst->session_error = false;
+ 	inst->error = 0;
+ 
+-	dev_info(inst->core->dev, "T2r5 OPEN sid=%x AVC %ux%u\n", sid, dec->width, dec->height);
++	if (venus_trace_enabled(inst->core))
++		dev_info(inst->core->dev, "T2r5 OPEN sid=%x AVC %ux%u\n",
++			 sid, dec->width, dec->height);
+ 	ret = send_cmd(inst, CMD_OPEN, 0, PAY_U32, &sid, sizeof(sid));
+ 	if (!ret)
+ 		ret = prop(inst, PROP_CODEC, 0, PAY_ENUM, 1);
+@@ -375,8 +390,9 @@
+ 		return ret;
+ 	dec->started |= BIT(port);
+ 	inst->state = INST_START;
+-	dev_info(inst->core->dev, "T2r5 START sid=%x port=%u scratch=%u\n",
+-		 inst->gen2_id, port, dec->allocated);
++	if (venus_trace_enabled(inst->core))
++		dev_info(inst->core->dev, "T2r5 START sid=%x port=%u scratch=%u\n",
++			 inst->gen2_id, port, dec->allocated);
+ 	if (!capture)
+ 		return 0;
+ 
+@@ -390,7 +406,8 @@
+ 		if (ret)
+ 			return ret;
+ 	}
+-	dev_info(inst->core->dev, "T2r5 DPB count=%u bytes=%u\n", dec->count, size);
++	if (venus_trace_enabled(inst->core))
++		dev_info(inst->core->dev, "T2r5 DPB count=%u bytes=%u\n", dec->count, size);
+ 	return 0;
+ }
+ EXPORT_SYMBOL_GPL(venus_gen2_dec_start);
+@@ -414,7 +431,8 @@
+ 	    !(dec->started & BIT(raw ? PORT_RAW : PORT_BS)))
+ 		return -EPIPE;
+ 	if (!raw && !fd->filled_len && (fd->flags & HFI_BUFFERFLAG_EOS)) {
+-		dev_info(inst->core->dev, "T2r5 DRAIN sid=%x\n", inst->gen2_id);
++		if (venus_trace_enabled(inst->core))
++			dev_info(inst->core->dev, "T2r5 DRAIN sid=%x\n", inst->gen2_id);
+ 		return send_cmd(inst, CMD_DRAIN, PORT_BS, 0, NULL, 0);
+ 	}
+ 	if (buf.index >= VIDEO_MAX_FRAME || !buf.size || fd->filled_len > buf.size ||
+@@ -432,7 +450,7 @@
+ 		return ret;
+ 	slot->addr = buf.base;
+ 	slot->size = buf.size;
+-	if (dec->tx_count++ < 64)
++	if (venus_trace_enabled(inst->core) && dec->tx_count++ < 64)
+ 		dev_info(inst->core->dev, "T2r5 QBUF sid=%x type=%u index=%u size=%u used=%u\n",
+ 			 inst->gen2_id, buf.type, buf.index, buf.size, buf.used);
+ 
+@@ -458,8 +476,13 @@
+ 		ret = left ? dec->result : -ETIMEDOUT;
+ 	}
+ 	dec->waiting = 0;
+-	dev_info(inst->core->dev, "T2r5 %s sid=%x port=%u ret=%d\n",
+-		 cmd == CMD_CLOSE ? "CLOSE" : "STOP", inst->gen2_id, port, ret);
++	if (ret)
++		dev_warn_ratelimited(inst->core->dev, "venus gen2 %s sid=%x port=%u ret=%d\n",
++				     cmd == CMD_CLOSE ? "CLOSE" : "STOP",
++				     inst->gen2_id, port, ret);
++	else if (venus_trace_enabled(inst->core))
++		dev_info(inst->core->dev, "T2r5 %s sid=%x port=%u ret=%d\n",
++			 cmd == CMD_CLOSE ? "CLOSE" : "STOP", inst->gen2_id, port, ret);
+ 	return ret;
+ }
+ 
+@@ -485,8 +508,9 @@
+ 
+ 	if (!dec)
+ 		return;
+-	dev_info(core->dev, "T2r6 close enter sid=%x started=%#x allocated=%u\n",
+-		 inst->gen2_id, dec->started, dec->allocated);
++	if (venus_trace_enabled(core))
++		dev_info(core->dev, "T2r6 close enter sid=%x started=%#x allocated=%u\n",
++			 inst->gen2_id, dec->started, dec->allocated);
+ 	dec->closing = true;
+ 	stop_port(inst, PORT_BS);
+ 	stop_port(inst, PORT_RAW);
+@@ -497,14 +521,17 @@
+ 	inst->gen2 = NULL;
+ 	mutex_unlock(&inst->lock);
+ 	synchronize_irq(core->irq);
+-	dev_info(core->dev, "T2r6 close after sync_irq ret=%d sys_err=%d\n",
+-		 ret, test_bit(0, &core->sys_error));
++	if (venus_trace_enabled(core))
++		dev_info(core->dev, "T2r6 close after sync_irq ret=%d sys_err=%d\n",
++			 ret, test_bit(0, &core->sys_error));
+ 	if (ret) {
+ 		if (!test_bit(0, &core->sys_error))
+ 			core->core_ops->event_notify(core, EVT_SYS_ERROR);
+-		dev_info(core->dev, "T2r6 close recovery flush start\n");
++		if (venus_trace_enabled(core))
++			dev_info(core->dev, "T2r6 close recovery flush start\n");
+ 		flush_delayed_work(&core->work);
+-		dev_info(core->dev, "T2r6 close recovery flush done\n");
++		if (venus_trace_enabled(core))
++			dev_info(core->dev, "T2r6 close recovery flush done\n");
+ 	}
+ 	mutex_lock(&inst->lock);
+ 	for (i = 0; i < dec->allocated; i++) {
+@@ -514,7 +541,8 @@
+ 	}
+ 	kfree(dec);
+ 	inst->state = INST_UNINIT;
+-	dev_info(core->dev, "T2r6 close exit\n");
++	if (venus_trace_enabled(core))
++		dev_info(core->dev, "T2r6 close exit\n");
+ }
+ EXPORT_SYMBOL_GPL(venus_gen2_dec_close);
+ 
+@@ -533,15 +561,21 @@
+ 	u32 right = dec->crop[1] >> 16, bottom = dec->crop[1] & 0xffff;
+ 	int ret;
+ 
+-	dev_info(inst->core->dev, "T2r5 PSC sid=%x coded=%ux%u crop=%u,%u,%u,%u min=%u\n",
+-		 inst->gen2_id, ev.width, ev.height, left, top, right, bottom, dec->count);
++	if (venus_trace_enabled(inst->core))
++		dev_info(inst->core->dev, "T2r5 PSC sid=%x coded=%ux%u crop=%u,%u,%u,%u min=%u\n",
++			 inst->gen2_id, ev.width, ev.height, left, top, right, bottom, dec->count);
+ 
+ 	/* The initial scratch allocation covers this coded resolution only. */
+ 	if (dec->changed || !dec->count || dec->count > MAX_DPB ||
+-	    ev.width < 128 || ev.height < 128 || left + right >= ev.width ||
++	    ev.width < 96 || ev.height < 96 || left + right >= ev.width ||
+ 	    top + bottom >= ev.height || ev.width > ALIGN(inst->out_width, 16) ||
+-	    ev.height > ALIGN(inst->out_height, 16))
++	    ev.height > ALIGN(inst->out_height, 16)) {
++		dev_warn_ratelimited(inst->core->dev,
++				     "venus gen2 PSC out of range sid=%x changed=%d coded=%ux%u out=%ux%u min=%u\n",
++				     inst->gen2_id, dec->changed, ev.width, ev.height,
++				     inst->out_width, inst->out_height, dec->count);
+ 		return -ERANGE;
++	}
+ 
+ 	ev.input_crop.left = left;
+ 	ev.input_crop.top = top;
+@@ -554,12 +588,13 @@
+ 		ret = send_cmd(inst, CMD_RESUME, PORT_BS, 0, NULL, 0);
+ 	if (!ret)
+ 		inst->ops->event_notify(inst, EVT_SYS_EVENT_CHANGE, &ev);
+-	dev_info(inst->core->dev, "T2r6 PSC done sid=%x ret=%d\n", inst->gen2_id, ret);
++	if (venus_trace_enabled(inst->core))
++		dev_info(inst->core->dev, "T2r6 PSC done sid=%x ret=%d\n", inst->gen2_id, ret);
+ 	return ret;
+ }
+ 
+ static int buffer_done(struct venus_inst *inst, const struct venus_gen2_packet *pkt,
+-		       bool corrupt)
++		       bool corrupt, u32 pic_type)
+ {
+ 	struct venus_gen2_dec *dec = inst->gen2;
+ 	struct gen2_buffer buf;
+@@ -570,7 +605,7 @@
+ 	/* Packet payloads have only 32-bit alignment. */
+ 	memcpy(&buf, pkt + 1, sizeof(buf));
+ 	if (buf.type != BUF_BS && buf.type != BUF_RAW) {
+-		if (dec->rx_count++ < 64)
++		if (venus_trace_enabled(inst->core) && dec->rx_count++ < 64)
+ 			dev_info(inst->core->dev,
+ 				 "T2r6 BUF_INT sid=%x type=%u index=%u flags=%#x\n",
+ 				 inst->gen2_id, buf.type, buf.index, buf.flags);
+@@ -586,16 +621,34 @@
+ 				break;
+ 		}
+ 	}
+-	if (buf.index >= VIDEO_MAX_FRAME || pkt->port != (raw ? PORT_RAW : PORT_BS))
++	if (buf.index >= VIDEO_MAX_FRAME || pkt->port != (raw ? PORT_RAW : PORT_BS)) {
++		dev_err_ratelimited(inst->core->dev,
++				    "venus gen2 bad buf_done sid=%x type=%u idx=%u port=%u base=%#llx\n",
++				    inst->gen2_id, buf.type, buf.index, pkt->port, buf.base);
+ 		return -EPROTO;
++	}
+ 	slot = &dec->slots[raw][buf.index];
+ 	if (!slot->size || (buf.base && buf.base != slot->addr) || buf.addr_offset ||
+-	    buf.offset > slot->size || buf.used > slot->size - buf.offset)
++	    buf.offset > slot->size || buf.used > slot->size - buf.offset) {
++		dev_err_ratelimited(inst->core->dev,
++				    "venus gen2 bad buf_slot sid=%x type=%u idx=%u used=%u off=%u slot=%u\n",
++				    inst->gen2_id, buf.type, buf.index, buf.used, buf.offset, slot->size);
+ 		return -EBADMSG;
++	}
+ 	slot->size = 0;
+-	if (raw && (buf.flags & BUF_LAST))
+-		flags |= V4L2_BUF_FLAG_LAST;
+-	if (dec->rx_count++ < 48)
++	if (raw) {
++		if (buf.flags & BUF_LAST)
++			flags |= V4L2_BUF_FLAG_LAST;
++		if (buf.used) {
++			if (pic_type & (PIC_IDR | PIC_I | PIC_CRA | PIC_BLA))
++				flags |= V4L2_BUF_FLAG_KEYFRAME;
++			else if (pic_type & PIC_P)
++				flags |= V4L2_BUF_FLAG_PFRAME;
++			else if (pic_type & PIC_B)
++				flags |= V4L2_BUF_FLAG_BFRAME;
++		}
++	}
++	if (venus_trace_enabled(inst->core) && dec->rx_count++ < 48)
+ 		dev_info(inst->core->dev, "T2r5 DONE sid=%x type=%u index=%u used=%u flags=%#x\n",
+ 			 inst->gen2_id, buf.type, buf.index, buf.used, buf.flags);
+ 	inst->ops->buf_done(inst, raw ? HFI_BUFFER_OUTPUT : HFI_BUFFER_INPUT,
+@@ -611,6 +664,7 @@
+ 	const struct venus_gen2_packet *pkt;
+ 	const void *pos = hdr + 1;
+ 	bool change = false, corrupt = false, ack = false;
++	u32 pic_type = 0;
+ 	u32 left = hdr->size - sizeof(*hdr);
+ 	unsigned int i;
+ 	int ret;
+@@ -639,13 +693,16 @@
+ 			corrupt = true;
+ 		if (pkt->type == CMD_CHANGE && pkt->port == PORT_BS)
+ 			change = true;
++		if (pkt->type == PROP_PICTURE && pkt->port == PORT_RAW &&
++		    !(pkt->flags & BIT(1)) && pkt->size >= sizeof(*pkt) + sizeof(u32))
++			pic_type = *(const u32 *)(pkt + 1);
+ 		left -= pkt->size;
+ 		pos += pkt->size;
+ 	}
+ 	if (left)
+ 		return -EBADMSG;
+ 
+-	if (dec->rx_count < 64)
++	if (venus_trace_enabled(inst->core) && dec->rx_count < 64)
+ 		dev_info(inst->core->dev, "T2r6 msg sid=%x hdr=%u bytes=%u pkts=%u\n",
+ 			 inst->gen2_id, hdr->header_id, hdr->size, hdr->num_packets);
+ 
+@@ -658,7 +715,7 @@
+ 		pos += pkt->size;
+ 		data = (const void *)(pkt + 1);
+ 		bytes = pkt->size - sizeof(*pkt);
+-		if (dec->rx_count < 64) {
++		if (venus_trace_enabled(inst->core) && dec->rx_count < 64) {
+ 			dec->rx_count++;
+ 			dev_info(inst->core->dev,
+ 				 "T2r6 pkt[%u] sid=%x type=%#x flags=%#x pinfo=%#x port=%u id=%u bytes=%u d0=%#x d1=%#x\n",
+@@ -671,13 +728,13 @@
+ 			/* STREAMOFF or failed STREAMON returns the remaining vb2 list. */
+ 			if (dec->closing)
+ 				continue;
+-			ret = buffer_done(inst, pkt, corrupt);
++			ret = buffer_done(inst, pkt, corrupt, pic_type);
+ 			if (ret)
+ 				return ret;
+ 			continue;
+ 		}
+ 		if (pkt->type >> 24 == 1) {
+-			if (dec->rx_count++ < 48)
++			if (venus_trace_enabled(inst->core) && dec->rx_count++ < 48)
+ 				dev_info(inst->core->dev, "T2r5 rx sid=%x op=%#x port=%u flags=%#x\n",
+ 					 inst->gen2_id, pkt->type, pkt->port, pkt->flags);
+ 			if (pkt->type == dec->waiting && pkt->port == dec->wait_port)
+--- a/drivers/media/platform/qcom/venus/vdec.c
++++ b/drivers/media/platform/qcom/venus/vdec.c
+@@ -573,6 +573,8 @@
+ 		 */
+ 		if (!(inst->streamon_out && inst->streamon_cap))
+ 			goto unlock;
++		if (inst->core->res->hfi_gen2 && inst->drain_active)
++			goto unlock;
+ 
+ 		fdata.buffer_type = HFI_BUFFER_INPUT;
+ 		fdata.flags |= HFI_BUFFERFLAG_EOS;
+@@ -1202,19 +1204,22 @@
+ {
+ 	if (!inst->gen2)
+ 		return;
+-	dev_info(inst->core->dev, "T2r6 gen2_release enter sid=%x out=%u cap=%u\n",
+-		 inst->gen2_id, inst->streamon_out, inst->streamon_cap);
++	if (venus_trace_enabled(inst->core))
++		dev_info(inst->core->dev, "T2r6 gen2_release enter sid=%x out=%u cap=%u\n",
++			 inst->gen2_id, inst->streamon_out, inst->streamon_cap);
+ 	venus_gen2_dec_close(inst);
+ 	venus_pm_load_scale(inst);
+ 	venus_pm_release_core(inst);
+ 	vdec_pm_put(inst, false);
++	memset(inst->tss, 0, sizeof(inst->tss));
+ 	inst->streamon_cap = 0;
+ 	inst->streamon_out = 0;
+ 	inst->codec_state = VENUS_DEC_STATE_DEINIT;
+ 	inst->reconfig = false;
+ 	inst->drain_active = false;
+ 	inst->next_buf_last = false;
+-	dev_info(inst->core->dev, "T2r6 gen2_release exit\n");
++	if (venus_trace_enabled(inst->core))
++		dev_info(inst->core->dev, "T2r6 gen2_release exit\n");
+ }
+ 
+ static int vdec_gen2_start(struct venus_inst *inst, bool capture)
+@@ -1373,15 +1378,18 @@
+ 	struct venus_inst *inst = vb2_get_drv_priv(q);
+ 	int ret = -EINVAL;
+ 
+-	vdec_pm_get_put(inst);
++	if (!inst->core->res->hfi_gen2 || READ_ONCE(inst->gen2))
++		vdec_pm_get_put(inst);
+ 
+ 	mutex_lock(&inst->lock);
+ 
+ 	if (inst->core->res->hfi_gen2) {
+-		dev_info(inst->core->dev, "T2r6 stop_streaming enter type=%u gen2=%d\n",
+-			 q->type, !!inst->gen2);
++		if (venus_trace_enabled(inst->core))
++			dev_info(inst->core->dev, "T2r6 stop_streaming enter type=%u gen2=%d\n",
++				 q->type, !!inst->gen2);
+ 		vdec_gen2_release(inst);
+-		dev_info(inst->core->dev, "T2r6 stop_streaming exit type=%u\n", q->type);
++		if (venus_trace_enabled(inst->core))
++			dev_info(inst->core->dev, "T2r6 stop_streaming exit type=%u\n", q->type);
+ 		ret = 0;
+ 	} else if (q->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE)
+ 		ret = vdec_stop_capture(inst);
+@@ -1489,6 +1497,25 @@
+ 		return;
+ 	}
+ 
++	if (inst->core->res->hfi_gen2 && V4L2_TYPE_IS_OUTPUT(vb->vb2_queue->type) &&
++	    !vb2_get_plane_payload(vb, 0) && vb2_start_streaming_called(vb->vb2_queue)) {
++		if (inst->streamon_out && inst->streamon_cap && !inst->drain_active) {
++			struct hfi_frame_data fdata = {
++				.buffer_type = HFI_BUFFER_INPUT,
++				.flags = HFI_BUFFERFLAG_EOS,
++			};
++
++			if (!hfi_session_process_buf(inst, &fdata) &&
++			    inst->codec_state == VENUS_DEC_STATE_DECODING) {
++				inst->codec_state = VENUS_DEC_STATE_DRAIN;
++				inst->drain_active = true;
++			}
++		}
++		v4l2_m2m_buf_done(vbuf, VB2_BUF_STATE_DONE);
++		mutex_unlock(&inst->lock);
++		return;
++	}
++
+ 	venus_helper_vb2_buf_queue(vb);
+ 	mutex_unlock(&inst->lock);
+ }
+@@ -1840,6 +1867,13 @@
+ 	v4l2_fh_add(&inst->fh, file);
+ 	inst->fh.m2m_ctx = inst->m2m_ctx;
+ 
++	if (venus_trace_enabled(core))
++		dev_info_ratelimited(core->dev_dec, "open by %s[%d]\n",
++				     current->comm, task_pid_nr(current));
++	else
++		dev_dbg(core->dev_dec, "open by %s[%d]\n",
++			current->comm, task_pid_nr(current));
++
+ 	return 0;
+ 
+ err_m2m_ctx_release:
+@@ -1856,17 +1890,20 @@
+ static int vdec_close(struct file *file)
+ {
+ 	struct venus_inst *inst = to_inst(file);
+-	bool gen2 = inst->core->res->hfi_gen2;
++	struct venus_core *core = inst->core;
++	bool pm = !core->res->hfi_gen2 || READ_ONCE(inst->gen2);
+ 
+-	if (gen2)
+-		dev_info(inst->core->dev, "T2r6 vdec_close enter gen2=%d\n", !!inst->gen2);
+-	vdec_pm_get(inst);
++	if (venus_trace_enabled(core))
++		dev_info(core->dev, "T2r6 vdec_close enter gen2=%d\n", !!inst->gen2);
++	if (pm)
++		vdec_pm_get(inst);
+ 	cancel_work_sync(&inst->delayed_process_work);
+ 	venus_close_common(inst, file);
+ 	ida_destroy(&inst->dpb_ids);
+-	vdec_pm_put(inst, false);
+-	if (gen2)
+-		dev_info(inst->core->dev, "T2r6 vdec_close exit\n");
++	if (pm)
++		vdec_pm_put(inst, false);
++	if (venus_trace_enabled(core))
++		dev_info(core->dev, "T2r6 vdec_close exit\n");
+ 
+ 	kfree(inst);
+ 	return 0;
+@@ -1920,7 +1957,7 @@
+ 	core->dev_dec = dev;
+ 
+ 	video_set_drvdata(vdev, core);
+-	if (core->res->hfi_gen2)
++	if (venus_trace_enabled(core))
+ 		dev_info(dev, "T2r3 registered %s /dev/%s\n",
+ 			 vdev->name, video_device_node_name(vdev));
+ 	pm_runtime_set_autosuspend_delay(dev, 2000);
+--- a/drivers/media/platform/qcom/venus/venc.c
++++ b/drivers/media/platform/qcom/venus/venc.c
+@@ -1593,7 +1593,7 @@
+ 	core->dev_enc = dev;
+ 
+ 	video_set_drvdata(vdev, core);
+-	if (core->res->hfi_gen2)
++	if (venus_trace_enabled(core))
+ 		dev_info(dev, "T2r3 registered %s /dev/%s\n",
+ 			 vdev->name, video_device_node_name(vdev));
+ 	pm_runtime_set_autosuspend_delay(dev, 2000);

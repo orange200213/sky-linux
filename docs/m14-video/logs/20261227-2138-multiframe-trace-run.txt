@@ -1,0 +1,6 @@
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 1] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 1] decoded=24/24 out_done=24 cap_reused=22 eos_ev=0 mismatches=0 elapsed=167ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+FAIL no POLLPRI for SOURCE_CHANGE
+RC=1

@@ -1,5 +1,7 @@
 # M14 视频硬件解码（Venus / HFI Gen2）现状交接
 
+> **2026-12-27 21:4x 更新（T2-r6，0025）**：打印清理完成（`venus_core.trace_probe` 默认 false，开机只有 2–3 行摘要）；**单会话多帧 H.264 8-bit 硬解通过**（`tools/m14-venus-multiframe.c`：24 帧 320×256，`decoded=24/24 mismatches=0 cap_reused=22`，`elapsed=167ms`）；浏览器/T3 调研见 `docs/m14-video/BROWSER-HWDEC.md`（不写 VA-API 桥；Debian ffmpeg `h264_v4l2m2m` / `mpv --hwdec=v4l2m2m-copy` / GStreamer `v4l2h264dec` 立即可用；Firefox 需 libavcodec61 + rpi-ffmpeg DRM_PRIME；Chromium 需 GN `use_v4l2_codec`）。**当前卡点：同一内核第二次会话（Pass 2）失败** —— OPEN/SUBSCRIBE/START 有 ack、QBUF 已发，但固件不发 PSC，5 s 后 close 时 STOP/CLOSE 超时 -110 → session error/recovery；trace 显示 Pass 2 没有走 `venus_resume()` 的 `preset`/`resume gen2`/FWDBG（只有 `vcodec0 ON`），且 Pass 1 `eos_ev=0`（DRAIN 后没等 LAST/EOS 就 STOP/CLOSE）。另：rootfs 已重打（含 `/lib/firmware/qcom/venus-7.0/venus.mbn`），recovery 现在可以成功。下一步 T2-r6-r1（`docs/workflow/briefs/M14-T2-r6-r1-venus-gen2-second-session.md`）。
+
 日期：2026-12-27（晚）。相关：`docs/m14-video/PLAN.md`（调研与计划）、
 `docs/workflow/reviews/M14-T2*-review.md`（各轮验收记录）、`docs/m14-video/logs/`、
 `docs/workflow/briefs/M14-T2*.md`（给 Codex 的任务包）。
