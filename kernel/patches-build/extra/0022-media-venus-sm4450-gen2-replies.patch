@@ -1,0 +1,280 @@
+Subject: [PATCH] media: venus: select LX and decode SM4450 boot replies
+
+The SM4450 boot trace shows 28-byte messages with word 1 equal to
+HFI_MSG_EVENT_NOTIFY after the firmware consumed the Gen2 commands.
+Ravelin's AR50-Lite setup also passes VIDEO_ARCH_LX in SFR_ADDR.
+Tag only the register value on Gen2 and keep the DMA handle intact.
+
+Distinguish Venus events from Gen2 packets (minimum 64 bytes). Dump
+the first seven words of each probe response, drain the rest of a
+failed batch for diagnostics and never count notifications as init.
+Accept an explicit successful init only, then use the existing static
+codec parser and completion. Preserve the Gen2 system error path.
+
+Link: https://android.googlesource.com/kernel/msm-extra/video-driver/+/85e9602320ab8f3df05aeda7c18efbabc41911b0/driver/variant/ar50lt/src/msm_vidc_ar50lt.c#486
+Link: https://android.googlesource.com/kernel/msm-extra/video-driver/+/85e9602320ab8f3df05aeda7c18efbabc41911b0/driver/vidc/src/venus_hfi_response.c#237
+---
+diff --git a/drivers/media/platform/qcom/venus/hfi_gen2.h b/drivers/media/platform/qcom/venus/hfi_gen2.h
+--- a/drivers/media/platform/qcom/venus/hfi_gen2.h
++++ b/drivers/media/platform/qcom/venus/hfi_gen2.h
+@@ -5,6 +5,9 @@
+ #include <linux/types.h>
+ 
+ struct venus_core;
++
++/* AR50-Lite selects LX with bit 0 of SFR_ADDR as well as the INIT payload. */
++#define GEN2_ARCH_LX			1
+ 
+ enum venus_gen2_cmd {
+ 	GEN2_INIT,
+diff --git a/drivers/media/platform/qcom/venus/hfi_gen2.c b/drivers/media/platform/qcom/venus/hfi_gen2.c
+--- a/drivers/media/platform/qcom/venus/hfi_gen2.c
++++ b/drivers/media/platform/qcom/venus/hfi_gen2.c
+@@ -5,6 +5,7 @@
+ 
+ #include "core.h"
+ #include "hfi_gen2.h"
++#include "hfi_msgs.h"
+ 
+ #define GEN2_CMD_INIT			0x01000001
+ #define GEN2_CMD_PC_PREP		0x01000002
+@@ -25,7 +26,6 @@
+ #define GEN2_PAYLOAD_NONE		0
+ #define GEN2_PAYLOAD_U32		1
+ #define GEN2_PAYLOAD_U32_ENUM		9
+-#define GEN2_ARCH_LX			1
+ #define GEN2_DEBUG_ERROR_FATAL		(BIT(0) | BIT(1))
+ 
+ static_assert(sizeof(struct venus_gen2_header) == 32);
+@@ -83,10 +83,9 @@
+ 	}
+ }
+ 
+-static void gen2_version(struct venus_core *core, const struct venus_gen2_packet *pkt)
+-{
+-	const u8 *data = (const u8 *)(pkt + 1);
+-	size_t i, len = min_t(size_t, pkt->size - sizeof(*pkt), 128);
++static void gen2_version(struct venus_core *core, const u8 *data, size_t bytes)
++{
++	size_t i, len = min_t(size_t, bytes, 128);
+ 	char version[129], *tag;
+ 	u32 major, minor;
+ 
+@@ -104,9 +103,74 @@
+ 	dev_info_ratelimited(core->dev, "T2r3 IMAGE_VERSION %s\n", strim(version));
+ }
+ 
++/*
++ * A 28-byte EVENT_NOTIFY has six fixed words and one extension word.
++ * The legacy handlers can take core->lock or complete the wait early.
++ * Decode system replies here and let the Gen2 queue finish the batch.
++ */
++static int gen2_venus_reply(struct venus_core *core, const void *buf, size_t len, bool trace)
++{
++	const struct hfi_pkt_hdr *hdr = buf;
++	const struct hfi_msg_event_notify_pkt *event = buf;
++	const struct hfi_msg_sys_init_done_pkt *init = buf;
++	const struct hfi_msg_sys_property_info_pkt *prop = buf;
++	const struct hfi_msg_sys_pc_prep_done_pkt *pc = buf;
++
++	switch (hdr->pkt_type) {
++	case HFI_MSG_EVENT_NOTIFY:
++		if (len < sizeof(*event))
++			return -EBADMSG;
++		if (trace)
++			dev_info(core->dev, "T2r4 EVENT_NOTIFY sid=%#x event=%#x data=%#x/%#x\n",
++				 event->shdr.session_id, event->event_id,
++				 event->event_data1, event->event_data2);
++		if (event->event_id == HFI_EVENT_SYS_ERROR ||
++		    event->event_id == HFI_EVENT_SESSION_ERROR) {
++			dev_err_ratelimited(core->dev, "T2r4 %s sid=%#x code=%#x data2=%#x\n",
++					    event->event_id == HFI_EVENT_SYS_ERROR ?
++					    "SYS_ERROR" : "SESSION_ERROR",
++					    event->shdr.session_id, event->event_data1,
++					    event->event_data2);
++			return -EIO;
++		}
++		return 0;
++	case HFI_MSG_SYS_INIT:
++		if (len < sizeof(*init))
++			return -EBADMSG;
++		if (trace)
++			dev_info(core->dev, "T2r4 SYS_INIT_DONE error=%#x props=%u\n",
++				 init->error_type, init->num_properties);
++		if (init->error_type)
++			return -EIO;
++		/* As in hfi_sys_init_done, require actual property data. */
++		if (!init->num_properties ||
++		    init->num_properties > (len - sizeof(*init)) / sizeof(u32))
++			return -EBADMSG;
++		return 1;
++	case HFI_MSG_SYS_PROPERTY_INFO:
++		if (len < sizeof(*prop))
++			return -EBADMSG;
++		if (prop->property == HFI_PROPERTY_SYS_IMAGE_VERSION) {
++			if (prop->num_properties != 1 || len == sizeof(*prop))
++				return -EBADMSG;
++			gen2_version(core, prop->data, len - sizeof(*prop));
++		}
++		return 0;
++	case HFI_MSG_SYS_PC_PREP:
++		if (len != sizeof(*pc))
++			return -EBADMSG;
++		return pc->error_type ? -EIO : 0;
++	case HFI_MSG_SYS_IDLE:
++		return len == sizeof(*hdr) ? 0 : -EBADMSG;
++	default:
++		return -EPROTO;
++	}
++}
++
+ /* Return 1 only for successful system init, 0 for other system replies. */
+ int venus_gen2_response(struct venus_core *core, const void *buf, size_t len, bool trace)
+ {
++	const struct hfi_pkt_hdr *prefix = buf;
+ 	const struct venus_gen2_header *hdr = buf;
+ 	const struct venus_gen2_packet *pkt;
+ 	const struct venus_gen2_packet *version = NULL;
+@@ -114,7 +178,16 @@
+ 	bool init = false;
+ 	u32 i;
+ 
+-	if (len < sizeof(*hdr) || hdr->size != len || !hdr->num_packets)
++	if (len < sizeof(*prefix) || prefix->size != len ||
++	    !IS_ALIGNED(len, sizeof(u32)))
++		return -EBADMSG;
++
++	/* Short boot replies use the Venus prefix. Version strings can be longer. */
++	if ((len < sizeof(*hdr) + sizeof(*pkt) && prefix->pkt_type) ||
++	    prefix->pkt_type == HFI_MSG_SYS_PROPERTY_INFO)
++		return gen2_venus_reply(core, buf, len, trace);
++
++	if (len < sizeof(*hdr) + sizeof(*pkt) || !hdr->num_packets)
+ 		return -EBADMSG;
+ 
+ 	pos = (const u8 *)(hdr + 1);
+@@ -159,7 +232,7 @@
+ 	if (len)
+ 		return -EBADMSG;
+ 	if (version)
+-		gen2_version(core, version);
++		gen2_version(core, (const u8 *)(version + 1), version->size - sizeof(*version));
+ 
+ 	return init;
+ }
+diff --git a/drivers/media/platform/qcom/venus/hfi_venus.c b/drivers/media/platform/qcom/venus/hfi_venus.c
+--- a/drivers/media/platform/qcom/venus/hfi_venus.c
++++ b/drivers/media/platform/qcom/venus/hfi_venus.c
+@@ -739,8 +739,20 @@
+ 	writel(SHARED_QSIZE, cpu_cs_base + UC_REGION_SIZE);
+ 	writel(hdev->ifaceq_table.da, cpu_cs_base + CPU_CS_SCIACMDARG2);
+ 	writel(0x01, cpu_cs_base + CPU_CS_SCIACMDARG1);
+-	if (hdev->sfr.da)
++	if (hdev->core->res->hfi_gen2) {
++		u32 sfr = lower_32_bits(hdev->sfr.da) | GEN2_ARCH_LX;
++
++		/* Match the Ravelin AR50-Lite setup. Keep the DMA address untagged. */
++		if (!hdev->sfr.da || !IS_ALIGNED(hdev->sfr.da, SZ_4K)) {
++			dev_err(dev, "T2r4 invalid SFR DMA address %pad\n", &hdev->sfr.da);
++			return -EINVAL;
++		}
++		writel(sfr, cpu_cs_base + SFR_ADDR);
++		if (READ_ONCE(hdev->core->trace_init))
++			dev_info(dev, "T2r4 SFR_ADDR=%#x dma=%pad arch=LX\n", sfr, &hdev->sfr.da);
++	} else if (hdev->sfr.da) {
+ 		writel(hdev->sfr.da, cpu_cs_base + SFR_ADDR);
++	}
+ 
+ 	ret = venus_boot_core(hdev);
+ 	if (ret) {
+@@ -1042,6 +1054,10 @@
+ 
+ 	ret = venus_alloc(hdev, &desc, ALIGNED_SFR_SIZE);
+ 	if (ret) {
++		if (hdev->core->res->hfi_gen2) {
++			venus_free(hdev, &hdev->ifaceq_table);
++			return ret;
++		}
+ 		hdev->sfr.da = 0;
+ 	} else {
+ 		hdev->sfr = desc;
+@@ -1303,36 +1319,70 @@
+ 	venus_sfr_print(hdev);
+ }
+ 
++static void venus_gen2_trace_reply(struct venus_core *core, const void *buf,
++				   size_t len, unsigned int index)
++{
++	const struct venus_gen2_header *hdr = buf;
++	const u32 *w = buf;
++
++	if (len >= 7 * sizeof(*w))
++		dev_info(core->dev, "T2r4 msg[%u] = %08x %08x %08x %08x %08x %08x %08x\n",
++			 index, w[0], w[1], w[2], w[3], w[4], w[5], w[6]);
++
++	/* Word 7 is outside a 28-byte message. Never read the next header. */
++	if (len >= sizeof(*hdr) && !hdr->session_id)
++		dev_info(core->dev, "T2r4 msg[%u] len=%zu size=%u num_packets@28=%u\n",
++			 index, len, hdr->size, hdr->num_packets);
++	else
++		dev_info(core->dev, "T2r4 msg[%u] len=%zu size=%u num_packets@28=n/a\n",
++			 index, len, hdr->size);
++}
++
+ static void venus_gen2_process_queue(struct venus_hfi_device *hdev)
+ {
+ 	struct venus_core *core = hdev->core;
+ 	struct venus_gen2_header *hdr = (void *)hdev->pkt_buf;
+ 	struct hfi_sfr *sfr = hdev->sfr.kva;
+ 	bool init = false;
+-	int ret;
++	int ret, error = 0;
++	unsigned int count = 0;
+ 
+ 	/* hfi_core_init holds core->lock while waiting for this IRQ. */
+ 	mutex_lock(&hdev->lock);
+ 	while (!(ret = venus_iface_msgq_read_nolock(hdev, hdr))) {
+-		bool trace = READ_ONCE(core->trace_init) &&
+-			     atomic_inc_return(&hdev->init_msgs) <= 16;
++		unsigned int n = READ_ONCE(core->trace_init) ?
++				 atomic_inc_return(&hdev->init_msgs) : 0;
++		bool trace = n && n <= 16;
+ 
+ 		/* venus_read_queue verified the exact byte count against the ring. */
++		if (trace)
++			venus_gen2_trace_reply(core, hdr, hdr->size, n - 1);
+ 		ret = venus_gen2_response(core, hdr, hdr->size, trace);
+-		if (ret < 0)
+-			break;
++		if (ret < 0 && !error)
++			error = ret;
+ 		if (ret > 0)
+ 			init = true;
+-	}
+-
+-	if (ret == -ENODATA)
++
++		/* Drain a failed batch for diagnostics, bounded even on a busy ring. */
++		if (++count >= 16 && error)
++			break;
++	}
++
++	if (error)
++		ret = error;
++	else if (ret == -ENODATA)
+ 		ret = 0;
++	if (READ_ONCE(core->trace_init) && count && atomic_read(&hdev->init_msgs) <= 16)
++		dev_info(core->dev, "T2r4 drained=%u init_ack=%d pending=%d ret=%d\n",
++			 count, init, hdev->gen2.pending, ret);
+ 	if (!ret && init && hdev->gen2.pending)
+ 		ret = hfi_platform_parser(core, NULL);
+ 	if (ret) {
+ 		dev_err_ratelimited(core->dev, "T2r3 Gen2 response failed (%d)\n", ret);
+ 		if (sfr && READ_ONCE(sfr->buf_size) && sfr->data[0])
+-			dev_info_ratelimited(core->dev, "T2r3 SFR=%.160s\n", sfr->data);
++			dev_info_ratelimited(core->dev, "T2r4 SFR=%.256s\n", sfr->data);
++		else
++			dev_info_ratelimited(core->dev, "T2r4 SFR empty\n");
+ 		hdev->state = VENUS_STATE_DEINIT;
+ 	}
+ 
