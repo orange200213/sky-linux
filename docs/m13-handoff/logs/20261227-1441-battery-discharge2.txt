@@ -1,0 +1,80 @@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:nuemtJmKfddGxY1JgDjlU544W/AqZwHubnuzQiwbfK0.
+Please contact your system administrator.
+Add correct host key in /root/.ssh/known_hosts_sky to get rid of this message.
+Offending ED25519 key in /root/.ssh/known_hosts_sky:1
+  remove with:
+  ssh-keygen -f '/root/.ssh/known_hosts_sky' -R '192.168.1.186'
+Password authentication is disabled to avoid man-in-the-middle attacks.
+Keyboard-interactive authentication is disabled to avoid man-in-the-middle attacks.
+== pre ==
+  bat.status=Discharging
+  bat.capacity=99
+  bat.voltage_now=4318255
+  bat.current_now=-458380
+  bat.power_now=45863550
+  bat.temp=220
+== desktop session state ==
+active
+495 xfce4-session
+588 xfwm4
+619 xfce4-panel
+634 xfdesktop
+    00: Caps Lock:   off    01: Num Lock:    off    02: Scroll Lock: off
+    03: Compose:     off    04: Kana:        off    05: Sleep:       off
+    06: Suspend:     off    07: Mute:        off    08: Misc:        off
+    09: Mail:        off    10: Charging:    off    11: Shift Lock:  off
+    12: Group 2:     off    13: Mouse Keys:  off
+== desktop-idle 60 s ==
+== batt-desktop-idle (60 s) ==
+samples=60 status=Discharging(60) 
+battery: V=4.322 V I=-421 mA (signed, 60 neg samples) P=U*I=-1.82 W   [raw power_now avg=45.42 W]
+usb-in:  U=-0.00 V I=0 mA P=U*I=0.00 W
+gpu: 340 MHz avg, max 340 MHz | temp gpu avg 25.9 max 26.3 C | cpu6 avg 26.7 max 27.9 C
+csv: /tmp/power-batt-desktop-idle.csv
+== install glmark2-es2 ==
+Setting up glmark2-es2-x11 (2023.01+dfsg-2) ...
+/usr/bin/glmark2-es2
+== glmark2-es2 full run ==
+== batt-glmark2 (90 s) ==
+samples=90 status=Discharging(90) 
+battery: V=4.273 V I=-677 mA (signed, 90 neg samples) P=U*I=-2.89 W   [raw power_now avg=42.26 W]
+usb-in:  U=-0.00 V I=0 mA P=U*I=0.00 W
+gpu: 955 MHz avg, max 955 MHz | temp gpu avg 33.1 max 33.6 C | cpu6 avg 33.4 max 34.6 C
+csv: /tmp/power-batt-glmark2.csv
+glmark_rc=124
+    GL_RENDERER:    FD613
+    GL_VERSION:     OpenGL ES 3.2 Mesa 26.3.3
+[build] use-vbo=false: FPS: 601 FrameTime: 1.666 ms
+[build] use-vbo=true: FPS: 658 FrameTime: 1.522 ms
+[texture] texture-filter=nearest: FPS: 591 FrameTime: 1.692 ms
+[texture] texture-filter=linear: FPS: 588 FrameTime: 1.702 ms
+[texture] texture-filter=mipmap: FPS: 603 FrameTime: 1.660 ms
+[shading] shading=gouraud: FPS: 601 FrameTime: 1.666 ms
+[shading] shading=blinn-phong-inf: FPS: 575 FrameTime: 1.742 ms
+[shading] shading=phong: FPS: 534 FrameTime: 1.874 ms
+[shading] shading=cel: FPS: 531 FrameTime: 1.884 ms
+[bump] bump-render=high-poly: FPS: 402 FrameTime: 2.490 ms
+[bump] bump-render=normals: FPS: 680 FrameTime: 1.472 ms
+[bump] bump-render=height: FPS: 617 FrameTime: 1.623 ms
+[effect2d] kernel=0,1,0;1,-4,1;0,1,0;: FPS: 502 FrameTime: 1.996 ms
+[effect2d] kernel=1,1,1,1,1;1,1,1,1,1;1,1,1,1,1;: FPS: 336 FrameTime: 2.985 ms
+== post 15 s ==
+== batt-glmark-post (15 s) ==
+samples=15 status=Discharging(15) 
+battery: V=4.300 V I=-442 mA (signed, 15 neg samples) P=U*I=-1.90 W   [raw power_now avg=41.98 W]
+usb-in:  U=-0.00 V I=0 mA P=U*I=0.00 W
+gpu: 340 MHz avg, max 340 MHz | temp gpu avg 28.4 max 31.6 C | cpu6 avg 29.4 max 32.9 C
+csv: /tmp/power-batt-glmark-post.csv
+== after ==
+  bat.status=Discharging
+  bat.capacity=98
+  bat.voltage_now=4304631
+  bat.current_now=-415655
+  bat.power_now=42806538

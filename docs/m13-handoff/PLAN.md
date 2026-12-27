@@ -48,6 +48,20 @@ battery `current_now=0`，raw `power_now=62.08 W`（确认垃圾）。
 * 充电状态下作为参考：USB 输入 `5.19 V × 376 mA ≈ 1.95 W`（空载） / `580 mA ≈ 3.0 W`（vkmark），含充电损耗。
 * 工具：`tools/m13-power-monitor.sh`（已修正 P=U*I 单位打印；`-2.77 W` 之类为放电）。
 
+### M13 功耗基线四点（电池放电，USB 拔掉；2026-12-27 14:38 / 14:41 两次实测）
+
+| # | 场景 | 电池 V | 电池 I | **整机功耗** | GPU 频点 | gpu-thermal | cpu6-thermal | 备注 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 空载（X 桌面已起、无其它负载，30 s） | 4.341 V | −414 mA | **1.80 W** | 340 MHz | 26.4 °C | 27.3 °C | `logs/20261227-1438-battery-discharge.txt` |
+| 2 | 桌面空闲（xfce4-session/xfwm4/xfce4-panel/xfdesktop 在跑，60 s） | 4.322 V | −421 mA | **1.82 W** | 340 MHz | 25.9 °C | 26.7 °C | `logs/20261227-1441-battery-discharge2.txt` |
+| 3 | `vkmark --run-forever`（Turnip Vulkan，40 s 采样，score 911） | 4.299 V | −644 mA | **2.77 W** | 940 avg / 955 max | 31.2 °C（max 31.9） | 32.2 °C（max 33.3） | 同上第一次日志 |
+| 4 | `glmark2-es2`（freedreno GLES，90 s 连续采样；完整套件 >150 s 没跑完 rc=124，FPS 531–680） | 4.273 V | −677 mA | **2.89 W** | 955 MHz 全程 | 33.1 °C（max 33.6） | 33.4 °C（max 34.6） | `logs/20261227-1441-battery-discharge2.txt` |
+
+* 每个场景结束后空载回落到 ~1.88–1.90 W；电量 99%→98%（测试期间）。
+* 结论：**桌面空闲 ≈1.8 W**；图形满载（GPU 955 MHz）≈ **2.8–2.9 W**，比空闲多 ~1.0–1.1 W
+  （vkmark +0.97 W、glmark2 +1.07 W，与充电时 USB 输入电流 375→580 mA 的 +1.05 W 一致）。
+  温度：满载 gpu ≤33.6 °C、cpu6 ≤34.6 °C，无降频（全程 955 MHz）。
+
 ## 二、M13 范围与目标
 
 1. **功耗测量 & 基线**（上面）：放电空载 / 负载（vkmark、glmark2-es2、idle desktop）整机 W；记录到 HANDOFF。
