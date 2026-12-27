@@ -1,0 +1,199 @@
+== /vendor/etc/audio / sku_ravelin ==
+total 28
+drwxr-xr-x  6 root shell  127 2009-01-01 09:00 .
+drwxr-xr-x 33 root shell 7257 2009-01-01 09:00 ..
+drwxr-xr-x  2 root shell  503 2009-01-01 09:00 sku_parrot
+drwxr-xr-x  2 root shell   69 2009-01-01 09:00 sku_parrot_qssi
+drwxr-xr-x  2 root shell  327 2009-01-01 09:00 sku_ravelin
+drwxr-xr-x  2 root shell   69 2009-01-01 09:00 sku_ravelin_qssi
+total 76
+drwxr-xr-x 2 root shell   327 2009-01-01 09:00 .
+drwxr-xr-x 6 root shell   127 2009-01-01 09:00 ..
+-rw-r--r-- 1 root root   8881 2009-01-01 09:00 audio_effects.conf
+-rw-r--r-- 1 root root  10876 2009-01-01 09:00 audio_effects.xml
+-rw-r--r-- 1 root root  34741 2009-01-01 09:00 audio_policy_configuration.xml
+-rw-r--r-- 1 root root  40727 2009-01-01 09:00 mixer_paths_ravelin_idp.xml
+-rw-r--r-- 1 root root  44979 2009-01-01 09:00 mixer_paths_ravelin_qrd.xml
+-rw-r--r-- 1 root root  51853 2009-01-01 09:00 resourcemanager_ravelin_idp.xml
+-rw-r--r-- 1 root root  57741 2009-01-01 09:00 resourcemanager_ravelin_qrd.xml
+-rw-r--r-- 1 root root  52798 2009-01-01 09:00 resourcemanager_upd.xml
+== acdbdata ==
+total 68
+drwxr-xr-x 16 root shell  388 2009-01-01 09:00 .
+drwxr-xr-x 33 root shell 7257 2009-01-01 09:00 ..
+drwxr-xr-x  2 root shell  101 2009-01-01 09:00 IDP_UPD
+drwxr-xr-x  2 root shell  312 2009-01-01 09:00 nn_ns_models
+drwxr-xr-x  2 root shell   73 2009-01-01 09:00 nn_vad_models
+drwxr-xr-x  2 root shell   93 2009-01-01 09:00 parrot_idp
+drwxr-xr-x  2 root shell  117 2009-01-01 09:00 parrot_idp_sku1
+drwxr-xr-x  2 root shell   93 2009-01-01 09:00 parrot_qrd
+drwxr-xr-x  2 root shell  117 2009-01-01 09:00 parrot_qrd_sku1
+drwxr-xr-x  2 root shell  109 2009-01-01 09:00 ravelin_idp
+drwxr-xr-x  2 root shell  109 2009-01-01 09:00 ravelin_qrd
+drwxr-xr-x  2 root shell  117 2009-01-01 09:00 ravelin_qrd_ato
+drwxr-xr-x  2 root shell  119 2009-01-01 09:00 ravelin_qrd_cust
+drwxr-xr-x  2 root shell  117 2009-01-01 09:00 ravelin_qrd_cust_eea
+drwxr-xr-x  2 root shell  115 2009-01-01 09:00 ravelin_qrd_cust_in
+drwxr-xr-x  2 root shell  115 2009-01-01 09:00 ravelin_qrd_cust_jp
+/vendor/etc/acdbdata/ravelin_idp:
+total 964
+drwxr-xr-x  2 root shell     109 2009-01-01 09:00 .
+drwxr-xr-x 16 root shell     388 2009-01-01 09:00 ..
+-rw-r--r--  1 root root  1460250 2009-01-01 09:00 IDP_ravelin_acdb_cal.acdb
+-rw-r--r--  1 root root   649552 2009-01-01 09:00 IDP_ravelin_workspaceFileXml.qwsp
+
+/vendor/etc/acdbdata/ravelin_qrd:
+total 976
+drwxr-xr-x  2 root shell     109 2009-01-01 09:00 .
+drwxr-xr-x 16 root shell     388 2009-01-01 09:00 ..
+-rw-r--r--  1 root root  1480302 2009-01-01 09:00 QRD_ravelin_acdb_cal.acdb
+-rw-r--r--  1 root root   649120 2009-01-01 09:00 QRD_ravelin_workspaceFileXml.qwsp
+
+/vendor/etc/acdbdata/ravelin_qrd_ato:
+total 992
+drwxr-xr-x  2 root shell     117 2009-01-01 09:00 .
+drwxr-xr-x 16 root shell     388 2009-01-01 09:00 ..
+-rw-r--r--  1 root root  1526142 2009-01-01 09:00 QRD_ravelin_ato_acdb_cal.acdb
+-rw-r--r--  1 root root   654336 2009-01-01 09:00 QRD_ravelin_ato_workspaceFileXml.qwsp
+
+/vendor/etc/acdbdata/ravelin_qrd_cust:
+total 1056
+drwxr-xr-x  2 root shell     119 2009-01-01 09:00 .
+drwxr-xr-x 16 root shell     388 2009-01-01 09:00 ..
+-rw-r--r--  1 root root  1636498 2009-01-01 09:00 QRD_ravelin_cust_acdb_cal.acdb
+-rw-r--r--  1 root root   680624 2009-01-01 09:00 QRD_ravelin_cust_workspaceFileXml.qwsp
+
+/vendor/etc/acdbdata/ravelin_qrd_cust_eea:
+total 1056
+== find aw87 files in /vendor/etc /vendor/lib64 ==
+== grep -ril aw87 /vendor/etc /vendor/lib64 (names only) ==
+/vendor/etc/audio/sku_ravelin/mixer_paths_ravelin_qrd.xml
+== /vendor/lib/modules (audio-related) ==
+-rw-r--r-- 1 root root    40408 2009-01-01 09:00 audio_pkt_dlkm.ko
+-rw-r--r-- 1 root root    24584 2009-01-01 09:00 audio_prm_dlkm.ko
+-rw-r--r-- 1 root root   168608 2009-01-01 09:00 aw87xxx_dlkm.ko
+-rw-r--r-- 1 root root   120368 2009-01-01 09:00 lpass_cdc_dlkm.ko
+-rw-r--r-- 1 root root   231664 2009-01-01 09:00 lpass_cdc_rx_macro_dlkm.ko
+-rw-r--r-- 1 root root   149376 2009-01-01 09:00 lpass_cdc_tx_macro_dlkm.ko
+-rw-r--r-- 1 root root   123104 2009-01-01 09:00 lpass_cdc_va_macro_dlkm.ko
+-rw-r--r-- 1 root root   141664 2009-01-01 09:00 lpass_cdc_wsa2_macro_dlkm.ko
+-rw-r--r-- 1 root root   141536 2009-01-01 09:00 lpass_cdc_wsa_macro_dlkm.ko
+-rw-r--r-- 1 root root    78744 2009-01-01 09:00 snd-usb-audio-qmi.ko
+-rw-r--r-- 1 root root   133008 2009-01-01 09:00 swr_ctrl_dlkm.ko
+-rw-r--r-- 1 root root    54296 2009-01-01 09:00 swr_dlkm.ko
+-rw-r--r-- 1 root root    37120 2009-01-01 09:00 swr_dmic_dlkm.ko
+-rw-r--r-- 1 root root    34872 2009-01-01 09:00 swr_haptics_dlkm.ko
+-rw-r--r-- 1 root root   194480 2009-01-01 09:00 wcd937x_dlkm.ko
+-rw-r--r-- 1 root root    14584 2009-01-01 09:00 wcd937x_slave_dlkm.ko
+-rw-r--r-- 1 root root    96432 2009-01-01 09:00 wsa881x_dlkm.ko
+-rw-r--r-- 1 root root   103128 2009-01-01 09:00 wsa883x_dlkm.ko
+== aw87xxx_dlkm module info ==
+-rw-r--r-- 1 root root 168608 2009-01-01 09:00 /vendor/lib/modules/aw87xxx_dlkm.ko
+coresize
+drivers
+holders
+initsize
+initstate
+notes
+refcnt
+scmversion
+sections
+taint
+uevent
+== sysfs 1-0058 ==
+total 0
+drwxr-xr-x 3 root root    0 2026-12-27 09:37 .
+drwxr-xr-x 7 root root    0 2026-12-27 09:37 ..
+-rw-r--r-- 1 root root 4096 2026-12-27 09:37 awrw
+lrwxrwxrwx 1 root root    0 2026-12-27 09:37 driver -> ../../../../../../bus/i2c/drivers/aw87xxx_pa
+-r--r--r-- 1 root root 4096 2026-12-27 09:37 drv_ver
+-rw-r--r-- 1 root root 4096 2026-12-27 09:37 esd_enable
+-rw-r--r-- 1 root root 4096 2026-12-27 09:37 hwen
+-r--r--r-- 1 root root 4096 2026-12-27 09:37 modalias
+-r--r--r-- 1 root root 4096 2026-12-27 09:37 name
+lrwxrwxrwx 1 root root    0 2026-12-27 09:37 of_node -> ../../../../../../firmware/devicetree/base/soc/i2c@984000/aw87xxx_pa@58
+drwxr-xr-x 2 root root    0 2026-12-27 09:37 power
+-rw-r--r-- 1 root root 4096 2026-12-27 09:37 profile
+-rw-r--r-- 1 root root 4096 2026-12-27 09:37 reg
+lrwxrwxrwx 1 root root    0 2026-12-27 09:37 subsystem -> ../../../../../../bus/i2c
+-rw-r--r-- 1 root root 4096 2026-12-27 09:37 uevent
+-rw-r--r-- 1 root root 4096 2026-12-27 09:37 vbat
+-rw-r--r-- 1 root root 4096 2026-12-27 09:37 vmax
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 /sys/bus/i2c/devices/1-0058/driver -> ../../../../../../bus/i2c/drivers/aw87xxx_pa
+1-0058
+bind
+module
+uevent
+unbind
+== dmesg aw87 tail ==
+[   31.044501] [Awinic] [1-0058]aw87xxx_monitor_start: esd_enable:0, monitor_switch:1, monitor_open_dsp_en:0, is_rec_mode:0
+[   33.983495] [Awinic] [1-0058]aw87xxx_monitor_no_dsp_get_vmax: get_battery_capacity is[100]
+[   33.983498] [Awinic] [1-0058]aw87xxx_vmax_get: get vmax = [0x0]
+[   36.321211] [Awinic] [1-0058]aw87xxx_acf_get_prof_desc_form_name: get prof desc down
+[   36.321224] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x01, val = 0x00
+[   36.321850] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x01, val = 0x00
+[   48.966216] [Awinic] [1-0058]aw87xxx_monitor_no_dsp_get_vmax: get_battery_capacity is[100]
+[   48.966219] [Awinic] [1-0058]aw87xxx_vmax_get: get vmax = [0x0]
+[   49.042438] [Awinic] [1-0058]aw87xxx_acf_get_prof_desc_form_name: get prof desc down
+[   49.042450] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x01, val = 0x00
+[   49.043039] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x01, val = 0x00
+[   49.043293] [Awinic] [1-0058]aw87xxx_acf_get_prof_desc_form_name: get prof desc down
+[   49.043306] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x70, val = 0x80
+[   49.043529] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x01, val = 0x00
+[   49.043756] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x01, val = 0x00
+[   49.043994] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x02, val = 0x0c
+[   49.044232] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x03, val = 0x08
+[   49.044491] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x04, val = 0x05
+[   49.044729] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x05, val = 0x0a
+[   49.044962] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x06, val = 0x0f
+[   49.045202] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x07, val = 0x4e
+[   49.045463] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x08, val = 0x09
+[   49.045697] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x09, val = 0x08
+[   49.045946] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x0a, val = 0x4b
+[   49.046177] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x61, val = 0xbb
+[   49.046451] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x62, val = 0x80
+[   49.046703] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x63, val = 0x29
+[   49.046949] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x64, val = 0x58
+[   49.047179] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x65, val = 0xcd
+[   49.047415] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x66, val = 0x3c
+[   49.047668] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x67, val = 0x3b
+[   49.047898] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x68, val = 0x39
+[   49.048138] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x69, val = 0xdd
+[   49.048402] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x01, val = 0x0d
+[   49.049012] [Awinic] [1-0058]aw87xxx_monitor_start: esd_enable:0, monitor_switch:1, monitor_open_dsp_en:0, is_rec_mode:0
+[   51.978730] [Awinic] [1-0058]aw87xxx_monitor_no_dsp_get_vmax: get_battery_capacity is[100]
+[   51.978733] [Awinic] [1-0058]aw87xxx_vmax_get: get vmax = [0x0]
+[   53.130431] [Awinic] [1-0058]aw87xxx_acf_get_prof_desc_form_name: get prof desc down
+[   53.130438] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x01, val = 0x00
+[   53.131426] [Awinic] [1-0058]aw87xxx_dev_reg_update: reg=0x01, val = 0x00
+== props audio/pa ==
+[bluetooth.profile.pan.nap.enabled]: [true]
+[bluetooth.profile.pan.panu.enabled]: [true]
+[cache_key.get_packages_for_uid]: [300338567177556471]
+[cache_key.is_compat_change_enabled]: [300338567177556462]
+[cache_key.package_info]: [300338567177556463]
+[init.svc.derive_classpath]: [stopped]
+[init.svc.panel-info-sh]: [stopped]
+[init.svc.pasr-hal]: [running]
+[init.svc.vendor.audio-hal]: [running]
+[init.svc.vendor.audioadsprpcd_audiopd]: [running]
+[init.svc.vendor.capabilityconfigstore]: [running]
+[init.svc.vendor.ipacm]: [running]
+[init.svc.vendor.ipacm-diag]: [running]
+[init.svc.vendor.mlipay-1-1]: [running]
+[init.svc.vendor.otrpagent-2-0]: [running]
+[init.svc.wallpapercolor]: [stopped]
+[init.svc.wpa_supplicant]: [running]
+[init.svc_debug_pid.derive_classpath]: []
+[init.svc_debug_pid.panel-info-sh]: []
+[init.svc_debug_pid.pasr-hal]: [1326]
+[init.svc_debug_pid.vendor.audio-hal]: [1204]
+[init.svc_debug_pid.vendor.audioadsprpcd_audiopd]: [446]
+[init.svc_debug_pid.vendor.capabilityconfigstore]: [1286]
+[init.svc_debug_pid.vendor.ipacm]: [1831]
+[init.svc_debug_pid.vendor.ipacm-diag]: [1830]
+[init.svc_debug_pid.vendor.mlipay-1-1]: [1356]
+[init.svc_debug_pid.vendor.otrpagent-2-0]: [1362]
+[init.svc_debug_pid.wallpapercolor]: []
+[init.svc_debug_pid.wpa_supplicant]: [2878]
+[log.tag.AF::PatchRecord]: [D]

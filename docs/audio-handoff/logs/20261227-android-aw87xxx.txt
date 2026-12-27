@@ -1,0 +1,350 @@
+== device ==
+river
+14
+UKQ1.230917.001 release-keys
+== ls /vendor/firmware (all) ==
+total 13932
+drwxr-xr-x  3 root shell    3432 2009-01-01 09:00 .
+drwxr-xr-x 17 root shell     814 2009-01-01 09:00 ..
+-rw-r--r--  1 root root      724 2009-01-01 09:00 CAMERA_ICP.b00
+-rw-r--r--  1 root root      360 2009-01-01 09:00 CAMERA_ICP.b01
+-rw-r--r--  1 root root       20 2009-01-01 09:00 CAMERA_ICP.b02
+-rw-r--r--  1 root root       20 2009-01-01 09:00 CAMERA_ICP.b03
+-rw-r--r--  1 root root       20 2009-01-01 09:00 CAMERA_ICP.b04
+-rw-r--r--  1 root root       20 2009-01-01 09:00 CAMERA_ICP.b05
+-rw-r--r--  1 root root       24 2009-01-01 09:00 CAMERA_ICP.b06
+-rw-r--r--  1 root root       16 2009-01-01 09:00 CAMERA_ICP.b07
+-rw-r--r--  1 root root   833084 2009-01-01 09:00 CAMERA_ICP.b08
+-rw-r--r--  1 root root    23408 2009-01-01 09:00 CAMERA_ICP.b09
+-rw-r--r--  1 root root        0 2009-01-01 09:00 CAMERA_ICP.b10
+-rw-r--r--  1 root root        0 2009-01-01 09:00 CAMERA_ICP.b11
+-rw-r--r--  1 root root        0 2009-01-01 09:00 CAMERA_ICP.b12
+-rw-r--r--  1 root root        0 2009-01-01 09:00 CAMERA_ICP.b13
+-rw-r--r--  1 root root        0 2009-01-01 09:00 CAMERA_ICP.b14
+-rw-r--r--  1 root root        0 2009-01-01 09:00 CAMERA_ICP.b15
+-rw-r--r--  1 root root        0 2009-01-01 09:00 CAMERA_ICP.b16
+-rw-r--r--  1 root root    13140 2009-01-01 09:00 CAMERA_ICP.b17
+-rw-r--r--  1 root root     8228 2009-01-01 09:00 CAMERA_ICP.b18
+-rw-r--r--  1 root root        0 2009-01-01 09:00 CAMERA_ICP.b19
+-rw-r--r--  1 root root     4760 2009-01-01 09:00 CAMERA_ICP.b20
+-rw-r--r--  1 root root  4744202 2009-01-01 09:00 CAMERA_ICP.elf
+-rw-r--r--  1 root root   885400 2009-01-01 09:00 CAMERA_ICP.mbn
+-rw-r--r--  1 root root     5484 2009-01-01 09:00 CAMERA_ICP.mdt
+-rw-r--r--  1 root root  4250456 2009-01-01 09:00 CAMERA_ICP_170.elf
+-rw-r--r--  1 root root      148 2009-01-01 09:00 a610_zap.b00
+-rw-r--r--  1 root root     6712 2009-01-01 09:00 a610_zap.b01
+-rw-r--r--  1 root root     2096 2009-01-01 09:00 a610_zap.b02
+-rw-r--r--  1 root root    14384 2009-01-01 09:00 a610_zap.elf
+-rw-r--r--  1 root root     6860 2009-01-01 09:00 a610_zap.mdt
+-rw-r--r--  1 root root    32504 2009-01-01 09:00 a630_sqe.fw
+-rw-r--r--  1 root root    43068 2009-01-01 09:00 a660_sqe.fw
+-rw-r--r--  1 root root    55888 2009-01-01 09:00 a662_gmu.bin
+-rw-r--r--  1 root root      148 2009-01-01 09:00 a662_zap.b00
+-rw-r--r--  1 root root     1976 2009-01-01 09:00 a662_zap.b01
+-rw-r--r--  1 root root     3896 2009-01-01 09:00 a662_zap.b02
+-rw-r--r--  1 root root     6072 2009-01-01 09:00 a662_zap.elf
+-rw-r--r--  1 root root    12088 2009-01-01 09:00 a662_zap.mbn
+-rw-r--r--  1 root root     4044 2009-01-01 09:00 a662_zap.mdt
+-rw-r--r--  1 root root    35572 2009-01-01 09:00 a710_sqe.fw
+-rw-r--r--  1 root root      148 2009-01-01 09:00 a710_zap.b00
+-rw-r--r--  1 root root     1948 2009-01-01 09:00 a710_zap.b01
+-rw-r--r--  1 root root     3896 2009-01-01 09:00 a710_zap.b02
+-rw-r--r--  1 root root     6044 2009-01-01 09:00 a710_zap.elf
+-rw-r--r--  1 root root    12088 2009-01-01 09:00 a710_zap.mbn
+-rw-r--r--  1 root root     4044 2009-01-01 09:00 a710_zap.mdt
+-rw-r--r--  1 root root    74676 2009-01-01 09:00 a730_sqe.fw
+-rw-r--r--  1 root root      148 2009-01-01 09:00 a730_zap.b00
+-rw-r--r--  1 root root     2236 2009-01-01 09:00 a730_zap.b01
+-rw-r--r--  1 root root     3896 2009-01-01 09:00 a730_zap.b02
+-rw-r--r--  1 root root     6332 2009-01-01 09:00 a730_zap.elf
+-rw-r--r--  1 root root    12088 2009-01-01 09:00 a730_zap.mbn
+-rw-r--r--  1 root root     4044 2009-01-01 09:00 a730_zap.mdt
+-rw-r--r--  1 root root     1576 2009-01-01 09:00 aw87xxx_acf.bin
+-rw-r--r--  1 root root      692 2009-01-01 09:00 evass-lt-21.b00
+-rw-r--r--  1 root root      296 2009-01-01 09:00 evass-lt-21.b01
+-rw-r--r--  1 root root        8 2009-01-01 09:00 evass-lt-21.b02
+-rw-r--r--  1 root root        8 2009-01-01 09:00 evass-lt-21.b03
+-rw-r--r--  1 root root        8 2009-01-01 09:00 evass-lt-21.b04
+-rw-r--r--  1 root root       12 2009-01-01 09:00 evass-lt-21.b05
+-rw-r--r--  1 root root       24 2009-01-01 09:00 evass-lt-21.b06
+-rw-r--r--  1 root root        8 2009-01-01 09:00 evass-lt-21.b07
+-rw-r--r--  1 root root   402044 2009-01-01 09:00 evass-lt-21.b08
+-rw-r--r--  1 root root    97912 2009-01-01 09:00 evass-lt-21.b09
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass-lt-21.b10
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass-lt-21.b11
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass-lt-21.b12
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass-lt-21.b13
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass-lt-21.b14
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass-lt-21.b15
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass-lt-21.b16
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass-lt-21.b17
+-rw-r--r--  1 root root     4096 2009-01-01 09:00 evass-lt-21.b18
+-rw-r--r--  1 root root     4712 2009-01-01 09:00 evass-lt-21.b19
+-rw-r--r--  1 root root  1561192 2009-01-01 09:00 evass-lt-21.mbn
+-rw-r--r--  1 root root     5404 2009-01-01 09:00 evass-lt-21.mdt
+-rw-r--r--  1 root root      692 2009-01-01 09:00 evass.b00
+-rw-r--r--  1 root root      296 2009-01-01 09:00 evass.b01
+-rw-r--r--  1 root root       16 2009-01-01 09:00 evass.b02
+-rw-r--r--  1 root root       16 2009-01-01 09:00 evass.b03
+-rw-r--r--  1 root root       16 2009-01-01 09:00 evass.b04
+-rw-r--r--  1 root root       20 2009-01-01 09:00 evass.b05
+-rw-r--r--  1 root root       24 2009-01-01 09:00 evass.b06
+-rw-r--r--  1 root root       16 2009-01-01 09:00 evass.b07
+-rw-r--r--  1 root root   581868 2009-01-01 09:00 evass.b08
+-rw-r--r--  1 root root   137096 2009-01-01 09:00 evass.b09
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass.b10
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass.b11
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass.b12
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass.b13
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass.b14
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass.b15
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass.b16
+-rw-r--r--  1 root root        0 2009-01-01 09:00 evass.b17
+-rw-r--r--  1 root root     4096 2009-01-01 09:00 evass.b18
+-rw-r--r--  1 root root     4712 2009-01-01 09:00 evass.b19
+-rw-r--r--  1 root root  1778280 2009-01-01 09:00 evass.mbn
+-rw-r--r--  1 root root     5404 2009-01-01 09:00 evass.mdt
+-rw-r--r--  1 root root   270336 2009-01-01 09:00 focaltech_8725_fw.bin
+-rw-r--r--  1 root root     5331 2009-01-01 09:00 focaltech_ft8720_hx.ini
+-rw-r--r--  1 root root     3911 2009-01-01 09:00 focaltech_ft8725_hx.ini
+-rw-r--r--  1 root root   270336 2009-01-01 09:00 focaltech_ts_fw_.bin
+-rw-r--r--  1 root root      920 2009-01-01 09:00 fs1599.fsm
+-rw-r--r--  1 root root      148 2009-01-01 09:00 gen6_3_26_0_zap.b00
+-rw-r--r--  1 root root     1968 2009-01-01 09:00 gen6_3_26_0_zap.b01
+-rw-r--r--  1 root root     3896 2009-01-01 09:00 gen6_3_26_0_zap.b02
+-rw-r--r--  1 root root     6064 2009-01-01 09:00 gen6_3_26_0_zap.elf
+-rw-r--r--  1 root root    12088 2009-01-01 09:00 gen6_3_26_0_zap.mbn
+-rw-r--r--  1 root root     4044 2009-01-01 09:00 gen6_3_26_0_zap.mdt
+-rw-r--r--  1 root root    57272 2009-01-01 09:00 gmu_gen70000.bin
+-rw-r--r--  1 root root   139264 2009-01-01 09:00 novatek_ts_fw.bin
+-rw-r--r--  1 root root   139264 2009-01-01 09:00 novatek_ts_mp.bin
+-rw-r--r--  1 root root  1853012 2009-01-01 09:00 venus.mbn
+-rw-r--r--  1 root root  1853012 2009-01-01 09:00 venus_unsigned.mbn
+-rw-r--r--  1 root root  1853012 2009-01-01 09:00 venus_v6.mbn
+-rw-r--r--  1 root root  1860200 2009-01-01 09:00 venus_v7.mbn
+-rw-r--r--  1 root root  2024040 2009-01-01 09:00 vpu20_1v.mbn
+== ls /vendor/firmware (aw87/awinic/acf/pa/amp) ==
+-rw-r--r--  1 root root     1576 2009-01-01 09:00 aw87xxx_acf.bin
+== find aw87 anywhere ==
+/vendor/firmware/aw87xxx_acf.bin
+== find /vendor/etc audio/aw87 ==
+/vendor/etc/a2dp_audio_policy_configuration.xml
+/vendor/etc/audio
+/vendor/etc/audio/sku_parrot/audio_effects.conf
+/vendor/etc/audio/sku_parrot/audio_effects.xml
+/vendor/etc/audio/sku_parrot/audio_policy_configuration.xml
+/vendor/etc/audio/sku_parrot_qssi/audio_policy_configuration.xml
+/vendor/etc/audio/sku_ravelin/audio_effects.conf
+/vendor/etc/audio/sku_ravelin/audio_effects.xml
+/vendor/etc/audio/sku_ravelin/audio_policy_configuration.xml
+/vendor/etc/audio/sku_ravelin_qssi/audio_policy_configuration.xml
+/vendor/etc/audio_cloud_control_white_list.xml
+/vendor/etc/audio_diag.cfg
+/vendor/etc/audio_policy_engine_configuration_mi.xml
+/vendor/etc/audio_policy_engine_default_stream_volumes.xml
+/vendor/etc/audio_policy_engine_product_strategies.xml
+/vendor/etc/audio_policy_engine_stream_volumes.xml
+/vendor/etc/audio_policy_volumes.xml
+/vendor/etc/bluetooth_qti_audio_policy_configuration.xml
+/vendor/etc/bluetooth_qti_hearing_aid_audio_policy_configuration.xml
+/vendor/etc/init/android.hardware.audio.service_64.rc
+/vendor/etc/init/vendor.qti.audio-adsprpc-service.rc
+/vendor/etc/init/vendor.qti.media.c2audio@1.0-service.rc
+/vendor/etc/media_codecs_c2_audio.xml
+/vendor/etc/media_codecs_google_audio.xml
+/vendor/etc/media_codecs_google_c2_audio.xml
+/vendor/etc/media_codecs_vendor_audio.xml
+/vendor/etc/mmigroup/MMIGroupAudioAta.json
+/vendor/etc/mmigroup/MMIGroupAudioManual.json
+/vendor/etc/permissions/android.hardware.audio.low_latency.xml
+/vendor/etc/permissions/android.hardware.audio.pro.xml
+/vendor/etc/r_submix_audio_policy_configuration.xml
+/vendor/etc/seccomp_policy/c2audio.vendor.base-arm.policy
+/vendor/etc/seccomp_policy/c2audio.vendor.base-arm64.policy
+/vendor/etc/seccomp_policy/c2audio.vendor.ext-arm.policy
+/vendor/etc/seccomp_policy/c2audio.vendor.ext-arm64.policy
+/vendor/etc/usb_audio_policy_configuration.xml
+/vendor/etc/vintf/manifest/c2_manifest_vendor_audio.xml
+== mixer_paths / audio_platform_info grep (984000|aw87|AMP) ==
+== other audio xml files ==
+/vendor/etc/a2dp_audio_policy_configuration.xml
+/vendor/etc/audio_cloud_control_white_list.xml
+/vendor/etc/audio_policy_engine_configuration_mi.xml
+/vendor/etc/audio_policy_engine_default_stream_volumes.xml
+/vendor/etc/audio_policy_engine_product_strategies.xml
+/vendor/etc/audio_policy_engine_stream_volumes.xml
+/vendor/etc/audio_policy_volumes.xml
+/vendor/etc/bluetooth_qti_audio_policy_configuration.xml
+/vendor/etc/bluetooth_qti_hearing_aid_audio_policy_configuration.xml
+/vendor/etc/media_codecs_c2_audio.xml
+/vendor/etc/media_codecs_google_audio.xml
+/vendor/etc/media_codecs_google_c2_audio.xml
+/vendor/etc/media_codecs_vendor_audio.xml
+/vendor/etc/permissions/android.hardware.audio.low_latency.xml
+/vendor/etc/permissions/android.hardware.audio.pro.xml
+/vendor/etc/r_submix_audio_policy_configuration.xml
+/vendor/etc/usb_audio_policy_configuration.xml
+== /sys/bus/i2c/devices ==
+total 0
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 0-0028 -> ../../../devices/platform/soc/980000.i2c/i2c-0/0-0028
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 1-0034 -> ../../../devices/platform/soc/984000.i2c/i2c-1/1-0034
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 1-0036 -> ../../../devices/platform/soc/984000.i2c/i2c-1/1-0036
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 1-003e -> ../../../devices/platform/soc/984000.i2c/i2c-1/1-003e
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 1-0058 -> ../../../devices/platform/soc/984000.i2c/i2c-1/1-0058
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 2-0008 -> ../../../devices/platform/soc/a8c000.i2c/i2c-2/2-0008
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 2-0009 -> ../../../devices/platform/soc/a8c000.i2c/i2c-2/2-0009
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 2-000c -> ../../../devices/platform/soc/a8c000.i2c/i2c-2/2-000c
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 2-000d -> ../../../devices/platform/soc/a8c000.i2c/i2c-2/2-000d
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 2-0042 -> ../../../devices/platform/soc/a8c000.i2c/i2c-2/2-0042
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 i2c-0 -> ../../../devices/platform/soc/980000.i2c/i2c-0
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 i2c-1 -> ../../../devices/platform/soc/984000.i2c/i2c-1
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 i2c-2 -> ../../../devices/platform/soc/a8c000.i2c/i2c-2
+== i2c devices detail ==
+--- 0-0028 name=sn-nci modalias=of:NnqT(null)Cqcom,sn-nci
+--- 1-0034 name=fs15xx modalias=of:Nfs15xx_paT(null)Cfoursemi,fs15xx
+--- 1-0036 name=ktd3136 modalias=of:Nktd3136T(null)Cktd,ktd3136
+--- 1-003e name=ocp2131_bias modalias=of:Nocp2131T(null)Cqcom,ocp2131_bias
+--- 1-0058 name=aw87xxx_pa modalias=of:Naw87xxx_paT(null)Cawinic,aw87xxx_pa
+--- 2-0008 name=i2c-pmic modalias=of:Npm8010mT(null)Cqcom,i2c-pmic
+--- 2-0009 name=i2c-pmic modalias=of:Npm8010mT(null)Cqcom,i2c-pmic
+--- 2-000c name=i2c-pmic modalias=of:Npm8010nT(null)Cqcom,i2c-pmic
+--- 2-000d name=i2c-pmic modalias=of:Npm8010nT(null)Cqcom,i2c-pmic
+--- 2-0042 name=fsa4480-i2c modalias=of:Nfsa4480T(null)Cqcom,fsa4480-i2c
+--- i2c-0 name=Geni-I2C modalias=
+--- i2c-1 name=Geni-I2C modalias=
+--- i2c-2 name=Geni-I2C modalias=
+== 0058 nodes ==
+node: /sys/bus/i2c/devices/1-0058 -> /sys/devices/platform/soc/984000.i2c/i2c-1/1-0058
+lrwxrwxrwx 1 root root 0 2026-12-27 09:37 /sys/bus/i2c/devices/1-0058 -> ../../../devices/platform/soc/984000.i2c/i2c-1/1-0058
+name=aw87xxx_pa modalias=of:Naw87xxx_paT(null)Cawinic,aw87xxx_pa
+== i2c bus mapping ==
+i2c-0: /sys/devices/platform/soc/980000.i2c/i2c-0 name=Geni-I2C
+i2c-1: /sys/devices/platform/soc/984000.i2c/i2c-1 name=Geni-I2C
+i2c-2: /sys/devices/platform/soc/a8c000.i2c/i2c-2 name=Geni-I2C
+== platform i2c nodes ==
+/sys/devices/platform/soc/980000.i2c
+/sys/devices/platform/soc/984000.i2c
+/sys/devices/platform/soc/984000.i2c
+/sys/devices/platform/soc/a8c000.i2c
+== dmesg aw87 / 984000 ==
+[    2.765751] i2c_geni 984000.i2c: Bus frequency is set to 400000Hz.
+[    2.779572] i2c_geni 984000.i2c: I2C probed
+[    3.128577] modprobe: Loading module /vendor/lib/modules/aw87xxx_dlkm.ko with args ''
+[    3.178982] [Awinic] aw87xxx_pa_init:driver version: v2.9.0
+[    3.183784] [Awinic] [1-0058]aw87xxx_malloc_init: struct aw87xxx devm_kzalloc and init down
+[    3.183803] [Awinic] [1-0058]aw87xxx_dtsi_parse: parse dev_index=[0]
+[    3.183815] [Awinic] [1-0058]aw87xxx_dtsi_parse: no reset gpio provided, hardware reset unavailable
+[    3.183820] [Awinic] [1-0058]aw87xxx_dtsi_parse: voltage_min parse failed, user default[0x00]
+[    3.183825] [Awinic] [1-0058]aw87xxx_device_parse_port_id_dt: rx-port-id: 0x4000
+[    3.183832] [Awinic] [1-0058]aw87xxx_device_parse_topo_id_dt: rx-topo-id: 0x1000ff01
+[    3.186012] [Awinic] [1-0058]aw87xxx_dev_get_chipid: read chipid[0x59] succeed
+[    3.186273] [Awinic] [1-0058]aw87xxx_fw_load_init: enter
+[    3.186308] [Awinic] [1-0058]aw87xxx_monitor_init: monitor init succeed
+[    3.186314] [Awinic] [1-0058]aw87xxx_i2c_probe: succeed, dev_index=[0], g_aw87xxx_dev_cnt= [1]
+[    3.187229] modprobe: Loaded kernel module /vendor/lib/modules/aw87xxx_dlkm.ko
+[    3.204837] i2c_geni 984000.i2c: i2c error :-107
+[    3.210192] i2c_geni 984000.i2c: i2c error :-107
+[    3.215477] i2c_geni 984000.i2c: i2c error :-107
+[    3.220800] i2c_geni 984000.i2c: i2c error :-107
+[    3.226599] i2c_geni 984000.i2c: i2c error :-107
+[    3.233840] i2c_geni 984000.i2c: i2c error :-107
+[    3.239259] i2c_geni 984000.i2c: i2c error :-107
+[    3.244533] i2c_geni 984000.i2c: i2c error :-107
+[    3.250067] i2c_geni 984000.i2c: i2c error :-107
+[    3.255366] i2c_geni 984000.i2c: i2c error :-107
+[    3.318742] modprobe: Loading module /vendor/lib/modules/aw87xxx_dlkm.ko with args ''
+[    3.387921] modprobe: Loading module /vendor/lib/modules/aw87xxx_dlkm.ko with args ''
+[    6.396400] aw87xxx_pa 1-0058: Direct firmware load for aw87xxx_acf.bin failed with error -2
+[    6.396426] aw87xxx_pa 1-0058: Falling back to sysfs fallback for: aw87xxx_acf.bin
+[    6.406551] ueventd: firmware: loading 'aw87xxx_acf.bin' for '/devices/platform/soc/984000.i2c/i2c-1/1-0058/firmware/aw87xxx_acf.bin'
+[    6.408698] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408702] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408705] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408708] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408710] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408712] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408715] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408726] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408730] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408735] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408739] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408744] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408748] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408752] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408761] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408765] [Awinic] [1-0058]aw_parse_data_by_sec_type_v_1_0_0_0: parse hdr_reg type data enter,product=[aw87389],prof_id=[0],prof_name=[bypass]
+[    6.408771] AWINIC_BIN aw87xxx_parsing_bin_file,line= 445,aw_bin_parse code version:V0.0.7-V1.0.4
+[    6.408858] AWINIC_BIN aw87xxx_parsing_bin_file,line= 512,aw_bin_parse parsing success
+[    6.408864] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408867] [Awinic] [1-0058]aw_parse_data_by_sec_type_v_1_0_0_0: parse hdr_reg type data enter,product=[aw87389],prof_id=[1],prof_name=[FM]
+[    6.408870] AWINIC_BIN aw87xxx_parsing_bin_file,line= 445,aw_bin_parse code version:V0.0.7-V1.0.4
+[    6.408956] AWINIC_BIN aw87xxx_parsing_bin_file,line= 512,aw_bin_parse parsing success
+[    6.408962] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408966] [Awinic] [1-0058]aw87xxx_monitor_bin_parse: monitor bin parse version: V0.1.0
+[    6.408994] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.408997] [Awinic] [1-0058]aw_parse_data_by_sec_type_v_1_0_0_0: parse hdr_reg type data enter,product=[aw87389],prof_id=[4],prof_name=[Music]
+[    6.409000] AWINIC_BIN aw87xxx_parsing_bin_file,line= 445,aw_bin_parse code version:V0.0.7-V1.0.4
+[    6.409073] AWINIC_BIN aw87xxx_parsing_bin_file,line= 512,aw_bin_parse parsing success
+[    6.409079] [Awinic] [1-0058]aw_check_product_name_v_1_0_0_0: bin_dev_name:aw87389
+[    6.409082] [Awinic] [1-0058]aw_parse_data_by_sec_type_v_1_0_0_0: parse reg type data enter,product=[aw87389],prof_id=[2],prof_name=[Off]
+== dmesg awinic/pa/wcd/soundwire ==
+[    0.137839] OF: /soc/spf_core_platform/lpass-cdc/va-macro@33F0000: could not get #gpio-cells for /soc/interrupt-controller@17200000
+ accessory_chip=0, hw_plat_subtype=0, pmic_model=65583, pmic_die_revision=131072 foundry_id=3 serial_number=4238407367 num_pmics=4 chip_family=0x8d raw_device_family=0xa raw_device_number=0x10 nproduct_id=0x44b num_clusters=0x1 ncluster_array_offset=0xc0 num_subset_parts=0xf nsubset_parts_array_offset=0xc4 nmodem_supported=0xffffffff sku=RAVELIN-4294967041-AC
+[    2.734636] adsprpc: fastrpc_device_init: SSR notifier registered for lpass
+[    2.886302] [NVT-ts] nvt_parse_dt 1111: SWRST_SIF_ADDR=0x03F0FE
+[    3.043440] coresight coresight-cti-lpass_dl_cti: CTI initialized
+[    3.064043] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.068659] coresight-dummy soc:tpdm_lpass_lpi: Dummy device initialized
+[    3.069099] coresight-dummy soc:lpass_stm: Dummy device initialized
+[    3.103442] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.128577] modprobe: Loading module /vendor/lib/modules/aw87xxx_dlkm.ko with args ''
+[    3.178982] [Awinic] aw87xxx_pa_init:driver version: v2.9.0
+[    3.183784] [Awinic] [1-0058]aw87xxx_malloc_init: struct aw87xxx devm_kzalloc and init down
+[    3.183803] [Awinic] [1-0058]aw87xxx_dtsi_parse: parse dev_index=[0]
+[    3.183815] [Awinic] [1-0058]aw87xxx_dtsi_parse: no reset gpio provided, hardware reset unavailable
+[    3.183820] [Awinic] [1-0058]aw87xxx_dtsi_parse: voltage_min parse failed, user default[0x00]
+[    3.183825] [Awinic] [1-0058]aw87xxx_device_parse_port_id_dt: rx-port-id: 0x4000
+[    3.183832] [Awinic] [1-0058]aw87xxx_device_parse_topo_id_dt: rx-topo-id: 0x1000ff01
+[    3.186012] [Awinic] [1-0058]aw87xxx_dev_get_chipid: read chipid[0x59] succeed
+[    3.186032] [Awinic] [1-0058]aw_dev_chip_init: product is pid_59_3x9 class
+[    3.186273] [Awinic] [1-0058]aw87xxx_fw_load_init: enter
+[    3.186293] [Awinic] [1-0058]aw_monitor_dtsi_parse: esd_enable parse failed, user default[disable]
+[    3.186308] [Awinic] [1-0058]aw87xxx_monitor_init: monitor init succeed
+[    3.186314] [Awinic] [1-0058]aw87xxx_i2c_probe: succeed, dev_index=[0], g_aw87xxx_dev_cnt= [1]
+[    3.186519] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.187229] modprobe: Loaded kernel module /vendor/lib/modules/aw87xxx_dlkm.ko
+[    3.187264] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.187383] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.187401] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.187451] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.187648] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.188248] modprobe: Loading module /vendor/lib/modules/wcd937x_slave_dlkm.ko with args ''
+[    3.188362] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.188645] modprobe: Loading module /vendor/lib/modules/wsa881x_dlkm.ko with args ''
+[    3.189658] modprobe: Loading module /vendor/lib/modules/wsa883x_dlkm.ko with args ''
+[    3.190788] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.193583] modprobe: Loaded kernel module /vendor/lib/modules/swr_dlkm.ko
+[    3.193655] modprobe: Loading module /vendor/lib/modules/swr_haptics_dlkm.ko with args ''
+[    3.193712] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.194700] modprobe: Loaded kernel module /vendor/lib/modules/wsa883x_dlkm.ko
+[    3.197179] modprobe: Loaded kernel module /vendor/lib/modules/swr_haptics_dlkm.ko
+[    3.197899] modprobe: Loaded kernel module /vendor/lib/modules/wcd937x_slave_dlkm.ko
+[    3.214110] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.226255] modprobe: Loading module /vendor/lib/modules/lpass_cdc_dlkm.ko with args ''
+[    3.231039] modprobe: Loading module /vendor/lib/modules/lpass_cdc_dlkm.ko with args ''
+[    3.231248] modprobe: Loading module /vendor/lib/modules/lpass_cdc_dlkm.ko with args ''
+[    3.231422] modprobe: Loaded kernel module /vendor/lib/modules/wsa881x_dlkm.ko
+[    3.236556] modprobe: Loading module /vendor/lib/modules/lpass_cdc_dlkm.ko with args ''
+[    3.237515] modprobe: Loading module /vendor/lib/modules/swr_dlkm.ko with args ''
+[    3.239078] modprobe: Loading module /vendor/lib/modules/lpass_cdc_dlkm.ko with args ''
+[    3.251460] modprobe: Loading module /vendor/lib/modules/swr_ctrl_dlkm.ko with args ''
+== props ==
+[dev.pm.dyn_samplingrate]: [1]
+[persist.device_config.netd_native.dns_event_subsample_map]: [default:6 0:400 2:110 4:110 7:110]
+[persist.vendor.bt.a2dp.samplerate]: [true]
+[ro.opa.eligible_device]: [true]
+[service.sf.present_timestamp]: [1]
+[vendor.audio.feature.spkr_prot.enable]: [true]
+== i2c debugfs (if any) ==
+== /dev/i2c-* ==
+ls: /dev/i2c*: No such file or directory
