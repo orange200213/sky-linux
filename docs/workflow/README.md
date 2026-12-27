@@ -37,13 +37,13 @@
 | T2-r5 | `briefs/M14-T2-r5-venus-gen2-session-decode.md` | Codex | `0023` + `tools/m14-venus-first-frame.c` | `reviews/M14-T2-r5-review.md` | ❌ 未通过：V4L2/QBUF 过、固件回 4 条应答后**无 SOURCE_CHANGE** 且**内核硬挂死**（无 panic；console 已用 pstore 抓到） |
 | **T2-r5-r1** | `briefs/M14-T2-r5-r1-venus-gen2-decode-hang.md` | **Gemini** | `0024` | `reviews/M14-T2-r5-r1-review.md` | ✅ 通过：**定位+修复挂死+出首帧**（VCODEC0 被提前断电的根因；H.264 8-bit 320×256 硬解 `PASS NV12 differing bytes=0`，不再挂死） |
 | **T2-r6** | `briefs/M14-T2-r6-venus-gen2-multiframe-browser-h264.md` | **Gemini** | `0025` + `tools/m14-venus-multiframe.c` + `docs/m14-video/BROWSER-HWDEC.md` + `tools/m14-play-h264.sh` | `reviews/M14-T2-r6-review.md` | ⚠️ 部分通过：打印清理 ✅（默认 0 条 T2r，`trace_probe` 可热开）；**Pass 1 单会话 24 帧 H.264 8-bit 多帧 ✅**（`decoded=24/24 mismatches=0`）；浏览器调研/T3 清单 ✅；但 **Pass 2（第二次 open→decode）失败**（无 PSC，STOP/CLOSE -110，session error/recovery；trace 显示 Pass2 缺 `T2r6 preset`/`resume gen2`）；`eos_ev=0` |
-| **T2-r6-r1** | `briefs/M14-T2-r6-r1-venus-gen2-second-session.md` | **Gemini** | 待定（0026 起） | 待写 `reviews/M14-T2-r6-r1-review.md` | ⏳ 已交接：修第二次会话失败 + DRAIN/EOS + recovery 检查 |
+| **T2-r6-r1** | `briefs/M14-T2-r6-r1-venus-gen2-second-session.md` | **Gemini** | `0026` + `tools/m14-venus-multiframe.c` | `reviews/M14-T2-r6-r1-review.md` | ✅ 通过：Pass2 根因（VCODEC0 被驱动在会话间冷复位）修复 —— VCODEC0 电源绑定到 `core_power_v4`；测试程序 EOS 竞态修复（`eos_ev=1`）+ Pass3 冷唤醒。**24 帧 ×3 次（首跑/热复用/3s autosuspend 后冷唤醒）全部位精确 `PASS ... differing bytes=0`**，无挂死、trace 默认静音 |
 
 （提交记录：每轮验收+/补丁 都在 `git log` 里；例如 T2-r4 = `71c7b23`，T2-r5 = `dd5898e`。）
 
 ## 当前进展一句话
 venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；**H.264 8-bit 硬解首帧已通过**（Gemini 0024：修 VCODEC0 被提前断电/挂死根因，320×256 解码 `PASS NV12 differing bytes=0`，清理退出不挂死）。
-T2-r6（0025）：打印清理已做（trace_probe 默认静音）、**单会话 24 帧 H.264 8-bit 多帧硬解通过**、浏览器调研/T3 清单已出；**当前卡点：同一内核第二次会话（Pass 2）失败**（无 PSC → STOP/CLOSE -110 → session error），已交接 T2-r6-r1。
+**H.264 8-bit 硬件解码已稳定**：单帧、单会话 24 帧、多次会话（热复用 + 3 s autosuspend 冷唤醒）全部位精确通过（0026），trace 默认静音、无挂死。下一步 T3：rootfs 加 `v4l-utils/ffmpeg/mpv/gstreamer` 等包（`docs/m14-video/BROWSER-HWDEC.md`），用 `tools/m14-play-h264.sh` 做真实播放/浏览器路径验证；之后再 HEVC/VP9/10-bit、编码、更大分辨率/seek。
 
 ## 把任务交给新的编码 agent（每次照做）
 1. 看 `docs/workflow/README.md`（本文件台账）+ `docs/m14-video/HANDOFF.md` 了解状态；

@@ -4508,6 +4508,30 @@ static void run_decode_pass(const char *dev, int pass)
 		}
 	}
 
+	/* Drain any pending V4L2_EVENT_EOS queued alongside V4L2_BUF_FLAG_LAST */
+	while (!got_eos_ev) {
+		struct v4l2_event ev = {};
+
+		if (!ioctl(fd, VIDIOC_DQEVENT, &ev)) {
+			if (ev.type == V4L2_EVENT_EOS)
+				got_eos_ev = 1;
+			else if (ev.type == V4L2_EVENT_SOURCE_CHANGE) {
+				src_changes++;
+				check(src_changes == 1, "unexpected extra SOURCE_CHANGE");
+			}
+			continue;
+		}
+		if (errno != ENOENT && errno != EAGAIN)
+			fail("DQEVENT EOS");
+		struct pollfd p = { .fd = fd, .events = POLLPRI };
+		int rc = poll(&p, 1, 500);
+
+		if (rc < 0 && errno == EINTR)
+			continue;
+		if (rc <= 0)
+			break;
+	}
+
 	/* Drain any final OUTPUT buffers not yet dequeued */
 	while (out_done < NUM_FRAMES) {
 		struct v4l2_plane op = {};
@@ -4545,6 +4569,7 @@ static void run_decode_pass(const char *dev, int pass)
 	check(src_changes == 1, "SOURCE_CHANGE count != 1");
 	check(cap_got == NUM_FRAMES, "decoded frame count mismatch");
 	check(out_done == NUM_FRAMES, "returned OUTPUT count mismatch");
+	check(got_eos_ev == 1, "missing V4L2_EVENT_EOS");
 	check(cap_reused > 0 || nd >= NUM_FRAMES, "CAPTURE buffers were not recycled");
 	check(mismatches == 0, "frame SHA-256 mismatch");
 }
@@ -4556,7 +4581,12 @@ int main(int argc, char **argv)
 	setbuf(stdout, NULL);
 	run_decode_pass(dev, 1);
 	probe_only_open_close(dev);
+	/* Pass 2: immediate back-to-back session (warm firmware within 2s autosuspend) */
 	run_decode_pass(dev, 2);
-	printf("PASS multiframe %u frames x2 runs differing bytes=0\n", NUM_FRAMES);
+	/* Wait past 2s dev_dec autosuspend so Venus runtime-suspends, then verify cold resume */
+	puts("sleeping 3s to exercise runtime suspend -> cold resume...");
+	sleep(3);
+	run_decode_pass(dev, 3);
+	printf("PASS multiframe %u frames x3 runs differing bytes=0\n", NUM_FRAMES);
 	return EXIT_SUCCESS;
 }

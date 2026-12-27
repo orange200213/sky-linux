@@ -1,0 +1,13 @@
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 1] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 1] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=166ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 2] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 2] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=162ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 3] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 3] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=167ms
+PASS multiframe 24 frames x3 runs differing bytes=0
+RC=0

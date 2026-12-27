@@ -1,5 +1,8 @@
 # M14 视频硬件解码（Venus / HFI Gen2）现状交接
 
+> **2026-12-27 21:5x 更新（T2-r6-r1，0026）**：**多帧/多次会话 H.264 8-bit 硬解全部通过**——`tools/m14-venus-multiframe.c` 3 次 pass（首跑 / 关闭后 3.9 ms 热复用 / sleep 3 s autosuspend 后冷唤醒）均 `decoded=24/24 eos_ev=1 mismatches=0`，`PASS multiframe 24 frames x3 runs differing bytes=0 RC=0`；`trace_probe` 默认静音（0 条 T2r），无挂死/无错误。0026 修复：VCODEC0 电源绑定到 `core_power_v4()`（Gen2 下 `poweron/off_coreid` 不再单独给 VCODEC0 上下电——此前热复用窗口内会把运行中的 VCODEC0 冷复位导致固件卡死）；recovery 时 dev_dec runtime PM 释放顺序修正；测试程序补 `VIDIOC_DQEVENT` 排空 + `V4L2_EVENT_EOS` 断言。**下一步 T3 用户态**（见 `docs/m14-video/BROWSER-HWDEC.md`）：rootfs 加 `v4l-utils ffmpeg libavcodec-extra61 mpv gstreamer1.0-tools/plugins-base/plugins-good/plugins-bad`，用 `tools/m14-play-h264.sh` 验证 ffmpeg `h264_v4l2m2m` / `mpv --hwdec=v4l2m2m-copy` / GStreamer `v4l2h264dec`。
+
+
 > **2026-12-27 21:4x 更新（T2-r6，0025）**：打印清理完成（`venus_core.trace_probe` 默认 false，开机只有 2–3 行摘要）；**单会话多帧 H.264 8-bit 硬解通过**（`tools/m14-venus-multiframe.c`：24 帧 320×256，`decoded=24/24 mismatches=0 cap_reused=22`，`elapsed=167ms`）；浏览器/T3 调研见 `docs/m14-video/BROWSER-HWDEC.md`（不写 VA-API 桥；Debian ffmpeg `h264_v4l2m2m` / `mpv --hwdec=v4l2m2m-copy` / GStreamer `v4l2h264dec` 立即可用；Firefox 需 libavcodec61 + rpi-ffmpeg DRM_PRIME；Chromium 需 GN `use_v4l2_codec`）。**当前卡点：同一内核第二次会话（Pass 2）失败** —— OPEN/SUBSCRIBE/START 有 ack、QBUF 已发，但固件不发 PSC，5 s 后 close 时 STOP/CLOSE 超时 -110 → session error/recovery；trace 显示 Pass 2 没有走 `venus_resume()` 的 `preset`/`resume gen2`/FWDBG（只有 `vcodec0 ON`），且 Pass 1 `eos_ev=0`（DRAIN 后没等 LAST/EOS 就 STOP/CLOSE）。另：rootfs 已重打（含 `/lib/firmware/qcom/venus-7.0/venus.mbn`），recovery 现在可以成功。下一步 T2-r6-r1（`docs/workflow/briefs/M14-T2-r6-r1-venus-gen2-second-session.md`）。
 
 日期：2026-12-27（晚）。相关：`docs/m14-video/PLAN.md`（调研与计划）、
