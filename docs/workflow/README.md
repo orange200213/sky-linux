@@ -39,12 +39,14 @@
 | **T2-r6** | `briefs/M14-T2-r6-venus-gen2-multiframe-browser-h264.md` | **Gemini** | `0025` + `tools/m14-venus-multiframe.c` + `docs/m14-video/BROWSER-HWDEC.md` + `tools/m14-play-h264.sh` | `reviews/M14-T2-r6-review.md` | ⚠️ 部分通过：打印清理 ✅（默认 0 条 T2r，`trace_probe` 可热开）；**Pass 1 单会话 24 帧 H.264 8-bit 多帧 ✅**（`decoded=24/24 mismatches=0`）；浏览器调研/T3 清单 ✅；但 **Pass 2（第二次 open→decode）失败**（无 PSC，STOP/CLOSE -110，session error/recovery；trace 显示 Pass2 缺 `T2r6 preset`/`resume gen2`）；`eos_ev=0` |
 | **T2-r6-r1** | `briefs/M14-T2-r6-r1-venus-gen2-second-session.md` | **Gemini** | `0026` + `tools/m14-venus-multiframe.c` | `reviews/M14-T2-r6-r1-review.md` | ✅ 通过：Pass2 根因（VCODEC0 被驱动在会话间冷复位）修复 —— VCODEC0 电源绑定到 `core_power_v4`；测试程序 EOS 竞态修复（`eos_ev=1`）+ Pass3 冷唤醒。**24 帧 ×3 次（首跑/热复用/3s autosuspend 后冷唤醒）全部位精确 `PASS ... differing bytes=0`**，无挂死、trace 默认静音 |
 | **T3** | （Operator 执行：rootfs 加 `v4l-utils ffmpeg libavcodec-extra61 mpv gstreamer1.0-tools/plugins-base/plugins-good/plugins-bad`） | Operator | rootfs T3（22:08）+ `tools/m14-play-h264.sh`（小修） | `reviews/M14-T3-review.md` | ⚠️ 部分通过：rootfs/包/部署 ✅；**GStreamer `v4l2h264dec` 硬解 H.264 8-bit 位精确 PASS（60/60 帧）**；❌ Debian 官方 `ffmpeg h264_v4l2m2m` / `mpv --hwdec=v4l2m2m-copy` 稳定 0 帧（FFmpeg 7.1 v4l2_m2m 对 `G_FMT=-EINVAL`（PSC 前）处理竞态；strace 放慢可完整解码；根因已定位） |
+| **T3-r1** | `briefs/M14-T3-r1-ffmpeg-mpv-h264-compat.md` | **Gemini** | 待定（0027 起） | 待写 `reviews/M14-T3-r1-review.md` | ⏳ 已交接：驱动兼容 workaround（G_FMT(CAPTURE)/capture STREAMON 等 PSC/尺寸裁剪），目标官方 `ffmpeg h264_v4l2m2m` 与 `mpv --hwdec=v4l2m2m-copy` 直接硬解，不回归现有功能 |
+| **T4-design** | `briefs/M14-T4-hevc8-design.md` | **Gemini（并行会话，只读设计）** | —（只写 `docs/m14-video/HEVC8-DESIGN.md`） | 待写 | ⏳ 已交接：HEVC 8-bit 解码读码设计（不碰 VP9/AV1/10-bit/编码；AV1 固件不支持已确认） |
 
 （提交记录：每轮验收+/补丁 都在 `git log` 里；例如 T2-r4 = `71c7b23`，T2-r5 = `dd5898e`。）
 
 ## 当前进展一句话
 venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；**H.264 8-bit 硬解首帧已通过**（Gemini 0024：修 VCODEC0 被提前断电/挂死根因，320×256 解码 `PASS NV12 differing bytes=0`，清理退出不挂死）。
-**H.264 8-bit 硬解已稳定**（单帧/24 帧多帧/多会话 热复用+冷唤醒 位精确，0026，trace 默认静音）。T3 用户态已部署：**GStreamer `v4l2h264dec` 硬解位精确 PASS（60/60 帧）**；Debian 官方 `ffmpeg h264_v4l2m2m` / `mpv --hwdec=v4l2m2m-copy` 因上游 FFmpeg v4l2_m2m 时序问题失败（根因见 `reviews/M14-T3-review.md`）→ 下一步 T3-r1：驱动兼容 workaround 或 rpi-ffmpeg（同时解锁 Firefox/DRM_PRIME）。
+**H.264 8-bit 硬解已稳定**（单帧/24 帧多帧/多会话 热复用+冷唤醒 位精确，0026）。T3 用户态：**GStreamer `v4l2h264dec` 硬解位精确 PASS（60/60 帧）**；官方 `ffmpeg h264_v4l2m2m`/`mpv` 因 FFmpeg v4l2_m2m 与 venus `G_FMT=-EINVAL`（PSC 前）的时序问题失败。**当前并行两单**：T3-r1（Gemini：驱动兼容 workaround，目标官方 ffmpeg/mpv 直接硬解）＋ T4-design（Gemini 只读：HEVC 8-bit 解码设计，AV1 固件不支持已放弃，VP9/编码/10-bit 本轮不做）。
 
 ## 把任务交给新的编码 agent（每次照做）
 1. 看 `docs/workflow/README.md`（本文件台账）+ `docs/m14-video/HANDOFF.md` 了解状态；
