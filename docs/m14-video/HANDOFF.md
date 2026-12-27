@@ -63,3 +63,22 @@ resume 重发 debug/power、`venus_pm_acquire_core()` 提前到 session_init 前
 - 0019–0023 的临时 `T2r*` 诊断在功能稳定后收窄/清理；
 - 参考仓库：`MarcHT91/dragon-q6a`（QCS6490/VPU2.0 + 主线 iris + HFI Gen2）在
   `D:\redmi125g\out\tmp\ref\dragon-q6a`（WSL `/root/m14-ref/dragon-q6a`）。
+
+## 附：Firefox 卡顿排查（2026-12-27 晚，0024 内核）
+- 现象：Firefox 打开页面卡住/反应很慢。
+- 结论：**不是 venus 在解码**——`/dev/video0/1` 无进程占用、venus `runtime_status=suspended`、无 T2r5 解码会话日志；
+  无 OOM、无 GPU/IOMMU 新 fault、温度 23–25°C、CPU 频率正常。
+- 但发现两个与 venus 相关的「副作用」：
+  1. 有东西（时间上对应 **Firefox 启动**：t≈343/344s，疑似 libwebrtc 枚举 V4L2 摄像头）会 open/close
+     `/dev/video1` 两次 → 每次触发 venus runtime resume（重发 GEN2_DEBUG/GEN2_POWER），close 时刷
+     `T2r6 FWDBG`（dmesg 见 `venus_flush_debug_queue: 197 callbacks suppressed`、`HFI_CMD_POWER_COLLAPSE`）。
+     因 bootargs `loglevel=7 ignore_loglevel`，这些临时 `dev_info` 全进 console(tty0/fbcon)+journald+ramoops，
+     在 1.1 GB RAM 的机器上是额外开销 → 卡顿放大器。**待办：把 T2r*/T2r6 临时打印降级/收掉（dev_dbg 或
+     trace_probe 开关）**；可在 open 打印 `current->comm` 确认调用者；远期可让 open 不立刻 runtime resume。
+  2. 真正的 Firefox 慢证据（`/home/sky/.xsession-errors`）：
+     `[GFX1-]: Calling WaitFlushedEvent::Run: is delayed: 10094`、`RemoveRenderer::Run: is delayed: 7123`、
+     `Couldn't sanitize GL_RENDERER "FD613"`、`GL_EXT_shader_texture_lod unsupported in fragment shader`
+     （GL/WebRender 在 freedreno Xorg 下卡顿），以及 `no decoder found for audio/mp4a-latm`（AAC 解码缺失）。
+     资源：RAM 仅 1157 MB、zram swap 已用 185 MB、loadavg ~1.7 → Firefox 多进程吃紧。
+- 另：Firefox **不走** v4l2m2m（它用自带/ffmpeg 软解或 VA-API），网页视频播放本身与 venus 无关；
+  要用 venus 硬解需等 T3 用户态（ffmpeg v4l2_m2m / rpi-ffmpeg）。
