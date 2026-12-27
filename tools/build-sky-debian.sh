@@ -261,6 +261,24 @@ systemctl --root="$root" enable NetworkManager.service lightdm.service ||
     die 'Cannot enable NetworkManager/lightdm (missing in the Debian rootfs?)'
 systemctl --root="$root" set-default graphical.target
 
+# M12: Mesa 26.3.3 (freedreno GL + Turnip) overlay for Adreno 613.  Debian
+# trixie ships Mesa 25.0.7 whose freedreno has no A613 (upstream added it in
+# 26.2.0); the prebuilt overlay is produced by tools/m12-mesa-build-on-device.sh
+# (or see docs/gpu-handoff/HANDOFF.md).
+mesa_overlay=$repo/out/mesa/mesa-26.3.3-arm64.tar.gz
+if [[ -s $mesa_overlay ]]; then
+    # libgbm 26 needs the matching gbm backend; with the trixie 25.0.7
+    # dri_gbm.so Xorg's glamor segfaults and lightdm never comes up.
+    tar -tzf "$mesa_overlay" | grep -x 'usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so' >/dev/null ||
+        die "$mesa_overlay lacks usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so (Xorg glamor would crash)"
+    tar --no-same-owner -xzpf "$mesa_overlay" -C "$root"
+    printf 'Installed Mesa overlay %s (%s)\n' \
+        "$(basename -- "$mesa_overlay")" "$(sha256sum "$mesa_overlay" | cut -c1-12)"
+else
+    printf 'WARN: %s missing - rootfs will keep Mesa 25.0.7 (no Adreno 613 GL)\n' \
+        "$mesa_overlay" >&2
+fi
+
 tar --numeric-owner --xattrs --acls -C "$staging" -cpf - skyroot |
     zstd -q -T0 -10 -o "$staging/sky-debian-rootfs-arm64.tar.zst"
 install -m 0644 "$staging/sky-debian-rootfs-arm64.tar.zst" "$out/"

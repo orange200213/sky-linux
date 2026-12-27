@@ -70,3 +70,21 @@ echo "done.  Check as user sky:"
 echo "  DISPLAY=:0 glxinfo -B      # expect Vendor: freedreno, Device: FD613, Accelerated: yes"
 echo "  DISPLAY=:0 glmark2-es2     # expect GL_RENDERER FD613"
 echo "  vulkaninfo --summary       # expect Turnip Adreno (TM) 613"
+
+# 7. Bake into the rootfs image: build a small overlay tar on the host that
+#    tools/build-sky-debian.sh unpacks into the image (out/mesa/mesa-26.3.3-arm64.tar.gz).
+#    Stage the same install first:
+#      DESTDIR=/root/mesa-stage ninja -C build install
+#    The overlay MUST include the gbm backend (gbm/dri_gbm.so): libgbm 26 with
+#    trixie's 25.0.7 backend makes Xorg's glamor segfault and lightdm fail.
+#    On the host (paths relative to the staging dir):
+#      tar -C /root/mesa-stage -czf mesa-26.3.3-arm64.tar.gz \
+#        usr/lib/aarch64-linux-gnu/libgallium-26.3.3.so \
+#        usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0 usr/lib/aarch64-linux-gnu/libGLX_mesa.so.0.0.0 \
+#        usr/lib/aarch64-linux-gnu/libEGL_mesa.so.0 usr/lib/aarch64-linux-gnu/libEGL_mesa.so.0.0.0 \
+#        usr/lib/aarch64-linux-gnu/libgbm.so.1 usr/lib/aarch64-linux-gnu/libgbm.so.1.0.0 \
+#        usr/lib/aarch64-linux-gnu/libvulkan_freedreno.so \
+#        usr/lib/aarch64-linux-gnu/dri usr/lib/aarch64-linux-gnu/gbm \
+#        usr/share/vulkan/icd.d/freedreno_icd.aarch64.json \
+#        usr/share/drirc.d usr/share/glvnd/egl_vendor.d/50_mesa.json
+#    and copy it to $repo/out/mesa/mesa-26.3.3-arm64.tar.gz

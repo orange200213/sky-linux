@@ -186,8 +186,12 @@ Mesa：trixie 25.0.7 不认 A613，26.2.0 起才支持 → 在设备上用 Debia
 （`-Dgallium-drivers=freedreno -Dvulkan-drivers=freedreno -Dllvm=disabled`），装到 `/usr` 后重启 lightdm：
 `glxinfo`: freedreno FD613 / Accelerated yes / GL 4.6 / GLES 3.2；`glmark2-es2` ~250–276 FPS；
 Vulkan Turnip `Turnip Adreno (TM) 613`（1.3.363）；Xorg `AIGLX: Loaded and initialized msm`。
-注意：Mesa 26.3.3 目前只装在设备 live rootfs（重新 deploy rootfs tar 会回到 25.0.7，需要重编或后续烘进镜像）；
-设备上已装编译依赖（meson/ninja/gcc14/glslang-tools/各 dev 包）和 3G swapfile。构建步骤见 `tools/m12-mesa-build-on-device.sh`。
+**Mesa 26.3.3 已烘进 rootfs 镜像**：overlay tar `out/mesa/mesa-26.3.3-arm64.tar.gz`（含 `gbm/dri_gbm.so`，
+`build-sky-debian.sh` 在打镜像前解包，并校验 gbm 后端存在；漏 gbm 会导致 Xorg glamor segfault/lightdm 起不来）。
+新 rootfs 部署后验收：lightdm active、`glxinfo` FD613/Accelerated yes、`vulkaninfo` Turnip Adreno (TM) 613、
+`vkmark` 单轮 919。**vkmark 压测**（`--run-forever` 120 s）：GPU 全程 955 MHz、无 fault/hang、gpu-thermal 30.5→38.3 °C、
+USB 输入电流 375→580 mA（平均；`qcom-battmgr-bat power_now` 恒 60.8 W 不可用——满电+充电）。
+构建/烘焙步骤见 `tools/m12-mesa-build-on-device.sh` 与 `docs/gpu-handoff/HANDOFF.md` §4–§6。
 
 （历史）原计划步骤 1–5 已完成；后续可选：把 Mesa 26.3.3 烘进 rootfs 镜像、跑 `vkmark`/`glmark2-drm` 压测与功耗观察。
 

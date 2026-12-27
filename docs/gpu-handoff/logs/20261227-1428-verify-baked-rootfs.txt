@@ -1,0 +1,56 @@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:nuemtJmKfddGxY1JgDjlU544W/AqZwHubnuzQiwbfK0.
+Please contact your system administrator.
+Add correct host key in /root/.ssh/known_hosts_sky to get rid of this message.
+Offending ED25519 key in /root/.ssh/known_hosts_sky:1
+  remove with:
+  ssh-keygen -f '/root/.ssh/known_hosts_sky' -R '192.168.1.186'
+Password authentication is disabled to avoid man-in-the-middle attacks.
+Keyboard-interactive authentication is disabled to avoid man-in-the-middle attacks.
+== uptime ==
+55.45
+== lightdm ==
+active
+● lightdm.service - Light Display Manager
+     Loaded: loaded (/usr/lib/systemd/system/lightdm.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-04-13 19:38:10 UTC; 49s ago
+ Invocation: 30e584d6960343d1aa1cdfd8112d9477
+== Xorg ==
+[     6.915] (II) modeset(0): [DRI2]   DRI driver: msm
+[     6.929] (II) AIGLX: Loaded and initialized msm
+== mesa files ==
+-rwxr-xr-x 1 root root   144208 Dec 27  2026 /usr/lib/aarch64-linux-gnu/dri/libdril_dri.so
+-rwxr-xr-x 1 root root   152440 Dec 27  2026 /usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so
+-rwxr-xr-x 1 root root 25157456 Dec 27  2026 /usr/lib/aarch64-linux-gnu/libgallium-26.3.3.so
+-rwxr-xr-x 1 root root 17225264 Dec 27  2026 /usr/lib/aarch64-linux-gnu/libvulkan_freedreno.so
+-rw-r--r-- 1 root root      198 Dec 27  2026 /usr/share/vulkan/icd.d/freedreno_icd.aarch64.json
+== glxinfo -B ==
+Extended renderer info (GLX_MESA_query_renderer):
+    Vendor: freedreno (0x5143)
+    Device: FD613 (0xffffffff)
+    Version: 26.3.3
+    Accelerated: yes
+OpenGL renderer string: FD613
+OpenGL core profile version string: 4.6 (Core Profile) Mesa 26.3.3
+OpenGL core profile shading language version string: 4.60
+OpenGL core profile context flags: (none)
+OpenGL core profile profile mask: core profile
+== install vkmark + vulkan-tools (test only) ==
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+E: Unable to locate package vulkan-tools
+== vulkaninfo ==
+== vkmark single pass ==
+timeout: failed to run command 'vkmark': No such file or directory
+== dmesg gpu tail ==
+[    7.223857] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+[   27.615766] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   42.477089] Property qcom,vdd-1.8-xo-config doesn't exist, use default
+[   42.477260] Property qcom,vdd-1.3-rfa-config doesn't exist, use default
+[   42.483081] icnss2_qmi: Invalid Hang Data details, Offset:0x0, Length:0x0
+[   46.433856] [kworke][0x410290fa][19:38:50.174448] wlan: [135:I:HDD] hdd_initialize_mac_address: using default MAC address

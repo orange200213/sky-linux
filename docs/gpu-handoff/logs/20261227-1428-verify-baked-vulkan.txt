@@ -1,0 +1,35 @@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:nuemtJmKfddGxY1JgDjlU544W/AqZwHubnuzQiwbfK0.
+Please contact your system administrator.
+Add correct host key in /root/.ssh/known_hosts_sky to get rid of this message.
+Offending ED25519 key in /root/.ssh/known_hosts_sky:1
+  remove with:
+  ssh-keygen -f '/root/.ssh/known_hosts_sky' -R '192.168.1.186'
+Password authentication is disabled to avoid man-in-the-middle attacks.
+Keyboard-interactive authentication is disabled to avoid man-in-the-middle attacks.
+== net check ==
+2a04:4e42:15::644 debian.map.fastlydns.net deb.debian.org
+== apt update/install vkmark vulkan-tools ==
+Setting up vkmark (2025.01-1) ...
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+/usr/bin/vkmark
+== vulkaninfo ==
+	apiVersion         = 1.3.363
+	deviceName         = Turnip Adreno (TM) 613
+	driverName         = turnip Mesa driver
+	driverInfo         = Mesa 26.3.3
+== vkmark single pass ==
+[shading] shading=gouraud: FPS: 795 FrameTime: 1.258 ms
+[shading] shading=blinn-phong-inf: FPS: 793 FrameTime: 1.261 ms
+[shading] shading=phong: FPS: 773 FrameTime: 1.294 ms
+[shading] shading=cel: FPS: 770 FrameTime: 1.299 ms
+[effect2d] kernel=edge: FPS: 1344 FrameTime: 0.744 ms
+=======================================================
+                                   vkmark Score: 919
+=======================================================

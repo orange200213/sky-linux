@@ -1,0 +1,64 @@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:9u0sKpQ9VYHXPUwsQxGP/2hrCAS1YCxSR2mpuvGQ6LY.
+Please contact your system administrator.
+Add correct host key in /root/.ssh/known_hosts_sky to get rid of this message.
+Offending ED25519 key in /root/.ssh/known_hosts_sky:1
+  remove with:
+  ssh-keygen -f '/root/.ssh/known_hosts_sky' -R '192.168.1.186'
+Password authentication is disabled to avoid man-in-the-middle attacks.
+Keyboard-interactive authentication is disabled to avoid man-in-the-middle attacks.
+GT=/sys/class/thermal/thermal_zone13/temp CT=/sys/class/thermal/thermal_zone10/temp
+== vkmark --run-forever 120s start 05:09:03 ==
+rc=124 end 05:11:03
+== stress log tail ==
+[effect2d] kernel=blur: FPS: 339 FrameTime: 2.950 ms
+[desktop] <default>: FPS: 405 FrameTime: 2.469 ms
+[cube] <default>: FPS: 795 FrameTime: 1.258 ms
+=======================================================
+                                   vkmark Score: 444
+=======================================================
+== scene count in stress log ==
+12
+== samples: 144 ==
+== phase averages ==
+idle n=15 bat_p_avg=60.80W bat_p_max=60.80W usb_i_avg=375mA gpu_freq_avg=340MHz gpu_temp_avg=30.5C gpu_temp_max=31.3C cpu6_temp_avg=31.4C cpu6_temp_max=32.3C
+stress n=114 bat_p_avg=60.80W bat_p_max=60.80W usb_i_avg=580mA gpu_freq_avg=955MHz gpu_temp_avg=35.9C gpu_temp_max=38.3C cpu6_temp_avg=35.3C cpu6_temp_max=36.6C
+cooldown n=14 bat_p_avg=60.80W bat_p_max=60.80W usb_i_avg=378mA gpu_freq_avg=340MHz gpu_temp_avg=31.2C gpu_temp_max=32.9C cpu6_temp_avg=32.3C cpu6_temp_max=33.9C
+== gpu freq histogram (stress) ==
+955 MHz x114
+== battery/usb raw (stress tail) ==
+1798348261,stress,Full,100,4405450,0,60799459,5148000,615000,955000048,36600,35900,0.53
+1798348262,stress,Full,100,4405255,0,60799459,5133000,630000,955000048,35900,36300,0.53
+1798348263,stress,Full,100,4405644,0,60799459,5143000,595000,955000048,36600,35900,0.57
+== after: glxinfo / lightdm / gpu debugfs ==
+active
+    Device: FD613 (0xffffffff)
+    Accelerated: yes
+06010300 Status:
+gpu-initialized: 1
+revision: 0 (06010300)
+rbbm-status: 0x00000000
+== dmesg since test (gpu/fault/hang/error) ==
+[    1.656357] systemd[1]: Queued start job for default target graphical.target.
+[    1.697631] systemd[1]: Starting modprobe@drm.service - Load Kernel Module drm...
+[    2.347945] zram0: detected capacity change from 0 to 2355200
+[    3.623506] platform 3000000.remoteproc:glink-edge:gpr:service@1:dais: Adding to iommu group 10
+[    3.659603] rx_macro 3200000.codec: Driver needs fixing: Unsorted reg_defaults, sorting the copy
+[    3.901193] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] loaded qcom/a630_sqe.fw from new location
+[    3.959244] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+[   24.803671] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   39.673418] Property qcom,vdd-1.8-xo-config doesn't exist, use default
+[   39.673573] Property qcom,vdd-1.3-rfa-config doesn't exist, use default
+[   39.680473] icnss2_qmi: Invalid Hang Data details, Offset:0x0, Length:0x0
+[   43.763851] [kworke][0x3e4e562e][04:45:13.363601] wlan: [12:I:HDD] hdd_initialize_mac_address: using default MAC address
+[   66.155249] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+[ 1090.331241] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+[ 1090.640691] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+== uptime ==
+1596.97

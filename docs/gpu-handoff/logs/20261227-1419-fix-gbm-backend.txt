@@ -1,0 +1,43 @@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:mtmE55LlY40goVP+dti9H8UoEsDQ9ewWGvYPfYChIgs.
+Please contact your system administrator.
+Add correct host key in /root/.ssh/known_hosts_sky to get rid of this message.
+Offending ED25519 key in /root/.ssh/known_hosts_sky:1
+  remove with:
+  ssh-keygen -f '/root/.ssh/known_hosts_sky' -R '192.168.1.186'
+Password authentication is disabled to avoid man-in-the-middle attacks.
+Keyboard-interactive authentication is disabled to avoid man-in-the-middle attacks.
+== copy Mesa 26 gbm backend + glvnd json into current rootfs ==
+-rwxr-xr-x 1 root root 152440 Dec 27 05:11 /usr/lib/aarch64-linux-gnu/gbm/dri_gbm.so
+== restart lightdm ==
+active
+== Xorg log tail ==
+[    97.286] (==) modeset(0): Silken mouse enabled
+[    97.292] (II) modeset(0): Initializing kms color map for depth 24, 8 bpc.
+[    97.292] (==) modeset(0): DPMS enabled
+[    97.292] (II) modeset(0): [DRI2] Setup complete
+[    97.292] (II) modeset(0): [DRI2]   DRI driver: msm
+[    97.292] (II) modeset(0): [DRI2]   VDPAU driver: msm
+[    97.306] (II) AIGLX: Loaded and initialized msm
+[    97.308] (II) modeset(0): Damage tracking initialized
+[    97.308] (II) modeset(0): Setting screen physical size to 285 x 650
+[    97.791] (II) modeset(0): Allocate new frame buffer 2460x1080 stride
+== glxinfo -B (sky) ==
+    Vendor: freedreno (0x5143)
+    Device: FD613 (0xffffffff)
+    Version: 26.3.3
+    Accelerated: yes
+OpenGL vendor string: freedreno
+OpenGL renderer string: FD613
+OpenGL core profile version string: 4.6 (Core Profile) Mesa 26.3.3
+OpenGL core profile shading language version string: 4.60
+== glxgears ==
+GL_RENDERER   = FD613
+GL_VERSION    = 4.6 (Compatibility Profile) Mesa 26.3.3
+438 frames in 5.0 seconds = 87.447 FPS
