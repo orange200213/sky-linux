@@ -1,0 +1,34 @@
+== uptime ==
+356.09
+== switch to Speaker profile ==
+96	alsa_output.platform-sound.Speaker__Speaker__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+=== 03:33:02 V1: baseline Speaker profile ===
+ 1 - Front Right
+Time per period = 5.043731
+=== 03:33:09 V2: RX HPH Mode = CLS_H_LOHIFI + RX_HPH PWR Mode = LOHIFI ===
+  : values=5
+  : values=1
+ 1 - Front Right
+Time per period = 5.006846
+=== 03:33:16 V3: + LO Switch off ===
+  : values=off
+ 1 - Front Right
+Time per period = 4.996594
+=== 03:33:23 V4: RX2 input path (RX_MACRO RX2 MUX=AIF1_PB, INP0=RX2, vol 80) + LO off ===
+  RX_MACRO RX2 MUX = 1
+  RX INT2_1 MIX1 INP0 = 7
+  RX_RX2 Digital Volume = 80
+  RX HPH Mode = 5
+  LO Switch = off
+xrun_recovery failed: -4,Interrupted system call
+Transfer failed: Interrupted system call
+== dmesg ==
+[    0.221977] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[    0.222168] sky-aw87389 1-0058: AW87389 chip ID 0x59 ready
+[  285.863202] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[  300.232806] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[  357.504252] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[  379.054641] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[  379.112443] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+== restore: switch to HiFi ==
+131	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED

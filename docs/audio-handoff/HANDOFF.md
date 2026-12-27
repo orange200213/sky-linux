@@ -738,3 +738,26 @@ VA DMIC 脚本也已就绪）。**未完成**：喇叭（AW87xxx 智能 PA，I2C
   （ABL 已清），普通重启仍回 Android。
 * 备注：手机屏幕在关机/无 X 时会被 fbcon 内核日志刷屏（cmdline `loglevel=7 ignore_loglevel`，
   wlan 每 6 s 一条 `hdd_is_rcpi_applicable ... bssid connected`），属噪声。
+
+## 14. 进展记录（2026-12-27 12:3x，喇叭只有 pop 无声 → 交 Codex 第六轮）
+
+* 0012（`RX_PA_AUX_IN_CONN` bit0）+ 0013（`wcd_interrupt_callback` regmap NULL 判空）已编入并上机
+  （Image 12:20，含 `CONFIG_NVMEM_REBOOT_MODE=y`、`CONFIG_NVMEM_SPMI_SDAM=y`）。
+* 耳机（HiFi）听感确认 OK；喇叭在 Speaker profile 下（`speaker-test -D pipewire` 440/880 Hz）：
+  **只有开播/停播两次爆音，无音调**。已试：CLS_H_LOHIFI+LOHIFI、LO Switch off、RX2 输入路线
+  （最后一次 test 被 xrun -4 打断，无效）、`CLSH PA`/`DSD` switches 全 off（Speaker 基线）。
+* 抓到的状态：
+  - rx_macro INT2(AUX)：`0x190`=0x65（INP0=RX0/INP1=RX1）、`0x580`=0x24（CLK_EN、未静音）、`0x5c0`=1
+    （DSM_CLK_EN）、`0x594`=0xdc（RX2 音量 -36 dB）；
+  - wcd937x：`0x30b4`=0x01、`0x3008`=0xcf、`0x3128`=0x90、`0x3408`=0x07、`0x3409`=0x6c、`0x344f`=0x01、
+    `0x3467`=0x07；DAPM：IN3_AUX/RX3/RDAC4/AUX_RDAC/AUX PGA/AUX 等全 On；SWR port 开关：LO=on 其余 off，
+    播放时无 `no active RX ports` 警告（LO 端口算 active）；
+  - AW87389：`Music SYSCTRL=0xd` ↔ `Off SYSCTRL=0` 正常，ACF Music 22 对寄存器核对无误。
+* 上游较新补丁 **"ASoC: codecs: wcd937x: fix AUX PA sequencing and mixer controls"**
+  （Ajay Kumar Nandam，2026-04-20，mainline `74c876bfd71b`）确认已在 7.3 树里
+  （aux_dac_event 写 AUX_AUXPA bit4、enable_aux_pa 写 ANA_RX_SUPPLIES bit6/7、CLSH PA/DSD_L/DSD_R switches 存在）。
+* `docs/audio-handoff/NEXT-PROMPT-codex.md` 已重写为第六轮（M11-07）：让 Codex 分析 WCD937x AUX/LO 通路
+  （模拟 IN3_AUX→RX3→RDAC4 vs SoundWire LO port 数字路径、`RX_AUX_SW_CTL`/`AUX_INT_*`/AUX gain 寄存器、
+  `CLSH PA`/`DSD` switches 的作用）与 AW87389 输入静音原因，并给出可验证的 amixer/补丁步骤。
+  状态收集日志：`logs/20261227-speaker-status-collect.txt`、`logs/20261227-1235-speaker-switch-state.txt`、
+  `logs/20261227-1231-speaker-retest.txt`、`logs/20261227-1233-speaker-exp2.txt`。

@@ -1,0 +1,41 @@
+== switch to Speaker profile ==
+144	alsa_output.platform-sound.Speaker__Speaker__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
+== port switch states in Speaker profile (before play) ==
+  LO Switch = on
+  CLSH PA Switch = off
+  DSD_L Switch = off
+  DSD_R Switch = off
+  HPHL Switch = off
+  HPHR Switch = off
+== count 'no active RX ports' before play ==
+2
+=== 03:35:18 play Speaker (440Hz) ===
+ 1 - Front Right
+Time per period = 5.032359
+== dmesg tail (no active / AW87389) ==
+[  357.504252] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[  379.054641] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[  379.112443] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+[  395.419635] sky-aw87389 1-0058: AW87389 Off, SYSCTRL=0
+[  395.435972] wcd9370-codec sdw:2:0:0217:010a:00:4: no active RX ports, check WCD mixer switches before open
+[  494.224621] sky-aw87389 1-0058: AW87389 Music, SYSCTRL=0xd
+== port switch states during/after play ==
+  LO Switch = on
+  CLSH PA Switch = off
+  DSD_L Switch = off
+  DSD_R Switch = off
+  HPHL Switch = off
+  HPHR Switch = off
+== dapm On widgets (wcd937x audio-codec) ==
+AUX PGA:AUX PGA: On  in 2 out 1 - R12584(0x3128) mask 0x80
+AUX:AUX: On  in 2 out 1
+AUX_RDAC:AUX_RDAC: On  in 2 out 1
+CLS_H_PORT:CLS_H_PORT: On  in 0 out 0
+IN3_AUX:IN3_AUX: On  in 2 out 1
+RDAC4:RDAC4: On  in 2 out 1
+RX3:RX3: On  in 2 out 1
+VDD_BUCK:VDD_BUCK: On  in 0 out 0
+WCD RX Clock:WCD RX Clock: On  in 0 out 0
+bias_level:On
+== back to HiFi ==
+161	alsa_output.platform-sound.HiFi__Headphones__sink	PipeWire	s16le 2ch 48000Hz	SUSPENDED
