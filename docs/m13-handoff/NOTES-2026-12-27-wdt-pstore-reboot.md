@@ -51,3 +51,30 @@
 * 已回退：DTS watchdog 节点、`build-sky.sh` 的 `--enable QCOM_WDT` 与 verify、bootargs 的 `initcall_debug`。
 * 保留：`docs/m13-handoff/PLAN.md`、`tools/m13-power-monitor.sh`、`logs/20261227-1558-pstore-panic-wdtboot.txt`、
   `logs/20261227-1501-pstore-panic.txt`。
+
+## 7. 已解决：`systemctl reboot` 卡 3 个 job → 禁用 ttyGS0/ACM 串口控制台 ✅（2026-12-27 16:0x）
+
+* 现场（用户看到的屏幕）：shutdown 卡在 3 个 job —— `user@1000.service`、`serial-getty@ttyGS0`、
+  `session-c5.scope`（ttyGS0 autologin root 的会话）。根因与第 4 节一致：ttyGS0 上的 autologin root
+  交互 shell / 会话不响应 SIGTERM，systemd 等它的 stop 超时（60–90 s，甚至更久），`user@1000` 也被拖着。
+* 改法（串口控制台现在用不上了，直接禁用 ttyACM0/GS0 相关）：
+  - `initramfs/debian/init`：USB gadget 去掉 `acm.usb0`，**只留 `ncm.usb0`**（host 不再有 ttyACM0/COM3，
+    设备端没有 `/dev/ttyGS0`；`configs/c.1/strings/.../configuration` 改为 `NCM`）；
+  - `dts/sm4450-xiaomi-sky.dts` bootargs 去掉 `console=ttyGS0`（`tools/mksky_dts.py` 同步）；
+  - 删除 `rootfs/debian/etc/systemd/system/serial-getty@ttyGS0.service.d/10-sky-autologin.conf`；
+  - `tools/build-sky-debian.sh`：enable 列表去掉 `serial-getty@ttyGS0.service`，改为
+    **mask**（`$root/etc/systemd/system/serial-getty@ttyGS0.service -> /dev/null`）；
+  - `sky-wifi.service` 的 `After=` 去掉 `serial-getty@ttyGS0.service`。
+* 上机验收（boot 15:55 + rootfs 15:56；日志 `logs/20261227-1602-systemctl-reboot-after-notty.txt`、
+  `logs/20261227-1605-shutdown-span.txt`）：
+  - `/dev/ttyGS0` 不存在、`serial-getty@ttyGS0.service` = masked/inactive、gadget `configs/c.1` 只有 `ncm.usb0`、
+    `/proc/cmdline` 无 `console=ttyGS0`；
+  - `systemctl reboot`（16:00:51 触发）：**0.5 s 后 WiFi 掉线**；**34 s 后 Android adb 出现**
+    （其中绝大部分是 Android 开机时间）；
+  - 上一 boot journal（short-monotonic）：`33.971` session-c1 停止 → `33.975` Stopping user@1000 →
+    `34.226` user@1000 停止（0.25 s）→ `34.214` lightdm stopped → `34.44` Stopping NetworkManager →
+    `35.54` Shutting down → `35.64` journal stopped：**整个 systemd 关机阶段 1.67 s**，
+    无 timeout / Failed to stop / 卡住 job；`user@1000` 也正常快速停掉。
+  - 对比：qcacld 时代同操作 60–110 s 且偶发卡死 >10 min。现在彻底没有拖延。
+* 备注：`sky-reboot-android` / `sky-reboot-fastboot` 里旧的「unbind 触摸 + blank fb」绕法暂时保留
+  （无坏处，可日后删）；主机端不再用 COM3 串口（`usbipd` 只剩 CDC NCM，USB 网口 192.168.7.1 仍可用）。

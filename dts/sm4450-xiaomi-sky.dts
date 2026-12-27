@@ -176,7 +176,7 @@
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
-		bootargs = "console=tty0 fbcon=nodefer loglevel=7 ignore_loglevel nokaslr panic=15 clk_ignore_unused pd_ignore_unused console=ttyGS0";
+		bootargs = "console=tty0 fbcon=nodefer loglevel=7 ignore_loglevel nokaslr panic=15 clk_ignore_unused pd_ignore_unused";
 		stdout-path = "serial0:115200n8";
 
 		framebuffer: framebuffer@b8000000 {

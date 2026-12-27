@@ -33,15 +33,14 @@ setup_usb() {
         printf '0x0104\n' > idProduct
         printf '0x0200\n' > bcdUSB
         printf '0x0100\n' > bcdDevice
-        "$bb" mkdir -p strings/0x409 configs/c.1/strings/0x409 functions/acm.usb0 functions/ncm.usb0
+        "$bb" mkdir -p strings/0x409 configs/c.1/strings/0x409 functions/ncm.usb0
         printf 'sky00000001\n' > strings/0x409/serialnumber
         printf 'Xiaomi\n' > strings/0x409/manufacturer
         printf 'Redmi 12 5G sky\n' > strings/0x409/product
-        printf 'ACM + NCM\n' > configs/c.1/strings/0x409/configuration
+        printf 'NCM\n' > configs/c.1/strings/0x409/configuration
         printf '250\n' > configs/c.1/MaxPower
         printf '02:11:22:33:44:55\n' > functions/ncm.usb0/host_addr
         printf '02:11:22:33:44:66\n' > functions/ncm.usb0/dev_addr
-        "$bb" ln -s "$gadget/functions/acm.usb0" configs/c.1/acm.usb0
         "$bb" ln -s "$gadget/functions/ncm.usb0" configs/c.1/ncm.usb0
     ) || return
 
@@ -50,7 +49,7 @@ setup_usb() {
         for udc in /sys/class/udc/*; do
             [ -e "$udc" ] || continue
             if printf '%s\n' "${udc##*/}" > "$gadget/UDC"; then
-                log "bound USB ACM/NCM to ${udc##*/}"
+                log "bound USB NCM to ${udc##*/}"
                 return 0
             fi
         done

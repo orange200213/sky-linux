@@ -344,7 +344,7 @@ def main():
             blk = blk.replace("format = \"x8r8g8b8\";",
                               "format = \"x8r8g8b8\";\n\t\t\tstatus = \"okay\";")
             blk = blk.replace("\t\tranges;",
-                              "\t\tranges;\n\t\tbootargs = \"console=tty0 fbcon=nodefer loglevel=7 ignore_loglevel nokaslr panic=15 clk_ignore_unused pd_ignore_unused console=ttyGS0\";")
+                              "\t\tranges;\n\t\tbootargs = \"console=tty0 fbcon=nodefer loglevel=7 ignore_loglevel nokaslr panic=15 clk_ignore_unused pd_ignore_unused\";")
             text = text[:s0] + blk + text[e0:]
             break
 

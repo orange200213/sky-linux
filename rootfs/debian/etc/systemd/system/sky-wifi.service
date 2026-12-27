@@ -1,6 +1,6 @@
 [Unit]
 Description=Sky WLAN bring-up (ath10k_snoc + WPSS, WCN3988)
-After=local-fs.target sky-usb-ncm.service sky-adsp.service ssh.socket serial-getty@ttyGS0.service
+After=local-fs.target sky-usb-ncm.service sky-adsp.service ssh.socket
 Wants=sky-adsp.service
 
 [Service]

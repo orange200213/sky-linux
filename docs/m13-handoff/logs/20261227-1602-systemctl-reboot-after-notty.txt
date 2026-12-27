@@ -1,0 +1,95 @@
+== uptime ==
+21.69
+== boots ==
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -1 5fb568aa8c494899af88189e074cfa3d Mon 2026-04-13 19:38:05 UTC Sun 2026-12-27 07:00:52 UTC
+  0 c4222337389245e099b55da3b245fe78 Sun 2026-12-27 07:00:53 UTC Sun 2026-12-27 07:01:12 UTC
+== boot -1 shutdown phase (short-monotonic, last 60 lines) ==
+[   35.398402] sky systemd[1]: Stopped systemd-sysctl.service - Apply Kernel Variables.
+[   35.399245] sky systemd[1]: systemd-modules-load.service: Deactivated successfully.
+[   35.399696] sky systemd[1]: Stopped systemd-modules-load.service - Load Kernel Modules.
+[   35.400874] sky systemd[1]: Stopping systemd-timesyncd.service - Network Time Synchronization...
+[   35.401421] sky systemd[1]: systemd-update-done.service: Deactivated successfully.
+[   35.401846] sky systemd[1]: Stopped systemd-update-done.service - Update is Completed.
+[   35.402574] sky systemd[1]: ldconfig.service: Deactivated successfully.
+[   35.403009] sky systemd[1]: Stopped ldconfig.service - Rebuild Dynamic Linker Cache.
+[   35.403698] sky systemd[1]: systemd-journal-catalog-update.service: Deactivated successfully.
+[   35.405127] sky systemd[1]: Stopped systemd-journal-catalog-update.service - Rebuild Journal Catalog.
+[   35.405784] sky systemd[1]: systemd-tmpfiles-setup.service: Deactivated successfully.
+[   35.406156] sky systemd[1]: Stopped systemd-tmpfiles-setup.service - Create System Files and Directories.
+[   35.406673] sky systemd[1]: Stopped target local-fs.target - Local File Systems.
+[   35.406999] sky systemd[1]: Stopped target local-fs-pre.target - Preparation for Local File Systems.
+[   35.413341] sky systemd[1]: Unmounting run-lock.mount - Legacy Locks Directory /run/lock...
+[   35.415339] sky systemd[1]: Unmounting tmp.mount - Temporary Directory /tmp...
+[   35.415897] sky systemd[1]: systemd-tmpfiles-setup-dev.service: Deactivated successfully.
+[   35.416419] sky systemd[1]: Stopped systemd-tmpfiles-setup-dev.service - Create Static Device Nodes in /dev.
+[   35.422676] sky systemd[1]: systemd-timesyncd.service: Deactivated successfully.
+[   35.423783] sky systemd[1]: Stopped systemd-timesyncd.service - Network Time Synchronization.
+[   35.426202] sky systemd[1]: systemd-backlight@backlight:ae94000.dsi.0.service: Deactivated successfully.
+[   35.426975] sky systemd[1]: Stopped systemd-backlight@backlight:ae94000.dsi.0.service - Load/Save Screen Backlight Brightness of backlight:ae94000.dsi.0.
+[   35.428556] sky systemd[1]: systemd-backlight@backlight:ktd3136-backlight.service: Deactivated successfully.
+[   35.429327] sky systemd[1]: Stopped systemd-backlight@backlight:ktd3136-backlight.service - Load/Save Screen Backlight Brightness of backlight:ktd3136-backlight.
+[   35.436751] sky systemd[1]: Removed slice system-systemd\x2dbacklight.slice - Slice /system/systemd-backlight.
+[   35.437380] sky systemd[1]: systemd-sysusers.service: Deactivated successfully.
+[   35.437714] sky systemd[1]: Stopped systemd-sysusers.service - Create System Users.
+[   35.438282] sky systemd[1]: systemd-remount-fs.service: Deactivated successfully.
+[   35.438556] sky systemd[1]: Stopped systemd-remount-fs.service - Remount Root and Kernel File Systems.
+[   35.439050] sky systemd[1]: systemd-tmpfiles-setup-dev-early.service: Deactivated successfully.
+[   35.439328] sky systemd[1]: Stopped systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+[   35.444644] sky systemd[1]: run-lock.mount: Deactivated successfully.
+[   35.445632] sky systemd[1]: Unmounted run-lock.mount - Legacy Locks Directory /run/lock.
+[   35.449018] sky systemd[1]: tmp.mount: Deactivated successfully.
+[   35.449878] sky systemd[1]: Unmounted tmp.mount - Temporary Directory /tmp.
+[   35.454771] sky systemd[1]: Stopped target swap.target - Swaps.
+[   35.457166] sky systemd[1]: Deactivating swap dev-disk-by\x2ddiskseq-9.swap - /dev/disk/by-diskseq/9...
+[   35.488249] sky systemd[1]: dev-disk-by\x2ddiskseq-9.swap: Deactivated successfully.
+[   35.488615] sky systemd[1]: Deactivated swap dev-disk-by\x2ddiskseq-9.swap - /dev/disk/by-diskseq/9.
+[   35.489175] sky systemd[1]: dev-disk-by\x2duuid-8b0dfbfb\x2d4185\x2d4a2c\x2d95b9\x2daf9a35865b7e.swap: Deactivated successfully.
+[   35.489409] sky systemd[1]: Deactivated swap dev-disk-by\x2duuid-8b0dfbfb\x2d4185\x2d4a2c\x2d95b9\x2daf9a35865b7e.swap - /dev/disk/by-uuid/8b0dfbfb-4185-4a2c-95b9-af9a35865b7e.
+[   35.489874] sky systemd[1]: dev-disk-by\x2dlabel-zram0.swap: Deactivated successfully.
+[   35.490073] sky systemd[1]: Deactivated swap dev-disk-by\x2dlabel-zram0.swap - /dev/disk/by-label/zram0.
+[   35.493529] sky systemd[1]: dev-zram0.swap: Deactivated successfully.
+[   35.494527] sky systemd[1]: Deactivated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   35.497390] sky systemd[1]: Reached target umount.target - Unmount All Filesystems.
+[   35.501711] sky systemd[1]: Stopping systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[   35.532156] sky kernel: zram0: detected capacity change from 2371584 to 0
+[   35.536906] sky systemd[1]: systemd-zram-setup@zram0.service: Deactivated successfully.
+[   35.537978] sky systemd[1]: Stopped systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[   35.540152] sky systemd[1]: Removed slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[   35.540712] sky systemd[1]: Reached target shutdown.target - System Shutdown.
+[   35.541133] sky systemd[1]: Reached target final.target - Late Shutdown Services.
+[   35.541740] sky systemd[1]: systemd-reboot.service: Deactivated successfully.
+[   35.541911] sky systemd[1]: Finished systemd-reboot.service - System Reboot.
+[   35.542291] sky systemd[1]: Reached target reboot.target - System Reboot.
+[   35.542546] sky systemd[1]: Shutting down.
+[   35.624373] sky systemd-shutdown[1]: Syncing filesystems and block devices.
+[   35.643407] sky systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[   35.644408] sky systemd-journald[243]: Journal stopped
+== boot -1: timeouts / failed / timed out ==
+Apr 13 19:38:05 sky kernel: Bluetooth: hci0: command 0xfc00 tx timeout
+Apr 13 19:38:22 sky systemd-logind[352]: Session c3 logged out. Waiting for processes to exit.
+Apr 13 19:38:28 sky systemd-logind[352]: Session c5 logged out. Waiting for processes to exit.
+Apr 13 19:38:37 sky systemd-logind[352]: Session c6 logged out. Waiting for processes to exit.
+== boot -1: first Stopping to Shutting down span ==
+[   35.423783] sky systemd[1]: Stopped systemd-timesyncd.service - Network Time Synchronization.
+[   35.426975] sky systemd[1]: Stopped systemd-backlight@backlight:ae94000.dsi.0.service - Load/Save Screen Backlight Brightness of backlight:ae94000.dsi.0.
+[   35.429327] sky systemd[1]: Stopped systemd-backlight@backlight:ktd3136-backlight.service - Load/Save Screen Backlight Brightness of backlight:ktd3136-backlight.
+[   35.437714] sky systemd[1]: Stopped systemd-sysusers.service - Create System Users.
+[   35.438556] sky systemd[1]: Stopped systemd-remount-fs.service - Remount Root and Kernel File Systems.
+[   35.439328] sky systemd[1]: Stopped systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+[   35.501711] sky systemd[1]: Stopping systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[   35.537978] sky systemd[1]: Stopped systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[   35.540712] sky systemd[1]: Reached target shutdown.target - System Shutdown.
+[   35.541133] sky systemd[1]: Reached target final.target - Late Shutdown Services.
+[   35.541911] sky systemd[1]: Finished systemd-reboot.service - System Reboot.
+[   35.542291] sky systemd[1]: Reached target reboot.target - System Reboot.
+[   35.542546] sky systemd[1]: Shutting down.
+[   35.624373] sky systemd-shutdown[1]: Syncing filesystems and block devices.
+[   35.643407] sky systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+== pstore archive ==
+total 8
+drwxr-xr-x  2 root root 4096 Dec 27 01:18 .
+drwxr-xr-x 14 root root 4096 Apr 13  2026 ..
+== current: serial-getty etc ==
+masked
+ls: cannot access '/dev/ttyGS0': No such file or directory

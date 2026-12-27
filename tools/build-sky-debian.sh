@@ -221,11 +221,15 @@ systemctl --root="$root" disable ssh.service
 # wpa_supplicant on wlan0 itself, so keep the packaged instance out of the way.
 systemctl --root="$root" disable wpa_supplicant.service 2>/dev/null || true
 for unit in ssh.socket sky-usb-ncm.service sky-adsp.service sky-wifi.service \
-            serial-getty@ttyGS0.service systemd-timesyncd.service bluetooth.service \
+            systemd-timesyncd.service bluetooth.service \
             sky-bt.service; do
     systemctl --root="$root" enable "$unit" ||
         die "Cannot enable $unit (missing in the Debian rootfs?)"
 done
+# M13: no serial console on the USB gadget any more (the ttyGS0 getty with
+# autologin root held up shutdown for its 90 s stop timeout).
+ln -sfn /dev/null "$root/etc/systemd/system/serial-getty@ttyGS0.service"
+
 # bluetooth.service is only WantedBy=bluetooth.target, which nothing pulls in
 # on this rootfs; hook it into multi-user.target so bluetoothd starts at boot.
 ln -sfn /usr/lib/systemd/system/bluetooth.service \
