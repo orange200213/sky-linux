@@ -1,0 +1,89 @@
+== enable trace ==
+Y
+== set mixer kcontrols ==
+  : values=on,off
+  : values=on,off
+  : values=on,off
+== dmesg before ==
+[   43.916913] sky-dbg2: objmgr_create=0
+[   43.917136] sky-dbg2: hdd_context_init=0
+[   43.917171] sky-dbg2: netlink_services=0
+[   43.917205] sky-dbg: hdd_context_create ok
+[   43.917216] sky-dbg: dp_prealloc_init=0
+[   44.110157] sky-dbg: hdd_wlan_startup=0
+[   44.133080] sky-dbg: hdd_psoc_create_vdevs=0
+[   58.053965] sky-dsc-buffer: max_addr=299 slices=2
+== 1) speaker-test hw:0,0 ==
+Period size range from 480 to 16320
+Periods = 4
+was set period_size = 12000
+was set buffer_size = 48000
+ 0 - Front Left
+Write error: -5,Input/output error
+xrun_recovery failed: -5,Input/output error
+Transfer failed: Input/output error
+== dmesg after playback ==
+[   43.873142] sky-dbg: osif_psoc_sync_create_and_trans=0
+[   43.873177] sky-dbg: hdd_init_qdf_ctx=0
+[   43.873189] sky-dbg: hdd_init_dma_mask=0
+[   43.873227] sky-dbg2: wiphy_alloc=ok
+[   43.873246] sky-dbg2: pre-cfg_parse (wlan/qca_cld/WCNSS_qcom_cfg.ini)
+[   43.916561] sky-dbg2: cfg_parse=0
+[   43.916592] sky-dbg2: roaming_cfg=0
+[   43.916913] sky-dbg2: objmgr_create=0
+[   43.917136] sky-dbg2: hdd_context_init=0
+[   43.917171] sky-dbg2: netlink_services=0
+[   43.917205] sky-dbg: hdd_context_create ok
+[   43.917216] sky-dbg: dp_prealloc_init=0
+[   44.077779] [kworke][0x3d445da2][19:48:54.653001] wlan: [67:E:TIF] init_deinit_populate_twt_cap_ext2: Extraction of twt capability failed
+[   44.077801] [kworke][0x3d445f4e][19:48:54.653024] wlan: [67:E:TIF] init_deinit_populate_dbs_or_sbs_cap_ext2: Extraction of twt capability failed
+[   44.108933] [kworke][0x3d4d7e1b][19:48:54.684154] wlan: [148:W:OSIF] osif_twt_requestor_enable: Failed to send TWT requestor enable command
+[   44.108979] [kworke][0x3d4d8198][19:48:54.684201] wlan: [148:E:OSIF] os_if_fwol_get_thermal_stats_req: Failed to send get thermal stats cmd to FW, 4
+[   44.110157] sky-dbg: hdd_wlan_startup=0
+[   44.133080] sky-dbg: hdd_psoc_create_vdevs=0
+[   58.053965] sky-dsc-buffer: max_addr=299 slices=2
+[  125.247951] wcd9370-codec sdw:2:0:0217:010a:00:4: no active RX ports, check WCD mixer switches before open
+[  125.465499] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 START ack port=0x10000000 shm=0x6001 link=0x0->0x0
+[  125.466780] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 queued op=0x400100a token=0xbb800000 bytes=48000 map=0xb08747b8
+[  125.470503] q6apm-lpass-dais 3000000.remoteproc:glink-edge:gpr:service@1:bedais: graph 113 START ack port=0x10000001 shm=0x0 link=0x6006->0x6110
+[  126.597990] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=4 done=0
+[  126.598387] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 done op=0x5001004 token=0xbb800000 bytes=48000
+== 2) arecord hw:0,1 (TX) 2s ==
+Recording WAVE '/tmp/rec-tx.wav' : Signed 16 bit Little Endian, Rate 48000 Hz, Stereo
+arecord: pcm_read:2272: read error: Input/output error
+-rw-r--r-- 1 root root 44 Apr 13 19:50 /tmp/rec-tx.wav
+== 3) arecord hw:0,2 (VA) 2s ==
+Recording WAVE '/tmp/rec-va.wav' : Signed 16 bit Little Endian, Rate 48000 Hz, Channels 4
+arecord: pcm_read:2272: read error: Input/output error
+-rw-r--r-- 1 root root 44 Apr 13 19:50 /tmp/rec-va.wav
+== dmesg after captures ==
+[   43.916592] sky-dbg2: roaming_cfg=0
+[   43.916913] sky-dbg2: objmgr_create=0
+[   43.917136] sky-dbg2: hdd_context_init=0
+[   43.917171] sky-dbg2: netlink_services=0
+[   43.917205] sky-dbg: hdd_context_create ok
+[   43.917216] sky-dbg: dp_prealloc_init=0
+[   44.077779] [kworke][0x3d445da2][19:48:54.653001] wlan: [67:E:TIF] init_deinit_populate_twt_cap_ext2: Extraction of twt capability failed
+[   44.077801] [kworke][0x3d445f4e][19:48:54.653024] wlan: [67:E:TIF] init_deinit_populate_dbs_or_sbs_cap_ext2: Extraction of twt capability failed
+[   44.108933] [kworke][0x3d4d7e1b][19:48:54.684154] wlan: [148:W:OSIF] osif_twt_requestor_enable: Failed to send TWT requestor enable command
+[   44.108979] [kworke][0x3d4d8198][19:48:54.684201] wlan: [148:E:OSIF] os_if_fwol_get_thermal_stats_req: Failed to send get thermal stats cmd to FW, 4
+[   44.110157] sky-dbg: hdd_wlan_startup=0
+[   44.133080] sky-dbg: hdd_psoc_create_vdevs=0
+[   58.053965] sky-dsc-buffer: max_addr=299 slices=2
+[  125.247951] wcd9370-codec sdw:2:0:0217:010a:00:4: no active RX ports, check WCD mixer switches before open
+[  125.465499] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 START ack port=0x10000000 shm=0x6001 link=0x0->0x0
+[  125.466780] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 queued op=0x400100a token=0xbb800000 bytes=48000 map=0xb08747b8
+[  125.470503] q6apm-lpass-dais 3000000.remoteproc:glink-edge:gpr:service@1:bedais: graph 113 START ack port=0x10000001 shm=0x0 link=0x6006->0x6110
+[  126.597990] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 before STOP queued=4 done=0
+[  126.598387] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 0 done op=0x5001004 token=0xbb800000 bytes=48000
+[  126.638359] wcd9370-codec sdw:3:0:0217:010a:00:3: no active TX ports, check WCD mixer switches before open
+[  126.642022] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 START ack port=0x10000003 shm=0x6024 link=0x6131->0x6020
+[  126.642076] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 queued op=0x400100b token=0x0 bytes=24960 map=0xb0874808
+[  126.643651] q6apm-lpass-dais 3000000.remoteproc:glink-edge:gpr:service@1:bedais: graph 120 START ack port=0x10000002 shm=0x0 link=0x0->0x0
+[  127.235174] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 before STOP queued=4 done=0
+[  127.235783] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 1 done op=0x5001005 token=0x0 bytes=0
+[  127.254699] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 2 START ack port=0x10000005 shm=0x6044 link=0x6081->0x6040
+[  127.254749] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 2 queued op=0x400100b token=0x0 bytes=49920 map=0xb0874858
+[  127.256278] q6apm-lpass-dais 3000000.remoteproc:glink-edge:gpr:service@1:bedais: graph 110 START ack port=0x10000004 shm=0x0 link=0x0->0x0
+[  127.843455] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 2 before STOP queued=4 done=0
+[  127.843842] q6apm-dai 3000000.remoteproc:glink-edge:gpr:service@1:dais: graph 2 done op=0x5001005 token=0x0 bytes=0

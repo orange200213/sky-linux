@@ -1,0 +1,50 @@
+Subject: [PATCH] ASoC: qcom: q6apm: defer the first SPF state query
+
+The APR bus sets svc.callback after the service probe returns. Waiting
+for a GPR response in apm_probe therefore costs a full five seconds on
+sky. Drop the unused early query. PRM still queries SPF before exposing
+its clocks. A send failure or timeout must not reuse a stale ready state
+or turn a negative errno into true.
+
+---
+--- a/sound/soc/qcom/qdsp6/q6apm.c
++++ b/sound/soc/qcom/qdsp6/q6apm.c
+@@ -144,10 +144,14 @@
+ {
+ 	struct gpr_pkt *pkt __free(kfree) = audioreach_alloc_apm_cmd_pkt(0,
+ 								APM_CMD_GET_SPF_STATE, 0);
++	int ret;
++
+ 	if (IS_ERR(pkt))
+ 		return PTR_ERR(pkt);
+ 
+-	q6apm_send_cmd_sync(apm, pkt, APM_CMD_RSP_GET_SPF_STATE);
++	ret = q6apm_send_cmd_sync(apm, pkt, APM_CMD_RSP_GET_SPF_STATE);
++	if (ret)
++		return ret;
+ 
+ 	return apm->state;
+ }
+@@ -155,7 +159,7 @@
+ bool q6apm_is_adsp_ready(void)
+ {
+ 	if (g_apm)
+-		return q6apm_get_apm_state(g_apm);
++		return q6apm_get_apm_state(g_apm) > 0;
+ 
+ 	return false;
+ }
+@@ -881,9 +885,11 @@
+ 
+ 	idr_init(&apm->modules_idr);
+ 
++	/*
++	 * apr_device_probe() installs the GPR callback only after we
++	 * return. Let the PRM readiness check issue the first SPF query.
++	 */
+ 	g_apm = apm;
+-
+-	q6apm_get_apm_state(apm);
+ 
+ 	ret = snd_soc_register_component(dev, &q6apm_audio_component, NULL, 0);
+ 	if (ret < 0) {

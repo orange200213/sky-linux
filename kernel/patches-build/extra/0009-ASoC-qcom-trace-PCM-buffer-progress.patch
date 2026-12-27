@@ -1,0 +1,237 @@
+Subject: [PATCH] ASoC: qcom: trace AudioReach PCM progress and check capture submission
+
+Enable trace_apm_pcm before opening the PCM to distinguish an unstarted
+backend from a missing queue operation or a missing completion. Report
+only the first successful transfer in each direction and a pre-STOP
+summary. Playback lengths come from the token, capture lengths from the
+DSP response. Do not synthesize period events or start the FE twice.
+
+Report basic DSP data errors, fail prepare on an initial capture queue
+failure and flag WCD streams with no selected ports.
+
+---
+--- a/sound/soc/qcom/qdsp6/q6apm.h
++++ b/sound/soc/qcom/qdsp6/q6apm.h
+@@ -105,6 +105,8 @@
+ 	gpr_port_t *port;
+ 	struct audioreach_graph_data rx_data;
+ 	struct audioreach_graph_data tx_data;
++	atomic_t submitted;
++	atomic_t completed;
+ 	struct gpr_ibasic_rsp_result_t result;
+ 	wait_queue_head_t cmd_wait;
+ 	struct mutex lock;
+--- a/sound/soc/qcom/qdsp6/q6apm.c
++++ b/sound/soc/qcom/qdsp6/q6apm.c
+@@ -29,6 +29,10 @@
+ 
+ static struct q6apm *g_apm;
+ 
++static bool trace_apm_pcm;
++module_param(trace_apm_pcm, bool, 0644);
++MODULE_PARM_DESC(trace_apm_pcm, "Report graph starts and first shared memory transfers");
++
+ int q6apm_send_cmd_sync(struct q6apm *apm, const struct gpr_pkt *pkt,
+ 			uint32_t rsp_opcode)
+ {
+@@ -42,7 +46,7 @@
+ {
+ 	struct audioreach_graph_info *info;
+ 	struct audioreach_graph *graph;
+-	int id;
++	int id, ret;
+ 
+ 	mutex_lock(&apm->lock);
+ 	graph = idr_find(&apm->graph_idr, graph_id);
+@@ -87,7 +91,9 @@
+ 
+ 	kref_init(&graph->refcount);
+ 
+-	q6apm_send_cmd_sync(apm, graph->graph, 0);
++	ret = q6apm_send_cmd_sync(apm, graph->graph, 0);
++	if (ret < 0)
++		dev_err(apm->dev, "graph %u OPEN failed: %d\n", graph_id, ret);
+ 
+ 	return graph;
+ }
+@@ -473,6 +479,21 @@
+ }
+ EXPORT_SYMBOL_GPL(q6apm_graph_media_format_pcm);
+ 
++static int q6apm_queue_buffer(struct q6apm_graph *graph, struct gpr_pkt *pkt, u32 bytes)
++{
++	int ret = gpr_send_port_pkt(graph->port, pkt);
++
++	if (ret < 0)
++		dev_err_ratelimited(graph->dev, "graph %u queue %#x failed: %d\n",
++				    graph->id, pkt->hdr.opcode, ret);
++	else if (READ_ONCE(trace_apm_pcm) && atomic_inc_return(&graph->submitted) == 1)
++		dev_info(graph->dev, "graph %u queued op=%#x token=%#x bytes=%u map=%#x\n",
++			 graph->id, pkt->hdr.opcode, pkt->hdr.token, bytes,
++			 graph->info->mem_map_handle);
++
++	return ret;
++}
++
+ int q6apm_write_async(struct q6apm_graph *graph, uint32_t len, uint32_t msw_ts,
+ 		      uint32_t lsw_ts, uint32_t wflags)
+ {
+@@ -506,7 +527,7 @@
+ 
+ 	mutex_unlock(&graph->lock);
+ 
+-	return gpr_send_port_pkt(graph->port, pkt);
++	return q6apm_queue_buffer(graph, pkt, len);
+ }
+ EXPORT_SYMBOL_GPL(q6apm_write_async);
+ 
+@@ -540,7 +561,7 @@
+ 
+ 	mutex_unlock(&graph->lock);
+ 
+-	return gpr_send_port_pkt(graph->port, pkt);
++	return q6apm_queue_buffer(graph, pkt, read_buffer->buf_size);
+ }
+ EXPORT_SYMBOL_GPL(q6apm_read);
+ 
+@@ -556,6 +577,20 @@
+ 	return (int)atomic_read(&data->hw_ptr);
+ }
+ EXPORT_SYMBOL_GPL(q6apm_get_hw_pointer);
++
++static void q6apm_buffer_done(struct q6apm_graph *graph, const struct gpr_hdr *hdr,
++			       u32 status, u32 bytes)
++{
++	if (!READ_ONCE(trace_apm_pcm))
++		return;
++
++	if (status)
++		dev_warn_ratelimited(graph->dev, "graph %u op=%#x token=%#x status=%#x\n",
++				     graph->id, hdr->opcode, hdr->token, status);
++	else if (atomic_inc_return(&graph->completed) == 1)
++		dev_info(graph->dev, "graph %u done op=%#x token=%#x bytes=%u\n",
++			 graph->id, hdr->opcode, hdr->token, bytes);
++}
+ 
+ static int graph_callback(const struct gpr_resp_pkt *data, void *priv, int op)
+ {
+@@ -595,6 +630,13 @@
+ 			mutex_unlock(&graph->lock);
+ 			break;
+ 		}
++		if (token >= graph->rx_data.num_periods ||
++		    data->payload_size < (int)offsetofend(typeof(*done), status)) {
++			mutex_unlock(&graph->lock);
++			dev_err_ratelimited(dev, "graph %u invalid rx reply token=%#x size=%d\n",
++					    graph->id, hdr->token, data->payload_size);
++			break;
++		}
+ 		phys = graph->rx_data.buf[token].phys;
+ 		mutex_unlock(&graph->lock);
+ 		/* token numbering starts at 0 */
+@@ -603,6 +645,8 @@
+ 		    upper_32_bits(phys) == done->buf_addr_msw) {
+ 			graph->result.opcode = hdr->opcode;
+ 			graph->result.status = done->status;
++			q6apm_buffer_done(graph, hdr, done->status,
++					  hdr->token >> APM_WRITE_TOKEN_LEN_SHIFT);
+ 			if (graph->cb)
+ 				graph->cb(client_event, hdr->token, data->payload, graph->priv);
+ 		} else {
+@@ -621,6 +665,13 @@
+ 			mutex_unlock(&graph->lock);
+ 			break;
+ 		}
++		if (hdr->token >= graph->tx_data.num_periods ||
++		    data->payload_size < (int)offsetofend(typeof(*rd_done), data_size)) {
++			mutex_unlock(&graph->lock);
++			dev_err_ratelimited(dev, "graph %u invalid tx reply token=%#x size=%d\n",
++					    graph->id, hdr->token, data->payload_size);
++			break;
++		}
+ 		phys = graph->tx_data.buf[hdr->token].phys;
+ 		mutex_unlock(&graph->lock);
+ 		/* token numbering starts at 0 */
+@@ -630,6 +681,7 @@
+ 		    lower_32_bits(phys) == rd_done->buf_addr_lsw) {
+ 			graph->result.opcode = hdr->opcode;
+ 			graph->result.status = rd_done->status;
++			q6apm_buffer_done(graph, hdr, rd_done->status, rd_done->data_size);
+ 			if (graph->cb)
+ 				graph->cb(client_event, hdr->token, data->payload, graph->priv);
+ 		} else {
+@@ -644,6 +696,12 @@
+ 		break;
+ 	case GPR_BASIC_RSP_RESULT:
+ 		switch (result->opcode) {
++		case DATA_CMD_WR_SH_MEM_EP_DATA_BUFFER_V2:
++		case DATA_CMD_RD_SH_MEM_EP_DATA_BUFFER_V2:
++			if (result->status)
++				dev_err_ratelimited(dev, "graph %u data op=%#x rejected: %#x\n",
++						    graph->id, result->opcode, result->status);
++			break;
+ 		case APM_CMD_SHARED_MEM_MAP_REGIONS:
+ 		case DATA_CMD_WR_SH_MEM_EP_MEDIA_FORMAT:
+ 		case APM_CMD_REGISTER_MODULE_EVENTS:
+@@ -809,9 +867,16 @@
+ 	int ret;
+ 
+ 	if (ar_graph->start_count == 0) {
++		atomic_set(&graph->submitted, 0);
++		atomic_set(&graph->completed, 0);
+ 		ret = audioreach_graph_mgmt_cmd(ar_graph, APM_CMD_GRAPH_START);
+ 		if (ret)
+ 			return ret;
++
++		if (READ_ONCE(trace_apm_pcm))
++			dev_info(graph->dev, "graph %u START ack port=%#x shm=%#x link=%#x->%#x\n",
++				 graph->id, graph->port->id, graph->shm_iid,
++				 graph->info->src_mod_inst_id, graph->info->dst_mod_inst_id);
+ 	}
+ 
+ 	ar_graph->start_count++;
+@@ -829,6 +894,10 @@
+ 
+ 	if (--ar_graph->start_count > 0)
+ 		return 0;
++
++	if (READ_ONCE(trace_apm_pcm) && graph->shm_iid)
++		dev_info(graph->dev, "graph %u before STOP queued=%d done=%d\n", graph->id,
++			 atomic_read(&graph->submitted), atomic_read(&graph->completed));
+ 
+ 	return audioreach_graph_mgmt_cmd(ar_graph, APM_CMD_GRAPH_STOP);
+ }
+--- a/sound/soc/qcom/qdsp6/q6apm-dai.c
++++ b/sound/soc/qcom/qdsp6/q6apm-dai.c
+@@ -300,8 +300,15 @@
+ 		if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
+ 			int i;
+ 			/* Queue the buffers for Capture ONLY after graph is started */
+-			for (i = 0; i < runtime->periods; i++)
+-				q6apm_read(prtd->graph);
++			for (i = 0; i < runtime->periods; i++) {
++				ret = q6apm_read(prtd->graph);
++				if (ret < 0) {
++					prtd->state = Q6APM_STREAM_IDLE;
++					q6apm_graph_stop(prtd->graph);
++					q6apm_free_fragments(prtd->graph, substream->stream);
++					return ret;
++				}
++			}
+ 		}
+ 	}
+ 
+--- a/sound/soc/codecs/wcd937x-sdw.c
++++ b/sound/soc/codecs/wcd937x-sdw.c
+@@ -100,6 +100,11 @@
+ 		port_config[wcd->active_ports] = wcd->port_config[i];
+ 		wcd->active_ports++;
+ 	}
++
++	if (!wcd->active_ports)
++		dev_warn_ratelimited(&wcd->sdev->dev,
++				     "no active %s ports, check WCD mixer switches before open\n",
++				     wcd->is_tx ? "TX" : "RX");
+ 
+ 	wcd->sconfig.bps = 1;
+ 	wcd->sconfig.frame_rate = params_rate(params);

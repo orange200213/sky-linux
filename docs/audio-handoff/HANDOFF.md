@@ -551,3 +551,32 @@ probe）。
 **下一步**：`NEXT-PROMPT-codex.md` 已更新为第三轮（M11-04）：让 PCM 真正有数据流
 （分析 q6apm graph open/prepare/start、GPR/ACK 匹配、GET_SPF_STATE 超时、PRM core vote 的真实
 处理、WCD937x/SoundWire prepare 等）。
+
+## 10. 进展记录（2026-12-27 09:1x，Codex 第三轮 0007/0008/0009 已上机）
+
+已并入并上机（`kernel/patches-build/extra/`）：
+* `0007-ASoC-qcom-q6apm-defer-first-SPF-state-query.patch`：去掉 apm_probe 里在 APR
+  callback 装好前的 `APM_CMD_GET_SPF_STATE` 同步查询（开机不再 5 s 超时）；
+  `q6apm_is_adsp_ready()` 用 `> 0` 且查询失败不再返回 true。
+* `0008-ASoC-qcom-q6prm-skip-only-sky-LPASS-core-vote.patch`：SM4450 上跳过未使用的
+  LPASS core vote（core 1，DT 里 0x3bb），保留 DCODEC/LPR/频率请求的正常错误上报，
+  删掉 0006 的 token/rejected 记账。开机日志：`sky: SPF ready, using DCODEC without LPASS core vote`。
+* `0009-ASoC-qcom-trace-PCM-buffer-progress.patch`：q6apm-dai 增加模块参数
+  `trace_apm_pcm`（`/sys/module/snd_q6apm/parameters/trace_apm_pcm`）打印 graph START/STOP、
+  queued/done 计数与完成 opcode/bytes；q6apm_read() 出错返回；wcd937x-sdw 在
+  `hw_params` 时若无活跃端口打告警 `no active RX/TX ports, check WCD mixer switches before open`。
+
+实测（`docs/audio-handoff/logs/20261227-0916-round3-test.txt`）：
+* 开机干净：无 CMD timeout、无 DSP error、声卡 `sm4450-sky` 正常。
+* 设 FE↔BE mixer（3 条 `cset`）后 `speaker-test -D hw:0,0` / `arecord hw:0,1` / `hw:0,2`：
+  trace 显示 **graph 0/113（playback）、1/120（TX capture）、2/110（VA）都 START 成功、buffer
+  已 queued=4**；但 **done=0**：playback 只在 STOP 后回一个 `done op=0x5001004 bytes=48000`，
+  capture `done op=0x5001005 bytes=0`；应用层仍 `-5 EIO`（`pcm_lib.c` 超时）。
+* **直接原因**：`wcd9370-codec sdw:2:...: no active RX ports, check WCD mixer switches before open`
+  与 `sdw:3:...: no active TX ports ...` —— `wcd937x-sdw.c` 的 `wcd937x_sdw_hw_params()` 中
+  `port_config[i].ch_mask` 全 0（`active_ports==0`），即 **WCD937x 内部 DAPM 通路没被 mixer 打开**
+  （`wcd937x_connect_port()` 未被触发；我们只设了 FE↔BE 的拓扑 kcontrol）。
+
+**下一步**：`NEXT-PROMPT-codex.md` 已更新为第四轮（M11-05）：让 Codex 从
+`wcd937x.c`/`wcd937x-sdw.c` 推出最小 amixer 序列（耳机 RX + ADC1 TX）激活端口，必要时继续
+trace 分析或给 `0010-*.patch`。
