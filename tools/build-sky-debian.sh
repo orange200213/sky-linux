@@ -183,6 +183,7 @@ chmod 0755 "$root/usr/local/sbin/sky-usb-ncm"
 chmod 0755 "$root/usr/local/sbin/sky-adsp" "$root/usr/local/sbin/sky-wifi-load.sh" \
     "$root/usr/local/sbin/sky-wifi-service" "$root/usr/local/sbin/sky-bt-up" \
     "$root/usr/local/sbin/sky-reboot-android" \
+    "$root/usr/local/sbin/sky-reboot-fastboot" \
     "$root/usr/local/sbin/sky-display-setup" \
     "$root/usr/local/libexec/sky/udhcpc.script"
 chmod 0600 "$root/etc/wpa_supplicant/wpa_supplicant.conf"
@@ -198,7 +199,8 @@ for f in qcom/sm4450/xiaomi-sky/adsp.mdt qcom/sm4450/xiaomi-sky/wpss.mdt \
          adrastea/bdwlant_cn.bin wlan/qca_cld/WCNSS_qcom_cfg.ini novatek/nt36672c.bin \
          qca/crbtfw11.tlv qca/crbtfw20.tlv qca/crbtfw21.tlv \
          qca/crnv11.bin qca/crnv20.bin qca/crnv21.bin \
-         qcom/sm4450/sm4450-sky-tplg.bin aw87xxx_acf.bin; do
+         qcom/sm4450/sm4450-sky-tplg.bin aw87xxx_acf.bin \
+         qcom/sm4450/a613_zap.mbn qcom/a630_sqe.fw; do
     [[ -s $root/lib/firmware/$f ]] || die "Firmware tree is missing $f"
 done
 

@@ -1,0 +1,106 @@
+== uptime ==
+1119.87
+== /dev/dri ==
+total 0
+drwxr-xr-x  2 root root         80 Apr 13  2026 by-path
+crw-rw----+ 1 root video  226,   1 Apr 13  2026 card1
+crw-rw----+ 1 root render 226, 128 Apr 13  2026 renderD128
+== dmesg gpu/adreno/msm ==
+[    0.000000] OF: reserved mem: 0x000000008941a000..0x000000008941bfff (8 KiB) nomap non-reusable gpu-microcode@8941a000
+[    0.081391] msm_serial: driver initialized
+[    0.090835] [drm] Initialized simpledrm 1.0.0 for b8000000.framebuffer on minor 0
+[    0.107676] simple-framebuffer b8000000.framebuffer: [drm] fb0: simpledrmdrmfb frame buffer device
+[    0.218370] 988000.serial: ttyHS1 MMIO:0x0000000000988000 (irq = 151, base_baud = 0) is a MSM
+[    0.261971] sdhci_msm 8804000.mmc: Got CD GPIO
+[    0.262404] sdhci_msm 8804000.mmc: Failed getting OCR mask: -22
+[    0.265137] sdhci_msm 8804000.mmc: could not set regulator OCR (-22)
+[    0.334745] msm_dsi ae94000.dsi: supply refgen not found, using dummy regulator
+[    0.337009] sky-m19: drm_panel_of_backlight ret=0
+[    0.337240] msm_dpu ae01000.display-controller: bound ae94000.dsi (ops dsi_ops)
+[    0.344352] [drm:dpu_kms_hw_init:1207] dpu hardware revision:0x80060000
+[    0.448348] [drm:dpu_kms_stop_boot_scanout:1173] [dpu error]INTF_1: boot scanout did not stop
+[    0.453100] [drm] Initialized msm 1.13.0 for ae01000.display-controller on minor 1
+[    0.453192] msm_dpu ae01000.display-controller: no GPU device was found
+[    0.810669] msm_dpu ae01000.display-controller: [drm] fb0: msmdrmfb frame buffer device
+[    1.803935] systemd[1]: Starting modprobe@drm.service - Load Kernel Module drm...
+[    1.903769] systemd[1]: modprobe@drm.service: Deactivated successfully.
+[    1.906095] systemd[1]: Finished modprobe@drm.service - Load Kernel Module drm.
+[    5.866648] PDR: Indication received from msm/adsp/audio_pd, state: 0x1fffffff, trans-id: 1
+[    5.871436] PDR: Indication received from msm/adsp/charger_pd, state: 0x1fffffff, trans-id: 1
+[   27.105702] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+== platform gpu nodes ==
+3d6a000.gmu
+== firmware check ==
+adsp.b00
+adsp.b01
+adsp.b02
+adsp.b03
+adsp.b04
+adsp.b05
+adsp.b06
+adsp.b07
+adsp.b08
+adsp.b09
+== mesa pkgs ==
+libegl-mesa0:arm64	25.0.7-2+deb13u1
+libgl1-mesa-dri:arm64	25.0.7-2+deb13u1
+libglx-mesa0:arm64	25.0.7-2+deb13u1
+mesa-vulkan-drivers	
+== dri drivers ==
+armada-drm_dri.so
+d3d12_dri.so
+etnaviv_dri.so
+exynos_dri.so
+gm12u320_dri.so
+hdlcd_dri.so
+hx8357d_dri.so
+ili9163_dri.so
+ili9225_dri.so
+ili9341_dri.so
+ili9486_dri.so
+imx-dcss_dri.so
+imx-drm_dri.so
+imx-lcdif_dri.so
+ingenic-drm_dri.so
+kgsl_dri.so
+kirin_dri.so
+kms_swrast_dri.so
+komeda_dri.so
+libdril_dri.so
+== vulkan icd ==
+ls: cannot access '/usr/share/vulkan/icd.d/': No such file or directory
+== glxinfo (sky) ==
+name of display: :0
+display: :0  screen: 0
+direct rendering: Yes
+Extended renderer info (GLX_MESA_query_renderer):
+    Vendor: Mesa (0xffffffff)
+    Device: llvmpipe (LLVM 19.1.7, 128 bits) (0xffffffff)
+    Version: 25.0.7
+    Accelerated: no
+    Video memory: 1150MB
+    Unified memory: yes
+    Preferred profile: core (0x1)
+    Max core profile version: 4.5
+    Max compat profile version: 4.5
+    Max GLES1 profile version: 1.1
+    Max GLES[23] profile version: 3.2
+Memory info (GL_ATI_meminfo):
+    VBO free memory - total: 63 MB, largest block: 63 MB
+    VBO free aux. memory - total: 619 MB, largest block: 619 MB
+== dmesg tail 15 ==
+[ 1032.013180] [Networ][0x4b9683c1f][04:16:45.799623] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1038.011548] [Networ][0x4c04591b3][04:16:51.797931] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1044.012291] [Networ][0x4c72397a5][04:16:57.798591] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1050.011682] [Networ][0x4ce013bc8][04:17:03.797946] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1056.012185] [Networ][0x4d4df2f89][04:17:09.798362] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1062.011544] [Networ][0x4dbbcd16d][04:17:15.797934] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1068.009659] [Networ][0x4e29a1406][04:17:21.796290] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1074.010753] [Networ][0x4e9783616][04:17:27.797620] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1080.012545] [Networ][0x4f0568c72][04:17:33.799641] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1086.010605] [Networ][0x4f733cb02][04:17:39.797925] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1092.012122] [Networ][0x4fe120cde][04:17:45.799661] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1098.006504] [Networ][0x504ee3762][04:17:51.794253] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1104.004620] [Networ][0x50bcb7925][04:17:57.792562] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1110.009743] [Networ][0x512aaca59][04:18:03.797900] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[ 1116.011287] [Networ][0x519890e22][04:18:09.799639] wlan: [368:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected

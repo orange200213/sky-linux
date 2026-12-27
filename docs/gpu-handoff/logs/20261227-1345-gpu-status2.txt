@@ -1,0 +1,101 @@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+It is also possible that a host key has just been changed.
+SHA256:9u0sKpQ9VYHXPUwsQxGP/2hrCAS1YCxSR2mpuvGQ6LY.
+Please contact your system administrator.
+== dmesg gpu tail ==
+[    0.366679] adreno 3d00000.gpu: supply vdd not found, using dummy regulator
+[    0.367049] adreno 3d00000.gpu: supply vddcx not found, using dummy regulator
+[    0.495546] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] *ERROR* failed to load a630_sqe.fw
+[    3.901193] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] loaded qcom/a630_sqe.fw from new location
+== debugfs dri ==
+/sys/kernel/debug/dri/1/:
+DSI-1
+clients
+crtc-0
+debug
+devfreq
+disable_err_irq
+encoder-0
+fb
+framebuffer
+gem
+gem_names
+gpu
+hangcheck_period_ms
+hangrd
+internal_clients
+kms
+mm
+name
+rd
+msm dev=ae01000.display-controller unique=ae01000.display-controller
+== msm gpu debugfs ==
+06010300 Status:
+gpu-initialized: 1
+revision: 0 (06010300)
+rbbm-status: 0x00000000
+ringbuffer:
+  - id: 0
+    iova: 0x0001000000001000
+    last-fence: 4294967040
+    retired-fence: 4294967040
+    rptr: 17
+    wptr: 17
+    size: 32768
+== sys fs drm ==
+card1
+card1-DSI-1
+renderD128
+version
+== resources ==
+/dev/sda21       98G   21G   77G  22% /
+               total        used        free      shared  buff/cache   available
+Mem:            1150         531         295          48         445         618
+8
+== tools ==
+curl=/usr/bin/curl wget=/usr/bin/wget git=/usr/bin/git meson=none ninja=none gcc=none python3=/usr/bin/python3 dpkg=/usr/bin/dpkg apt-get=/usr/bin/apt-get 
+== mesa files on device ==
+armada-drm_dri.so
+d3d12_dri.so
+etnaviv_dri.so
+exynos_dri.so
+gm12u320_dri.so
+hdlcd_dri.so
+hx8357d_dri.so
+ili9163_dri.so
+ili9225_dri.so
+ili9341_dri.so
+ili9486_dri.so
+imx-dcss_dri.so
+imx-drm_dri.so
+imx-lcdif_dri.so
+ingenic-drm_dri.so
+kgsl_dri.so
+kirin_dri.so
+kms_swrast_dri.so
+komeda_dri.so
+libdril_dri.so
+lima_dri.so
+mali-dp_dri.so
+mcde_dri.so
+mediatek_dri.so
+meson_dri.so
+mi0283qt_dri.so
+msm_dri.so
+mxsfb-drm_dri.so
+nouveau_dri.so
+panel-mipi-dbi_dri.so
+gbm
+libEGL_mesa.so.0
+libEGL_mesa.so.0.0.0
+libGLX_mesa.so.0
+libGLX_mesa.so.0.0.0
+libgallium-25.0.7-2+deb13u1.so
+libgbm.so.1
+libgbm.so.1.0.0
+== apt sources ==
+deb https://deb.debian.org/debian trixie main
+
+deb https://deb.debian.org/debian trixie-updates main
+
+deb https://deb.debian.org/debian-security trixie-security main

@@ -1,0 +1,87 @@
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:9u0sKpQ9VYHXPUwsQxGP/2hrCAS1YCxSR2mpuvGQ6LY.
+Please contact your system administrator.
+Add correct host key in /root/.ssh/known_hosts_sky to get rid of this message.
+Offending ED25519 key in /root/.ssh/known_hosts_sky:1
+  remove with:
+  ssh-keygen -f '/root/.ssh/known_hosts_sky' -R '192.168.1.186'
+Password authentication is disabled to avoid man-in-the-middle attacks.
+Keyboard-interactive authentication is disabled to avoid man-in-the-middle attacks.
+== uptime ==
+50.83
+== dmesg adreno/gpu/drm ==
+[    0.000000] OF: reserved mem: 0x0000000089c1a000..0x0000000089c1bfff (8 KiB) nomap non-reusable gpu-microcode@89c1a000
+[    0.080562] arm-smmu 15000000.iommu: probing hardware configuration...
+[    0.080575] arm-smmu 15000000.iommu: SMMUv2 with:
+[    0.080592] arm-smmu 15000000.iommu: 	stage 1 translation
+[    0.080596] arm-smmu 15000000.iommu: 	coherent table walk
+[    0.080601] arm-smmu 15000000.iommu: 	stream matching with 127 register groups
+[    0.080611] arm-smmu 15000000.iommu: 	79 context banks (0 stage-2 only)
+[    0.081251] arm-smmu 15000000.iommu: 	Supported page sizes: 0x61311000
+[    0.081256] arm-smmu 15000000.iommu: 	Stage-1: 36-bit VA -> 36-bit IPA
+[    0.081297] arm-smmu 15000000.iommu: 	preserved 0 boot mappings
+[    0.084342] arm-smmu 3da0000.iommu: probing hardware configuration...
+[    0.084348] arm-smmu 3da0000.iommu: SMMUv2 with:
+[    0.084368] arm-smmu 3da0000.iommu: 	stage 1 translation
+[    0.084371] arm-smmu 3da0000.iommu: 	coherent table walk
+[    0.084375] arm-smmu 3da0000.iommu: 	stream matching with 7 register groups
+[    0.084393] arm-smmu 3da0000.iommu: 	5 context banks (0 stage-2 only)
+[    0.084411] arm-smmu 3da0000.iommu: 	Supported page sizes: 0x61311000
+[    0.084415] arm-smmu 3da0000.iommu: 	Stage-1: 48-bit VA -> 36-bit IPA
+[    0.084467] arm-smmu 3da0000.iommu: 	preserved 0 boot mappings
+[    0.085071] platform 3d00000.gpu: Adding to iommu group 9
+[    0.366679] adreno 3d00000.gpu: supply vdd not found, using dummy regulator
+[    0.367049] adreno 3d00000.gpu: supply vddcx not found, using dummy regulator
+[    0.372565] msm_dpu ae01000.display-controller: bound 3d00000.gpu (ops a3xx_ops)
+[    0.495546] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] *ERROR* failed to load a630_sqe.fw
+[    0.524719] arm-smmu 15000000.iommu: Unhandled context fault: fsr=0x402, iova=0xb820d800, fsynr=0x90021, cbfrsynra=0x800, cb=8
+[    0.524740] arm-smmu 15000000.iommu: FSR    = 00000402 [Format=2 TF], SID=0x800
+[    0.524757] arm-smmu 15000000.iommu: FSYNR0 = 00090021 [S1CBNDX=9 PNU PLVL=1]
+[    3.901193] msm_dpu ae01000.display-controller: [drm:adreno_request_fw] loaded qcom/a630_sqe.fw from new location
+[    3.959244] devfreq 3d00000.gpu: Couldn't update frequency transition information.
+[   24.803671] gpucc-sm4450 3d90000.clock-controller: sync_state() pending due to 3d6a000.gmu
+[   39.674382] SMMU IOVA start: 0x00000000a0000000, len: 10000000
+[   39.674394] SMMU S1 stage enabled
+[   39.674404] icnss2: SMMU IOVA IPA not found
+== /dev/dri ==
+total 0
+drwxr-xr-x  2 root root         80 Dec 27 04:44 by-path
+crw-rw----+ 1 root video  226,   1 Dec 27 04:44 card1
+crw-rw----+ 1 root render 226, 128 Dec 27 04:44 renderD128
+== firmware files ==
+-rwxrwxrwx 1 root root 34188 Dec 27 04:22 /lib/firmware/qcom/a630_sqe.fw
+-rwxrwxrwx 1 root root 12088 Dec 27 04:22 /lib/firmware/qcom/sm4450/a613_zap.mbn
+== glxinfo ==
+name of display: :0
+display: :0  screen: 0
+direct rendering: Yes
+Extended renderer info (GLX_MESA_query_renderer):
+    Vendor: Mesa (0xffffffff)
+    Device: llvmpipe (LLVM 19.1.7, 128 bits) (0xffffffff)
+    Version: 25.0.7
+    Accelerated: no
+    Video memory: 1150MB
+    Unified memory: yes
+    Preferred profile: core (0x1)
+    Max core profile version: 4.5
+    Max compat profile version: 4.5
+    Max GLES1 profile version: 1.1
+    Max GLES[23] profile version: 3.2
+Memory info (GL_ATI_meminfo):
+== dmesg tail 10 ==
+[   46.281738] sky-dbg3: tx_compl #4 num_msdus=1 status=0
+[   46.334418] sky-dbg3: tx_compl #5 num_msdus=1 status=0
+[   46.389883] sky-dbg3: tx_compl #6 num_msdus=1 status=0
+[   46.473590] sky-dbg3: tx_compl #7 num_msdus=1 status=0
+[   46.487683] [Networ][0x416c5512][04:45:16.087426] wlan: [371:E:HDD] hdd_is_rcpi_applicable: mac addr is different from bssid connected
+[   46.737832] [wlan_l][0x41b59e71][04:45:16.337578] wlan: [935:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 2
+[   46.898614] [wlan_l][0x41e4b8d3][04:45:16.498356] wlan: [935:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 3
+[   47.039880] [wlan_l][0x420e1b44][04:45:16.639616] wlan: [935:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 4
+[   47.216635] [wlan_l][0x4241e442][04:45:16.816375] wlan: [935:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 5
+[   50.579934] [wlan_l][0x461b3ba5][04:45:20.179674] wlan: [935:I:QDF] pktlog_send_per_pkt_stats_to_user: Send Failed -3 drop_count = 6

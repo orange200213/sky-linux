@@ -1,0 +1,58 @@
+Subject: [PATCH] clk/iommu: qcom: SM4450 GPU power-on without a GMU
+
+The SM4450 GPU (Adreno 613, GMU wrapper, no GMU) needs three board
+fixups to come up on mainline (same findings as cheip-os / postmarketOS
+for xiaomi-sky):
+
+* Keep GPU_CC_HLOS1_VOTE_GPU_SMMU_CLK (0x7000) on: the GPU SMMU stalls
+  the bus on the first register access without this vote.
+* gpu_cc_gx_gdsc has to be really switched on by the kernel (there is no
+  GMU to do it), so make gpu_cc_cx_gdsc its parent like on SM6115.
+* The stock kernel caps the GPU SMMU at 5 context banks and 7 stream
+  match groups; cap them the same way on SM4450.
+
+---
+--- a/drivers/clk/qcom/gpucc-sm4450.c
++++ b/drivers/clk/qcom/gpucc-sm4450.c
+@@ -700,6 +700,8 @@
+ 	.reset_count = 3,
+ 	.pd = {
+ 		.name = "gpu_gx_gdsc",
+ 	},
++	/* no GMU on the A613 to switch GX on: the kernel does it, as on SM6115 */
++	.parent = &gpu_cc_cx_gdsc.pd,
+ 	.pwrsts = PWRSTS_OFF_ON,
+ 	.flags = CLAMP_IO | AON_RESET | SW_RESET | POLL_CFG_GDSCR | RETAIN_FF_ENABLE,
+ };
+@@ -797,6 +799,8 @@
+ 	/* Keep some clocks always enabled */
+ 	qcom_branch_set_clk_en(regmap, 0x93a4); /* GPU_CC_CB_CLK */
+ 	qcom_branch_set_clk_en(regmap, 0x9004); /* GPU_CC_CXO_AON_CLK */
+ 	qcom_branch_set_clk_en(regmap, 0x900c); /* GPU_CC_DEMET_CLK */
++	/* the GPU SMMU stalls the bus when accessed without this vote */
++	qcom_branch_set_clk_en(regmap, 0x7000); /* GPU_CC_HLOS1_VOTE_GPU_SMMU_CLK */
+ 
+ 	return qcom_cc_really_probe(&pdev->dev, &gpu_cc_sm4450_desc, regmap);
+--- a/drivers/iommu/arm/arm-smmu/arm-smmu-qcom.c
++++ b/drivers/iommu/arm/arm-smmu/arm-smmu-qcom.c
+@@ -656,4 +656,20 @@
+ };
+ 
++/*
++ * SM4450: the hypervisor keeps context banks and stream match groups above
++ * what the stock kernel uses (5 and 7, its num-*-override).  Touching them
++ * faults or hangs, so stay inside.
++ */
++static int qcom_adreno_smmu_500_cfg_probe(struct arm_smmu_device *smmu)
++{
++	if (of_device_is_compatible(smmu->dev->of_node, "qcom,sm4450-smmu-500")) {
++		smmu->num_context_banks = min(smmu->num_context_banks, 5U);
++		smmu->num_mapping_groups = min(smmu->num_mapping_groups, 7U);
++	}
++
++	return 0;
++}
++
+ static const struct arm_smmu_impl qcom_adreno_smmu_500_impl = {
++	.cfg_probe = qcom_adreno_smmu_500_cfg_probe,
+ 	.init_context = qcom_adreno_smmu_init_context,

@@ -608,18 +608,21 @@
 		no-map;
 	};
 
-	ipa_fw_mem: ipa-fw@89400000 {
-		reg = <0x0 0x89400000 0x0 0x10000>;
+	/* stock live DT: ipa_fw@89c00000, ipa_gsi@89c10000, gpu_microcode@89c1a000
+	 * (adsp@87300000 + 0x2900000 ends exactly at 0x89c00000).  TZ checks the
+	 * zap-shader region address in PAS_MEM_SETUP: 0x8941a000 gave -EINVAL. */
+	ipa_fw_mem: ipa-fw@89c00000 {
+		reg = <0x0 0x89c00000 0x0 0x10000>;
 		no-map;
 	};
 
-	ipa_gsi_mem: ipa-gsi@89410000 {
-		reg = <0x0 0x89410000 0x0 0xa000>;
+	ipa_gsi_mem: ipa-gsi@89c10000 {
+		reg = <0x0 0x89c10000 0x0 0xa000>;
 		no-map;
 	};
 
-	gpu_microcode_mem: gpu-microcode@8941a000 {
-		reg = <0x0 0x8941a000 0x0 0x2000>;
+	gpu_microcode_mem: gpu-microcode@89c1a000 {
+		reg = <0x0 0x89c1a000 0x0 0x2000>;
 		no-map;
 	};
 
@@ -1490,7 +1493,7 @@
 	};
 
 	gpu: gpu@3d00000 {
-		status = "disabled";
+		status = "okay";
 		compatible = "qcom,adreno-613.0", "qcom,adreno";
 		reg = <0x0 0x03d00000 0x0 0x40000>,
 		      <0x0 0x03d9e000 0x0 0x1000>,
