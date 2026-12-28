@@ -1,5 +1,7 @@
 # M14 视频硬件解码（Venus / HFI Gen2）现状交接
 
+> 2026-12-28 已将 Firefox VP9 两项修复固化到完整 Debian rootfs。解包核对通过，搭配 #93。见 [镜像与回滚记录](../workflow/reviews/M14-vp9-rootfs.md)。
+
 > 2026-12-28 VP9 S3-r4 通过。#93（0032）上系统 FFmpeg、mpv 指定 v4l2m2m-copy、私有 rpi-FFmpeg 均与 720p/1080p 参考各 60/60 帧一致，Firefox 两组均零丢帧。S3 本地矩阵通过。 [验收](../workflow/reviews/M14-T5-vp9-s3-r4-review.md)
 
 > 2026-12-28 Firefox VP9 Profile 0 本地 720p/1080p 硬解通过，各 60/60、零丢帧。私有 rpi 库修复空 CAPTURE 与首包 extradata。默认系统 FFmpeg/mpv 仍为 64/44 帧，见 S3-r4。 [验收](../workflow/reviews/M14-T5-vp9-s3-r3-review.md)

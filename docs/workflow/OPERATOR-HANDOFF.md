@@ -162,7 +162,9 @@ wsl.exe -d debian-trixie -- bash -c 'ssh-keygen -f /root/.ssh/known_hosts_sky -R
 
 ## 9. 当前进度（2026-12-28 S3-r4）
 VP9 S3-r4 通过。#93（0032）上系统 FFmpeg、mpv 指定 v4l2m2m-copy、私有 rpi-FFmpeg 均与 720p/1080p 参考各 60/60 帧一致，Firefox 两组均零丢帧。S3 本地矩阵通过。
-手机临时启动 #93，trace_probe=N。设备 /root/m14-s3r1/r4/，备份 backup/m14/20261228-vp9-s3-r4/。手机和 out/rpi-ffmpeg 已含 r3 私有库，完整 rootfs 待重建。见 reviews/M14-T5-vp9-s3-r4-review.md。
+手机临时启动 #93，trace_probe=N。设备 /root/m14-s3r1/r4/，备份 backup/m14/20261228-vp9-s3-r4/。见 reviews/M14-T5-vp9-s3-r4-review.md。
+
+2026-12-28 已重建并解包核对完整 rootfs（SHA-256 前缀 0e30ea8a9262），搭配已验收的 #93 boot（34e49ac765b2）。Firefox 私有库和启动入口与手机一致。尚未用新归档重新部署手机。见 [镜像记录](reviews/M14-vp9-rootfs.md)。
 
 ### 历史 S3-r3
 Firefox VP9 Profile 0 本地 720p/1080p 硬解通过，各 60/60、零丢帧。私有 rpi 库修复空 CAPTURE 与首包 extradata。默认系统 FFmpeg/mpv 仍为 64/44 帧，见 S3-r4。

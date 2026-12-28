@@ -104,7 +104,9 @@ bash tools/build-rpi-ffmpeg.sh
 bash tools/build-sky-debian.sh --authorized-key /path/to/id_ed25519.pub --boot-image
 ```
 
-The rootfs archive is `out/sky-debian/sky-debian-rootfs-arm64.tar.zst`.
+The [verified 2026-12-28 rootfs build](docs/workflow/reviews/M14-vp9-rootfs.md)
+includes both Firefox VP9 fixes and Mesa 26.3.3. The local archive is
+`out/sky-debian/sky-debian-rootfs-arm64.tar.zst`.
 Firefox uses `/opt/ffmpeg-venus/lib` through `/usr/bin/firefox-esr`.
 The system FFmpeg and mpv retain Debian's libraries.
 
