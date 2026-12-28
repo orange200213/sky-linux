@@ -160,7 +160,11 @@ wsl.exe -d debian-trixie -- bash -c 'ssh-keygen -f /root/.ssh/known_hosts_sky -R
 - **HEVC**：设计留档（`docs/m14-video/HEVC8-DESIGN.md`），固件有 SKU fuse 检查串（`HEVC is not supported in this core`，未实测），上限 1080p；**AV1 固件不支持**；VP9/HEVC 10-bit 均不做。
 - **Firefox 卡顿经验**：1.1 GB 内存 + zram 会 swap 风暴；3.3 GB 恢复后流畅；Firefox GL/WebRender 曾报 `Couldn't sanitize GL_RENDERER "FD613"`（Mesa 26.3.3 后较好）；排查看 `free -m`/`vmstat 1 3`/`top`/`xsession-errors`；Firefox 占用 `/dev/video1` 说明在硬解（`runtime_status=active`、`T2r5` 行，需 trace_probe 或观察 `/proc/<pid>/fd`）。
 
-## 9. 当前进度（2026-12-28 S3-r1）
+## 9. 当前进度（2026-12-28 S3-r2）
+0031 已在 #92 通过，720p/1080p 直接解码各 180/180。Firefox 初始化后 -2 并软解，rpi-FFmpeg 将非 LAST 空 CAPTURE 当成 EOS。下一步执行 S3-r3。
+手机运行 #92，trace_probe=N。设备 /root/m14-s3r1/r2，备份 backup/m14/20261228-vp9-s3-r2/。见 briefs/M14-T5-vp9-s3-r3.md。
+
+### 历史 S3-r1
 VP9 S3-r1 诊断通过，S3 仍阻塞。#91（0030）实测 720p/1080p BIN 分别短缺 1,536,000/3,760,128 B，720p 首包前 START 已报资源不足。640×360 和 H.264 回归通过。下一步按 S3-r2 交付 0031 单独修正 BIN。
 设备当前运行 #91，trace_probe=N，素材和脚本在 /root/m14-s3r1。后续用 reboot -f → Android → adb reboot bootloader → fastboot boot。详见 briefs/M14-T5-vp9-s3-r2.md。
 

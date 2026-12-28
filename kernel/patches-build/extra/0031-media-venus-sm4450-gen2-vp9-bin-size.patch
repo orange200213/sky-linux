@@ -1,0 +1,49 @@
+From: SM4450 Venus Gen2 <dev@localhost>
+Subject: [PATCH] media: venus: sm4450: size Gen2 VP9 BIN buffer for Ravelin HDR and residue floors
+
+On SM4450 AR50-Lite Ravelin 2.6 firmware, VP9 session CMD_START failed at
+1280x720 and 1920x1080 with HFI_ERROR_INSUFFICIENT_RESOURCES (0x04000005)
+because firmware requests separate HDR (>= 1.2 * max(yuv, 1 MiB)) and
+RESIDUE (>= max(4 * yuv, 4 MiB)) bin allocations:
+  - 640x368:   HDR 1,258,496 + RES 4,194,304 = 5,452,800 B (0x533400)
+  - 1280x720:  HDR 1,658,880 + RES 5,529,600 = 7,188,480 B (0x6db000)
+  - 1920x1088: HDR 3,760,128 + RES 12,533,760 = 16,293,888 B (0xf8a000)
+
+The previous iris/v6 VP9 BIN formula (4 * max(yuv, 1280*736*3/2)) yielded
+5,652,480 B at 720p (-1,536,000 B short) and 12,533,760 B at 1080p
+(-3,760,128 B short).
+
+Update scratch_vp9() only to size BUF_BIN as max(legacy_bin, hdr + res)
+with 256-byte aligned coded YUV, ceiling 6/5 HDR scaling above 1 MiB, and
+4x YUV residue scaling above 4 MiB, preserving the existing low-resolution
+5,652,480 B floor while covering 720p and 1080p cleanly. LINE, PERSIST,
+stage, DPB, error paths, 0030 diagnostics, H.264, and legacy HFI 1xx/4xx
+are unchanged.
+---
+--- a/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
++++ b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+@@ -76,6 +76,8 @@
+ #define CODEC_DEC_VP9		5
+ #define BIT_DEPTH_8		((8U << 16) | 8U)
+ #define VP9_BIN_THRESHOLD	(1280U * 736U)
++#define VP9_BIN_HDR_MIN		SZ_1M
++#define VP9_BIN_RES_MIN		SZ_4M
+ #define VP9_COMV_SIZE		((((8192U + 63U) >> 6) * ((4320U + 63U) >> 6)) * 8U * 8U * 2U * 8U)
+ #define VP9_PERSIST_SIZE	(ALIGN(36U * 3840U, 256U) + ALIGN(VP9_COMV_SIZE, 256U) + \
+ 				 ALIGN(34U, 256U) + ALIGN(3U * 128U, 256U) + \
+@@ -266,9 +268,13 @@
+ {
+ 	struct venus_gen2_dec *dec = inst->gen2;
+ 	u32 w = dec->width, h = dec->height;
+-	u32 yuv = ALIGN(w, 16) * ALIGN(h, 16) * 3 / 2;
++	u32 yuv = ALIGN(ALIGN(w, 16) * ALIGN(h, 16) * 3 / 2, 256);
+ 	u32 base = max_t(u32, yuv, (VP9_BIN_THRESHOLD * 3) >> 1);
+-	u32 bin = ALIGN(base, 256) + ALIGN(base * 3, 256);
++	u32 legacy_bin = ALIGN(base, 256) + ALIGN(base * 3, 256);
++	u32 hdr = ALIGN(DIV_ROUND_UP(max_t(u32, yuv, VP9_BIN_HDR_MIN) * 6, 5),
++			256);
++	u32 res = ALIGN(max_t(u32, yuv * 4, VP9_BIN_RES_MIN), 256);
++	u32 bin = max_t(u32, legacy_bin, hdr + res);
+ 	u32 w8_64 = ALIGN(ALIGN(w, 8), 64);
+ 	u32 fe_l = max3(((h + 15) >> 4) * 64, ((h + 31) >> 5) * 64,
+ 			((h + 63) >> 6) * 64);

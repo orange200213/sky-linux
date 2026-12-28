@@ -1,0 +1,168 @@
+=== base.log ===
+[pass 1] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=57 eos_ev=1 matched=60 mismatches=0 elapsed=741ms
+PASS codec=vp9 res=640x360 mode=sef frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+=== hd.log ===
+[pass 1] SOURCE_CHANGE NV12 1280x736 stride=1280 scanlines=736 crop=0,0 vis=1280x720
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (1413120 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=54 eos_ev=1 matched=60 mismatches=0 elapsed=1371ms
+PASS codec=vp9 res=1280x720 mode=sef frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+=== delay.log ===
+[pass 1] delay-qbuf=200ms pre-QBUF poll rc=0 revents=0
+[pass 1] SOURCE_CHANGE NV12 1280x736 stride=1280 scanlines=736 crop=0,0 vis=1280x720
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (1413120 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=54 eos_ev=1 matched=60 mismatches=0 elapsed=1594ms
+PASS codec=vp9 res=1280x720 mode=sef frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+=== full.log ===
+[pass 1] SOURCE_CHANGE NV12 1920x1088 stride=1920 scanlines=1088 crop=0,0 vis=1920x1080
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (3133440 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=50 eos_ev=1 matched=60 mismatches=0 elapsed=2757ms
+PASS codec=vp9 res=1920x1080 mode=sef frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+=== quiet.log ===
+[pass 1] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=57 eos_ev=1 matched=60 mismatches=0 elapsed=721ms
+PASS codec=vp9 res=640x360 mode=sef frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+=== h264.log ===
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 1] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 1] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=166ms
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 2] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 2] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=167ms
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 3] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 3] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=173ms
+PASS multiframe 24 frames x3 runs differing bytes=0
+PASS ffmpeg h264_v4l2m2m bit-exact: /root/m14-s3r1/m14-h264/test_640x360.mp4 (60 frames)
+PASS gst v4l2h264dec: /root/m14-s3r1/m14-h264/test_640x360.mp4 (raw NV12 dumped to /root/m14-s3r1/m14-h264/test_640x360.gst.nv12)
+PASS ffmpeg h264_v4l2m2m bit-exact: /root/m14-s3r1/m14-h264/test_1280x720.mp4 (60 frames)
+PASS gst v4l2h264dec: /root/m14-s3r1/m14-h264/test_1280x720.mp4 (raw NV12 dumped to /root/m14-s3r1/m14-h264/test_1280x720.gst.nv12)
+=== All T3 H.264 8-bit CLI checks passed ===
+=== hd.dmesg ===
+[   27.924718] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=40000002 persist=9268992 bin=7188480 line=247808
+[   27.928675] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> MACRO Total Bin Buffer size requested 6db000
+[   27.931198] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000002 coded=1280x720 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[   27.933324] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> MACRO Total Bin Buffer size requested 6db000
+[   27.951521] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000002 type=2 index=0 used=0 flags=0x0
+[   27.968352] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000002 type=2 index=0 used=1413120 flags=0x0
+[   27.977737] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000002 type=2 index=1 used=0 flags=0x0
+[   28.006927] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000002 type=2 index=0 used=1413120 flags=0x0
+=== full.dmesg ===
+[   34.838080] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=40000004 persist=9268992 bin=16293888 line=389888
+[   34.844241] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> MACRO Total Bin Buffer size requested f8a000
+[   34.846675] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000004 coded=1920x1080 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[   34.848924] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> MACRO Total Bin Buffer size requested f8a000
+[   34.879544] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000004 type=2 index=0 used=0 flags=0x0
+[   34.910387] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000004 type=2 index=0 used=3133440 flags=0x0
+[   34.928361] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000004 type=2 index=1 used=0 flags=0x0
+=== r2/1280x720.direct ===
+[pass 1] SOURCE_CHANGE NV12 1280x736 stride=1280 scanlines=736 crop=0,0 vis=1280x720
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (1413120 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=54 eos_ev=1 matched=60 mismatches=0 elapsed=1364ms
+[pass 2] SOURCE_CHANGE NV12 1280x736 stride=1280 scanlines=736 crop=0,0 vis=1280x720
+[pass 2] OUTPUT=4 bufs CAPTURE=12 bufs (1413120 B each, min_cap=11)
+[pass 2] decoded=60/60 out_done=60/60 cap_reused=54 eos_ev=1 matched=60 mismatches=0 elapsed=1376ms
+[pass 3] SOURCE_CHANGE NV12 1280x736 stride=1280 scanlines=736 crop=0,0 vis=1280x720
+[pass 3] OUTPUT=4 bufs CAPTURE=12 bufs (1413120 B each, min_cap=11)
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=53 eos_ev=1 matched=60 mismatches=0 elapsed=1384ms
+PASS codec=vp9 res=1280x720 mode=sef frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+=== r2/1920x1080.direct ===
+[pass 1] SOURCE_CHANGE NV12 1920x1088 stride=1920 scanlines=1088 crop=0,0 vis=1920x1080
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (3133440 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=50 eos_ev=1 matched=60 mismatches=0 elapsed=2736ms
+[pass 2] SOURCE_CHANGE NV12 1920x1088 stride=1920 scanlines=1088 crop=0,0 vis=1920x1080
+[pass 2] OUTPUT=4 bufs CAPTURE=12 bufs (3133440 B each, min_cap=11)
+[pass 2] decoded=60/60 out_done=60/60 cap_reused=50 eos_ev=1 matched=60 mismatches=0 elapsed=2745ms
+[pass 3] SOURCE_CHANGE NV12 1920x1088 stride=1920 scanlines=1088 crop=0,0 vis=1920x1080
+[pass 3] OUTPUT=4 bufs CAPTURE=12 bufs (3133440 B each, min_cap=11)
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=49 eos_ev=1 matched=60 mismatches=0 elapsed=2781ms
+PASS codec=vp9 res=1920x1080 mode=sef frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+=== r2/1280x720.sys ===
+[vp9_v4l2m2m @ 0xaaaaea417a40] Using device /dev/video1
+[in#0/matroska,webm @ 0xaaaaea3ba510]   Input stream #0:0 (video): 60 packets read (904528 bytes); 64 frames decoded; 0 decode errors;
+=== r2/1920x1080.sys ===
+[vp9_v4l2m2m @ 0xaaaafff11a40] Using device /dev/video1
+[in#0/matroska,webm @ 0xaaaaffeb4510]   Input stream #0:0 (video): 60 packets read (1938492 bytes); 44 frames decoded; 0 decode errors;
+=== r2/1280x720.rpi ===
+[vp9_v4l2m2m @ 0xaaab1af15f00] Using device /dev/video1
+[vp9_v4l2m2m @ 0xaaab1af15f00] V4L2 capture poll unexpected timeout: events=0x106
+[vp9_v4l2m2m @ 0xaaab1af15f00] V4L2 capture poll event timeout
+[vp9_v4l2m2m @ 0xaaab1af15f00] V4L2 VIDIOC_DQEVENT: No such file or directory
+[vp9_v4l2m2m @ 0xaaab1af15f00] Packet dequeue failure: draining=0, cap.done=1, err=-2
+[in#0/matroska,webm @ 0xaaab1af11630]   Input stream #0:0 (video): 26 packets read (417868 bytes); 0 frames decoded; 1 decode errors;
+=== r2/1920x1080.rpi ===
+[vp9_v4l2m2m @ 0xaaaacba63f00] Using device /dev/video1
+[vp9_v4l2m2m @ 0xaaaacba63f00] V4L2 capture poll unexpected timeout: events=0x106
+[vp9_v4l2m2m @ 0xaaaacba63f00] V4L2 capture poll event timeout
+[vp9_v4l2m2m @ 0xaaaacba63f00] V4L2 VIDIOC_DQEVENT: No such file or directory
+[vp9_v4l2m2m @ 0xaaaacba63f00] Packet dequeue failure: draining=0, cap.done=1, err=-2
+[in#0/matroska,webm @ 0xaaaacba5f630]   Input stream #0:0 (video): 26 packets read (895660 bytes); 0 frames decoded; 1 decode errors;
+=== r2/1280x720.mpv ===
+Using hardware decoding (v4l2m2m-copy).
+Exiting... (End of file)
+=== r2/1920x1080.mpv ===
+Using hardware decoding (v4l2m2m-copy).
+Exiting... (End of file)
+=== r2/hw-1280x720.stdout ===
+[RDD 1762: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 1762: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 1762: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 1762: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 1762: MediaSupervisor #1]: D/FFmpegVideo FFMPEG:   V4L2 codec vp9_v4l2m2m : V4L2 mem2mem VP9 decoder wrapper
+[RDD 1762: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Requesting pixel format DRM PRIME
+[RDD 1762: MediaSupervisor #1]: D/FFmpegVideo FFMPEG:   V4L2 FFmpeg init successful
+[RDD 1762: MediaPDecoder #1]: D/FFmpegVideo FFMPEG: avcodec_send_packet error: No such file or directory (code=-2)
+[RDD 1762: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 1762: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 1762: MediaPDecoder #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+=== r2/hw-1920x1080.stdout ===
+[RDD 2271: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 2271: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 2271: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 2271: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 2271: MediaSupervisor #1]: D/FFmpegVideo FFMPEG:   V4L2 codec vp9_v4l2m2m : V4L2 mem2mem VP9 decoder wrapper
+[RDD 2271: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Requesting pixel format DRM PRIME
+[RDD 2271: MediaSupervisor #1]: D/FFmpegVideo FFMPEG:   V4L2 FFmpeg init successful
+[RDD 2271: MediaPDecoder #1]: D/FFmpegVideo FFMPEG: avcodec_send_packet error: No such file or directory (code=-2)
+[RDD 2271: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 2271: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 2271: MediaPDecoder #1]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+=== r2/hw-1280x720.dmesg ===
+[   93.841558] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=4000001d persist=9268992 bin=7188480 line=247808
+[   93.845134] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:4000001d:00> MACRO Total Bin Buffer size requested 6db000
+[   93.859978] qcom-venus aa00000.video-codec: T2r5 PSC sid=4000001d coded=1280x720 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[   93.910038] qcom-venus aa00000.video-codec: T2r5 DONE sid=4000001d type=2 index=0 used=0 flags=0x0
+[   93.910517] qcom-venus aa00000.video-codec: T2r5 DONE sid=4000001d type=2 index=1 used=0 flags=0x0
+=== r2/hw-1920x1080.dmesg ===
+[  106.217245] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=4000001e persist=9268992 bin=16293888 line=389888
+[  106.232844] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:4000001e:00> MACRO Total Bin Buffer size requested f8a000
+[  106.247018] qcom-venus aa00000.video-codec: T2r5 PSC sid=4000001e coded=1920x1088 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[  106.321282] qcom-venus aa00000.video-codec: T2r5 DONE sid=4000001e type=2 index=0 used=0 flags=0x0
+[  106.322530] qcom-venus aa00000.video-codec: T2r5 DONE sid=4000001e type=2 index=1 used=0 flags=0x0
+=== r2/sef.strace ===
+3790  03:39:12.583512 ioctl(4, VIDIOC_DQEVENT, 0xffff9807e1e8) = 0
+3790  03:39:12.630585 ioctl(4, VIDIOC_DQBUF, {type=V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE, index=0, memory=V4L2_MEMORY_MMAP, m.offset=0x9807e150, length=1, bytesused=0, flags=V4L2_BUF_FLAG_MAPPED|V4L2_BUF_FLAG_ERROR|V4L2_BUF_FLAG_TIMESTAMP_COPY|V4L2_BUF_FLAG_TSTAMP_SRC_EOF, timestamp={tv_sec=0, tv_usec=0}, ...}) = 0
+3790  03:39:12.642264 ioctl(4, VIDIOC_DQEVENT, 0xffff9807e1f8) = -1 ENOENT (No such file or directory)
+=== r2/ip.strace ===
+3821  03:39:12.870019 ioctl(4, VIDIOC_DQEVENT, 0xffff9ebfe1f8) = 0
+3821  03:39:12.918175 ioctl(4, VIDIOC_DQBUF, {type=V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE, index=0, memory=V4L2_MEMORY_MMAP, m.offset=0x9ebfe150, length=1, bytesused=0, flags=V4L2_BUF_FLAG_MAPPED|V4L2_BUF_FLAG_ERROR|V4L2_BUF_FLAG_TIMESTAMP_COPY|V4L2_BUF_FLAG_TSTAMP_SRC_EOF, timestamp={tv_sec=0, tv_usec=0}, ...}) = 0
+3821  03:39:12.929009 ioctl(4, VIDIOC_DQEVENT, 0xffff9ebfe1f8) = -1 ENOENT (No such file or directory)
+=== r2/sef.dmesg ===
+[  147.955089] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=4000001f persist=9268992 bin=7188480 line=247808
+[  147.959519] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:4000001f:00> MACRO Total Bin Buffer size requested 6db000
+[  147.962438] qcom-venus aa00000.video-codec: T2r5 PSC sid=4000001f coded=1280x720 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[  147.964476] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:4000001f:00> MACRO Total Bin Buffer size requested 6db000
+[  148.001152] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:4000001f:00> MACRO Total Bin Buffer size requested 6db000
+[  148.009479] qcom-venus aa00000.video-codec: T2r5 DONE sid=4000001f type=2 index=0 used=0 flags=0x0
+[  148.025931] qcom-venus aa00000.video-codec: T2r5 DONE sid=4000001f type=2 index=0 used=1413120 flags=0x0
+[  148.035474] qcom-venus aa00000.video-codec: T2r5 DONE sid=4000001f type=2 index=1 used=0 flags=0x0
+=== r2/ip.dmesg ===
+[  148.240670] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=40000020 persist=9268992 bin=7188480 line=247808
+[  148.245062] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000020:00> MACRO Total Bin Buffer size requested 6db000
+[  148.248013] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000020 coded=1280x720 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[  148.249961] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000020:00> MACRO Total Bin Buffer size requested 6db000
+[  148.296727] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000020 type=2 index=0 used=0 flags=0x0
+[  148.313095] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000020 type=2 index=0 used=1413120 flags=0x0
+[  148.322944] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000020 type=2 index=1 used=1413120 flags=0x0
