@@ -45,12 +45,13 @@
 | **T5-vp9-s1** | `briefs/M14-T5-vp9-s1.md` | **Gemini** | `0028` + `tools/m14-venus-vp9.c` | `reviews/M14-T5-vp9-s1-review.md` | ✅ 通过：VP9 Profile 0 单帧硬解位精确（`PASS codec=vp9 res=320x256 frames=1/1 pass=1/1 sha256_match=1/1`）；`v4l2test` 见 `H264 VP90`、`vp9_profile` 仅 0；`T2r5 OPEN VP9`/`SCRATCH_VP9 persist=9268992 bin=5652480 line=80128`/`PSC min=11 prof=0 lvl=8 bd=0x80008`/`DPB count=11`、0 error；trace off 0 条 T2r；H.264 回归全 PASS | 
 | **T5-vp9-s2** | `briefs/M14-T5-vp9-s2.md` | **Gemini** | `0029` + `tools/m14-venus-vp9.c` + `tools/m14-vp9-pack-superframe.py` | `reviews/M14-T5-vp9-s2-review.md` | ✅ 通过：I+P 24 帧、320×256/640×360 真实 SEF 60 帧均 3-pass 位精确；Annex-B 合成双可见子帧流单 ETB→多 FBD 实测通过（44 ETB / 60 可见帧，16 个双可见 superframe）；P2 拒绝后 P0 恢复、H.264 回归全 PASS。下一步 VP9 阶段 3。 |
 | **T5-vp9-s3** | `briefs/M14-T5-vp9-s3.md` | **Gemini（代码审查/工具准备）** | `tools/m14-vp9-firefox-test.html` | `reviews/M14-T5-vp9-s3-review.md` | ⚠️ 未通过：720p/1080p 有效 SEF 素材在 HFI START 返回 session error，直接工具未收到 SOURCE_CHANGE；rpi/system FFmpeg 0 帧；Firefox 尝试 V4L2/DRM_PRIME 后软解回退，mpv 也回退。640×360恢复与H.264回归PASS。需把 trace/log 交回 Gemini 定位。 |
+| **T5-vp9-s3-r1** | [r1](briefs/M14-T5-vp9-s3-r1.md) | Gemini | 0030 + venus-vp9 | [验收](reviews/M14-T5-vp9-s3-r1-review.md) | 诊断通过，待 [r2](briefs/M14-T5-vp9-s3-r2.md) |
 | **T4-rpi-ffmpeg** | （Operator 执行：rpi-ffmpeg 7.1.6 交叉编译 + Firefox 包装/desktop + 烘焙 rootfs） | Operator | `tools/rpi-ffmpeg-sky-dims.patch`、`tools/build-rpi-ffmpeg.sh`、`rootfs/debian/usr/local/bin/{firefox-venus,sky-audio-speaker}`、`tools/build-sky-debian.sh`（rootfs 709 MB / boot 49a06e07） | `reviews/M14-T4-rpi-ffmpeg-review.md` | ✅ 通过：**Firefox 经 V4L2-M2M/DRM_PRIME 使用 venus 硬解 H.264 8-bit**（`V4L2 Got one frame output`、截图画面正确、RDD CPU ~8%），rootfs 已烘焙并上机验证；顺带默认音频输出自动切 Speaker |
 
 （提交记录：每轮验收+/补丁 都在 `git log` 里；例如 T2-r4 = `71c7b23`，T2-r5 = `dd5898e`。）
 
 ## 当前进展一句话
-venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；**H.264 8-bit 全链路已稳定**（多帧/多会话热复用+冷唤醒、FFmpeg、mpv、GStreamer、Firefox DRM_PRIME）。VP9 阶段 1–2 已通过，包含 SEF 和单 ETB→多 FBD。**VP9 阶段 3 当前阻塞**：720p/1080p VP9 的直接 V4L2 解码在 HFI START 返回 session error；FFmpeg 未出帧，Firefox 尝试硬解后回退软件，mpv 也回退。640×360 VP9 恢复和 H.264 回归通过。下一步将设备 trace 交回 Gemini 定位。详见 `docs/workflow/reviews/M14-T5-vp9-s3-review.md`。
+venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；**H.264 8-bit 全链路已稳定**（多帧/多会话热复用+冷唤醒、FFmpeg、mpv、GStreamer、Firefox DRM_PRIME）。VP9 阶段 1–2 已通过，包含 SEF 和单 ETB→多 FBD。**VP9 阶段 3 当前阻塞**：720p/1080p VP9 的直接 V4L2 解码在 HFI START 返回 session error；FFmpeg 未出帧，Firefox 尝试硬解后回退软件，mpv 也回退。640×360 VP9 恢复和 H.264 回归通过。VP9 S3-r1 诊断通过，S3 仍阻塞。#91（0030）实测 720p/1080p BIN 分别短缺 1,536,000/3,760,128 B，720p 首包前 START 已报资源不足。640×360 和 H.264 回归通过。下一步按 S3-r2 交付 0031 单独修正 BIN。详见 `docs/workflow/reviews/M14-T5-vp9-s3-review.md`。
 
 ## 把任务交给新的编码 agent（每次照做）
 1. 看 `docs/workflow/README.md`（本文件台账）+ `docs/m14-video/HANDOFF.md` 了解状态；

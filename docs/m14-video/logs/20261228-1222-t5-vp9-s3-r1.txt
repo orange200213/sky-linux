@@ -1,0 +1,279 @@
+=== base ===
+IVF 640x360 records=60 coded=85 shown=60 hidden=25 sef=25(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+[pass 1] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=57 eos_ev=1 matched=60 mismatches=0 elapsed=739ms
+PASS codec=vp9 res=640x360 mode=sef frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+rc=0
+[   31.333285] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000001 VP9 640x368
+[   31.333706] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_CONFIG: 0
+[   31.333780] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[   31.333807] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[   31.333829] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> HFI_CMD_POWER_COLLAPSE
+[   31.333855] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_CONFIG: 0
+[   31.333876] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[   31.333903] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[   31.333926] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> HFI_CMD_OPEN: 40000001
+[   31.335466] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=40000001 persist=9268992 bin=5652480 line=122880
+[   31.336977] qcom-venus aa00000.video-codec: T2r5 START sid=40000001 port=1 scratch=3
+[   31.337301] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=1 index=0 size=1474560 used=11349
+[   31.337530] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> used byte before CreateSession 0x11ad4
+[   31.337558] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:unkn:--------:--> used byte after CreateSession 0x391be
+[   31.337585] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> HFI_PROP_SECURE: 0
+[   31.337610] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> HFI_PROP_DEC_DEFAULT_HEADER: 0
+[   31.337637] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> HFI_PROP_STAGE: 1
+[   31.337663] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> HFI_PROP_DECODE_ORDER_OUTPUT: 0
+[   31.337689] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> HFI_PROP_BUFFER_HOST_MAX_COUNT 32 port 1
+[   31.337716] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to IPSC 3000103
+[   31.337742] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to IPSC 3000105
+[   31.337768] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to IPSC 300010f
+[   31.337794] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to IPSC 3000124
+[   31.337819] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to IPSC 3000107
+[   31.337844] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to IPSC 3000108
+[   31.338249] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Subscribe property 300016a
+[   31.338276] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Subscribe property 3000183
+[   31.338303] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Total Bin Buffer size requested HDR 1258496 RESIDUE 4194304
+[   31.339516] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> MACRO Total Bin Buffer size requested 533400
+[   31.339528] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> 1st set of line buffers will be from mempool
+[   31.339540] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Total Internal Scratch Buffer size requested ( 640 X 368 ) 5700
+[   31.339552] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> MACRO Total Internal Scratch Buffer size requested(640 X 368) 5800
+[   31.339564] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Total Internal Persist Buffer size requested 8a1d00
+[   31.339576] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> MACRO Total Internal Persist Buffer size requested 8a1d00
+[   31.339588] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:unkn:--------:--> proc input 0 addr 0xdfa00000 fLen 11349 nFlags 0
+[   31.339601] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> this is not a superframe. treat as 1 frame per ETB. Not a super frame,reset sub-frame parameters
+[   31.340027] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> VBUF_NewEx - Found buffer#[0] 0x123ac0  RefCnt=1
+[   31.340041] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> VBUF_NewEx - Found buffer#[0] 0xde000000  RefCnt=1
+[   31.340053] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x2 <VFW_M:WrkDec:vp9d:40000001:01> vpxDecoder: Parsing Header
+[   31.340064] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> CCE programming: bitstream 0xdfa00000  len 11349  subframeoffset 0
+[   31.341563] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000001 coded=640x360 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[   31.341633] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> Frame: VENUS_VSP_CCE_RESULT Result : 0x0
+[   31.341646] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> VPx Decoder: SEQ CHG,frame_no=1,chg=0,(640X368) -> (640X360)
+[   31.341658] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> VP9D: Key/Intra_only frame or Error resilient mode
+[   31.341670] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x2 <VFW_M:WrkDec:vp9d:40000001:01> PARSED Frame0: KEY_FRAME=1 W=640 H=360 SEF=0 bShowFrame=1 intra_only=0
+[   31.341683] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x2 <VFW_M:WrkDec:vp9d:40000001:01> PARSED(cont..) Frame0: frame_ctx_idx=0 erro_res=0 reset_fr_context=0 refresh_frm_ctx=1 frame_id_to_show=9999
+[   31.341694] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> YUV offset Frame #0 = 0x54600
+[   31.341705] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> Vpx: Processed header for frame #0
+[   31.341717] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> VBUF_Release: pBufManager-0x11b478  pBufHandle->pData-0xde000000 refcnt=0
+[   31.341729] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> VBUF_ReleaseByPtrEx - buffer#[0] 0x123ac0  RefCnt=0
+[   31.341741] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:01> VBUF_NewEx - Found buffer#[0] 0x123ac0  RefCnt=1
+[   31.341752] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x2 <VFW_M:WrkDec:vp9d:40000001:01> Input port setting changed
+[   31.341764] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:SdeDec:vp9d:40000001:00> vpxDec:SDE SessionState = 16777223
+[   31.343582] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x2 <VFW_M:VppDec:vp9d:40000001:00> VpxDecoder: VPP processing - pPacketPtr =0x0
+[   31.343596] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x2 <VFW_M:VppDec:vp9d:40000001:00> VPxDecoder: No YUV avaialable for EOS
+[   31.343609] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:SdeDec:vp9d:40000001:00> vpxDec:SDE SessionState = 16777223
+[   31.343622] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x2 <VFW_M:SdeDec:vp9d:40000001:00> SDE queue is empty
+[   31.343635] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> HFI_PROP_STAGE: 1
+[   31.343649] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Total Bin Buffer size requested HDR 1258496 RESIDUE 4194304
+[   31.343663] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> MACRO Total Bin Buffer size requested 533400
+[   31.343675] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> 1st set of line buffers will be from mempool
+[   31.343688] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Total Internal Scratch Buffer size requested ( 640 X 360 ) 5700
+[   31.343702] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> MACRO Total Internal Scratch Buffer size requested(640 X 360) 5800
+[   31.343715] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Total Internal Persist Buffer size requested 8a1d00
+[   31.343729] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> MACRO Total Internal Persist Buffer size requested 8a1d00
+[   31.343741] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Resume port 1
+[   31.343873] qcom-venus aa00000.video-codec: T2r5 START sid=40000001 port=2 scratch=3
+[   31.346757] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=0 size=368640 used=0
+[   31.347560] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> HFI_PROP_COLOR_FORMAT fmt:1
+[   31.347588] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> linear stride/scanline y(0,0) uv(0,0) ==> y(640,384), uv(640,192)
+[   31.347616] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> HFI_PROP_BUFFER_HOST_MAX_COUNT 32 port 2
+[   31.347642] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to OPSC 3000103
+[   31.347668] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to OPSC 3000105
+[   31.347694] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to OPSC 300010f
+[   31.347721] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to OPSC 3000124
+[   31.347746] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to OPSC 3000107
+[   31.347772] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> subscribe to OPSC 3000108
+[   31.347797] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Subscribe property 3000162
+[   31.347823] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> Total Bin Buffer size requested HDR 1258496 RESIDUE 4194304
+[   31.347849] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> MACRO Total Bin Buffer size requested 533400
+[   31.347875] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000001:00> 1st set of line buffers will be from mempool
+[   31.357597] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=0 size=368640 used=0
+[   31.366708] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=1 index=0 size=1474560 used=2847
+[   31.371821] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=0 size=368640 used=0
+[   31.383381] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=0 size=368640 used=0
+[   31.390680] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=0 size=368640 used=0
+[   31.403363] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=0 size=368640 used=0
+[   31.418448] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=0 size=368640 used=0
+[   31.419470] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=1 index=0 size=1474560 used=2744
+[   31.434783] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000001 type=2 index=0 size=368640 used=0
+=== hd ===
+IVF 1280x720 records=60 coded=85 shown=60 hidden=25 sef=25(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+FAIL stage=no POLLPRI for SOURCE_CHANGE
+rc=1
+[   33.380835] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000002 VP9 1280x720
+[   33.383063] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=40000002 persist=9268992 bin=5652480 line=247808
+[   33.384624] qcom-venus aa00000.video-codec: T2r5 START sid=40000002 port=1 scratch=3
+[   33.385160] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000002 type=1 index=0 size=708608 used=35416
+[   33.385318] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000001:00> HFI_CMD_OPEN: 40000002
+[   33.385330] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000001:00> used byte before CreateSession 0x11ad4
+[   33.385342] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000001:00> used byte after CreateSession 0x391be
+[   33.385354] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> HFI_PROP_SECURE: 0
+[   33.385365] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> HFI_PROP_DEC_DEFAULT_HEADER: 0
+[   33.385376] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> HFI_PROP_STAGE: 1
+[   33.385387] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> HFI_PROP_DECODE_ORDER_OUTPUT: 0
+[   33.385399] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> HFI_PROP_BUFFER_HOST_MAX_COUNT 32 port 1
+[   33.385412] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> subscribe to IPSC 3000103
+[   33.385424] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> subscribe to IPSC 3000105
+[   33.385435] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> subscribe to IPSC 300010f
+[   33.385447] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> subscribe to IPSC 3000124
+[   33.385459] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> subscribe to IPSC 3000107
+[   33.385566] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> subscribe to IPSC 3000108
+[   33.385843] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> Subscribe property 300016a
+[   33.385854] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> Subscribe property 3000183
+[   33.386695] qcom-venus aa00000.video-codec: T2r5 error sid=40000002 type=0x1000005 id=244 flags=0x4 port=1
+[   33.386708] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000002 hdr=239 bytes=96 pkts=2
+[   33.386718] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000002 type=0x1000005 flags=0x4 pinfo=0x0 port=1 id=244 bytes=0 d0=0x0 d1=0x0
+[   33.386729] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000002 type=0x4000005 flags=0x4 pinfo=0x0 port=1 id=244 bytes=0 d0=0x0 d1=0x0
+[   33.386760] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   33.386772] qcom-venus aa00000.video-codec: T2r5 error sid=40000002 type=0x1000009 id=245 flags=0x4 port=1
+[   33.386782] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000002 hdr=240 bytes=96 pkts=2
+[   33.386792] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000002 type=0x1000009 flags=0x4 pinfo=0x0 port=1 id=245 bytes=0 d0=0x0 d1=0x0
+[   33.386804] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000002 type=0x4000004 flags=0x4 pinfo=0x0 port=1 id=245 bytes=0 d0=0x0 d1=0x0
+[   33.386828] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   33.386840] qcom-venus aa00000.video-codec: T2r5 error sid=40000002 type=0x1000009 id=245 flags=0x4 port=1
+[   33.386850] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000002 hdr=240 bytes=96 pkts=2
+[   33.386860] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000002 type=0x1000009 flags=0x4 pinfo=0x0 port=1 id=245 bytes=0 d0=0x0 d1=0x0
+[   33.386872] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000002 type=0x4000004 flags=0x4 pinfo=0x0 port=1 id=245 bytes=0 d0=0x0 d1=0x0
+[   33.386929] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   33.386942] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> Total Bin Buffer size requested HDR 1658880 RESIDUE 5529600
+[   33.386954] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> MACRO Total Bin Buffer size requested 6db000
+[   33.386965] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> 1st set of line buffers will be from mempool
+[   33.386978] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> Total Internal Scratch Buffer size requested ( 1280 X 720 ) a900
+[   33.386990] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> MACRO Total Internal Scratch Buffer size requested(1280 X 720) ac00
+[   33.387002] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> Total Internal Persist Buffer size requested 8a1d00
+[   33.387014] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000002:00> MACRO Total Internal Persist Buffer size requested 8a1d00
+[   38.392474] qcom-venus aa00000.video-codec: T2r5 error sid=40000002 type=0x1000006 id=246 flags=0x4 port=1
+[   38.392514] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000002 hdr=241 bytes=96 pkts=2
+[   38.392542] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000002 type=0x1000006 flags=0x4 pinfo=0x0 port=1 id=246 bytes=0 d0=0x0 d1=0x0
+[   38.392575] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000002 type=0x4000004 flags=0x4 pinfo=0x0 port=1 id=246 bytes=0 d0=0x0 d1=0x0
+[   38.392637] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   38.397092] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000002:00> used byte before DestroySession 0x3957e
+[   38.397111] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:3e> Start destroying ...
+[   38.397124] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000002:00> Commander Component is destroyed.
+[   38.397137] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000002:00> used byte after DestroySession 0x11ad4
+=== delay ===
+IVF 1280x720 records=60 coded=85 shown=60 hidden=25 sef=25(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+[pass 1] delay-qbuf=200ms pre-QBUF poll rc=0 revents=0
+FAIL stage=VIDIOC_QBUF errno=5 (Input/output error)
+rc=1
+[   39.580273] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000003 VP9 1280x720
+[   39.582463] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=40000003 persist=9268992 bin=5652480 line=247808
+[   39.584034] qcom-venus aa00000.video-codec: T2r5 START sid=40000003 port=1 scratch=3
+[   39.584095] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000002:00> HFI_CMD_OPEN: 40000003
+[   39.584108] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000002:00> used byte before CreateSession 0x11ad4
+[   39.584121] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000002:00> used byte after CreateSession 0x391be
+[   39.584134] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> HFI_PROP_SECURE: 0
+[   39.584148] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> HFI_PROP_DEC_DEFAULT_HEADER: 0
+[   39.584161] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> HFI_PROP_STAGE: 1
+[   39.584173] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> HFI_PROP_DECODE_ORDER_OUTPUT: 0
+[   39.584186] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> HFI_PROP_BUFFER_HOST_MAX_COUNT 32 port 1
+[   39.584959] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> subscribe to IPSC 3000103
+[   39.584988] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> subscribe to IPSC 3000105
+[   39.585016] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> subscribe to IPSC 300010f
+[   39.585043] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> subscribe to IPSC 3000124
+[   39.585071] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> subscribe to IPSC 3000107
+[   39.585099] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> subscribe to IPSC 3000108
+[   39.585126] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> Subscribe property 300016a
+[   39.585152] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> Subscribe property 3000183
+[   39.585296] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> Total Bin Buffer size requested HDR 1658880 RESIDUE 5529600
+[   39.586024] qcom-venus aa00000.video-codec: T2r5 error sid=40000003 type=0x1000005 id=266 flags=0x4 port=1
+[   39.586055] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000003 hdr=261 bytes=96 pkts=2
+[   39.586069] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000003 type=0x1000005 flags=0x4 pinfo=0x0 port=1 id=266 bytes=0 d0=0x0 d1=0x0
+[   39.586082] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000003 type=0x4000005 flags=0x4 pinfo=0x0 port=1 id=266 bytes=0 d0=0x0 d1=0x0
+[   39.586133] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   39.586150] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> MACRO Total Bin Buffer size requested 6db000
+[   39.586163] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> 1st set of line buffers will be from mempool
+[   39.586176] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> Total Internal Scratch Buffer size requested ( 1280 X 720 ) a900
+[   39.586191] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> MACRO Total Internal Scratch Buffer size requested(1280 X 720) ac00
+[   39.586204] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> Total Internal Persist Buffer size requested 8a1d00
+[   39.586218] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000003:00> MACRO Total Internal Persist Buffer size requested 8a1d00
+[   39.786622] qcom-venus aa00000.video-codec: T2r5 error sid=40000003 type=0x1000006 id=267 flags=0x4 port=1
+[   39.786646] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000003 hdr=262 bytes=96 pkts=2
+[   39.786659] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000003 type=0x1000006 flags=0x4 pinfo=0x0 port=1 id=267 bytes=0 d0=0x0 d1=0x0
+[   39.786673] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000003 type=0x4000004 flags=0x4 pinfo=0x0 port=1 id=267 bytes=0 d0=0x0 d1=0x0
+[   39.786702] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   39.791198] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> used byte before DestroySession 0x3957e
+[   39.791215] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:3e> Start destroying ...
+[   39.791232] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> Commander Component is destroyed.
+[   39.791248] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> used byte after DestroySession 0x11ad4
+=== full ===
+IVF 1920x1080 records=60 coded=85 shown=60 hidden=25 sef=25(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+FAIL stage=no POLLPRI for SOURCE_CHANGE
+rc=1
+[   42.503921] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000004 VP9 1920x1088
+[   42.506099] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=40000004 persist=9268992 bin=12533760 line=389888
+[   42.509306] qcom-venus aa00000.video-codec: T2r5 START sid=40000004 port=1 scratch=3
+[   42.509645] qcom-venus aa00000.video-codec: T2r5 QBUF sid=40000004 type=1 index=0 size=1568768 used=68341
+[   42.509941] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> HFI_CMD_POWER_COLLAPSE
+[   42.509968] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> HFI_PROP_DEBUG_CONFIG: 0
+[   42.509994] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[   42.510020] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[   42.510046] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> HFI_CMD_OPEN: 40000004
+[   42.510072] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> used byte before CreateSession 0x11ad4
+[   42.510097] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000003:00> used byte after CreateSession 0x391be
+[   42.510123] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> HFI_PROP_SECURE: 0
+[   42.510149] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> HFI_PROP_DEC_DEFAULT_HEADER: 0
+[   42.510174] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> HFI_PROP_STAGE: 2
+[   42.510200] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> HFI_PROP_DECODE_ORDER_OUTPUT: 0
+[   42.510225] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> HFI_PROP_BUFFER_HOST_MAX_COUNT 32 port 1
+[   42.510251] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> subscribe to IPSC 3000103
+[   42.510277] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> subscribe to IPSC 3000105
+[   42.510302] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> subscribe to IPSC 300010f
+[   42.510328] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> subscribe to IPSC 3000124
+[   42.510354] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> subscribe to IPSC 3000107
+[   42.510379] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> subscribe to IPSC 3000108
+[   42.510405] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> Subscribe property 300016a
+[   42.510430] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> Subscribe property 3000183
+[   42.510660] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> Total Bin Buffer size requested HDR 3760128 RESIDUE 12533760
+[   42.510688] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> MACRO Total Bin Buffer size requested f8a000
+[   42.510714] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> 1st set of line buffers will be from mempool
+[   42.511472] qcom-venus aa00000.video-codec: T2r5 error sid=40000004 type=0x1000005 id=291 flags=0x4 port=1
+[   42.511486] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000004 hdr=285 bytes=96 pkts=2
+[   42.511497] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000004 type=0x1000005 flags=0x4 pinfo=0x0 port=1 id=291 bytes=0 d0=0x0 d1=0x0
+[   42.511508] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000004 type=0x4000005 flags=0x4 pinfo=0x0 port=1 id=291 bytes=0 d0=0x0 d1=0x0
+[   42.511542] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   42.511553] qcom-venus aa00000.video-codec: T2r5 error sid=40000004 type=0x1000009 id=292 flags=0x4 port=1
+[   42.511563] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000004 hdr=286 bytes=96 pkts=2
+[   42.511573] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000004 type=0x1000009 flags=0x4 pinfo=0x0 port=1 id=292 bytes=0 d0=0x0 d1=0x0
+[   42.511584] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000004 type=0x4000004 flags=0x4 pinfo=0x0 port=1 id=292 bytes=0 d0=0x0 d1=0x0
+[   42.511608] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   42.511619] qcom-venus aa00000.video-codec: T2r5 error sid=40000004 type=0x1000009 id=292 flags=0x4 port=1
+[   42.511629] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000004 hdr=286 bytes=96 pkts=2
+[   42.511638] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000004 type=0x1000009 flags=0x4 pinfo=0x0 port=1 id=292 bytes=0 d0=0x0 d1=0x0
+[   42.511650] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000004 type=0x4000004 flags=0x4 pinfo=0x0 port=1 id=292 bytes=0 d0=0x0 d1=0x0
+[   42.511672] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   42.511686] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> Total Internal Scratch Buffer size requested ( 1920 X 1088 ) fc00
+[   42.511700] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> MACRO Total Internal Scratch Buffer size requested(1920 X 1088) fd00
+[   42.511713] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> Total Internal Persist Buffer size requested 8a1d00
+[   42.511726] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:CmdDec:vp9d:40000004:00> MACRO Total Internal Persist Buffer size requested 8a1d00
+[   47.516432] qcom-venus aa00000.video-codec: T2r5 error sid=40000004 type=0x1000006 id=293 flags=0x4 port=1
+[   47.516474] qcom-venus aa00000.video-codec: T2r6 err_msg sid=40000004 hdr=287 bytes=96 pkts=2
+[   47.516503] qcom-venus aa00000.video-codec: T2r6 err_pkt[0] sid=40000004 type=0x1000006 flags=0x4 pinfo=0x0 port=1 id=293 bytes=0 d0=0x0 d1=0x0
+[   47.516538] qcom-venus aa00000.video-codec: T2r6 err_pkt[1] sid=40000004 type=0x4000004 flags=0x4 pinfo=0x0 port=1 id=293 bytes=0 d0=0x0 d1=0x0
+[   47.516602] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[   47.521250] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000004:00> used byte before DestroySession 0x3957e
+[   47.521269] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:WrkDec:vp9d:40000001:3e> Start destroying ...
+[   47.521283] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000004:00> Commander Component is destroyed.
+[   47.521297] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 <VFW_L:HostDr:vp9d:40000004:00> used byte after DestroySession 0x11ad4
+=== quiet ===
+IVF 640x360 records=60 coded=85 shown=60 hidden=25 sef=25(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+[pass 1] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=57 eos_ev=1 matched=60 mismatches=0 elapsed=740ms
+PASS codec=vp9 res=640x360 mode=sef frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+rc=0
+=== h264 ===
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 1] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 1] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=167ms
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 2] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 2] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=167ms
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 3] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 3] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=172ms
+PASS multiframe 24 frames x3 runs differing bytes=0
+PASS ffmpeg h264_v4l2m2m bit-exact: /root/m14-s3r1/m14-h264/test_640x360.mp4 (60 frames)
+PASS gst v4l2h264dec: /root/m14-s3r1/m14-h264/test_640x360.mp4 (raw NV12 dumped to /root/m14-s3r1/m14-h264/test_640x360.gst.nv12)
+PASS ffmpeg h264_v4l2m2m bit-exact: /root/m14-s3r1/m14-h264/test_1280x720.mp4 (60 frames)
+PASS gst v4l2h264dec: /root/m14-s3r1/m14-h264/test_1280x720.mp4 (raw NV12 dumped to /root/m14-s3r1/m14-h264/test_1280x720.gst.nv12)
+=== All T3 H.264 8-bit CLI checks passed ===

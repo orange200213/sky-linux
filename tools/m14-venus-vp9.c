@@ -14,7 +14,7 @@
  *   venus-vp9 <dev> <clip.ivf> <ref.nv12> <w> <h> \
  *             [--frames N] [--passes N] [--mode ip|altref|sef|multi_fbd] \
  *             [--expect-reject] [--require-sef] [--require-multi-shown] \
- *             [--inspect-only]
+ *             [--delay-qbuf-ms N] [--inspect-only]
  *   venus-vp9 --inspect-only <clip.ivf> [--require-sef] [--require-multi-shown]
  *
  * Cross-compile (self-contained, static ARM64):
@@ -799,7 +799,8 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 				    uint8_t (*ref_hashes)[32],
 				    unsigned int expected_out,
 				    unsigned int vis_w, unsigned int vis_h,
-				    unsigned int pass)
+				    unsigned int pass,
+				    unsigned int delay_qbuf_ms)
 {
 	struct v4l2_capability caps = {};
 	struct v4l2_event_subscription sub_sc = { .type = V4L2_EVENT_SOURCE_CHANGE };
@@ -843,13 +844,29 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 	ns = allocate(fd, out, 4, src);
 	check(ns >= 2, "too few OUTPUT buffers");
 	check(src[0].length >= clip->frames[0].size, "OUTPUT buffer too small for frame 0");
-	memcpy(src[0].data, clip->frames[0].data, clip->frames[0].size);
-	queue_buf(fd, out, 0, src[0].length, clip->frames[0].size, FRAME_STEP_US);
-	out_in_flight[0] = 1;
-	next_in = 1;
 
 	t0 = now_ms();
-	IO(fd, VIDIOC_STREAMON, &out);
+	if (delay_qbuf_ms > 0) {
+		/* Start OUTPUT before queuing frame 0 to isolate HFI CMD_START from input data. */
+		struct pollfd p = { .fd = fd, .events = POLLPRI | POLLERR };
+		int rc;
+
+		IO(fd, VIDIOC_STREAMON, &out);
+		rc = poll(&p, 1, (int)delay_qbuf_ms);
+		printf("[pass %u] delay-qbuf=%ums pre-QBUF poll rc=%d revents=%#x\n",
+		       pass, delay_qbuf_ms, rc, (unsigned int)p.revents);
+		check(!(p.revents & POLLERR), "POLLERR after STREAMON(OUT) before first QBUF");
+		memcpy(src[0].data, clip->frames[0].data, clip->frames[0].size);
+		queue_buf(fd, out, 0, src[0].length, clip->frames[0].size, FRAME_STEP_US);
+		out_in_flight[0] = 1;
+		next_in = 1;
+	} else {
+		memcpy(src[0].data, clip->frames[0].data, clip->frames[0].size);
+		queue_buf(fd, out, 0, src[0].length, clip->frames[0].size, FRAME_STEP_US);
+		out_in_flight[0] = 1;
+		next_in = 1;
+		IO(fd, VIDIOC_STREAMON, &out);
+	}
 
 	/* Wait for initial SOURCE_CHANGE (PSC). */
 	deadline = now_ms() + 5000;
@@ -1120,7 +1137,7 @@ static void usage(const char *prog)
 		"Usage:\n"
 		"  %s <dev> <clip.ivf> <ref.nv12> <w> <h> [--frames N] [--passes N]\n"
 		"     [--mode ip|altref|sef|multi_fbd] [--expect-reject]\n"
-		"     [--require-sef] [--require-multi-shown] [--inspect-only]\n"
+		"     [--require-sef] [--require-multi-shown] [--delay-qbuf-ms N] [--inspect-only]\n"
 		"  %s --inspect-only <clip.ivf> [--frames N] [--require-sef] [--require-multi-shown]\n",
 		prog, prog);
 	exit(EXIT_FAILURE);
@@ -1130,7 +1147,7 @@ int main(int argc, char **argv)
 {
 	const char *dev = NULL, *ivf_path = NULL, *ref_path = NULL, *mode = NULL;
 	unsigned int vis_w = 0, vis_h = 0, max_frames = 0, passes = 1;
-	unsigned int expected_out = 0, total_matched = 0;
+	unsigned int expected_out = 0, total_matched = 0, delay_qbuf_ms = 0;
 	int expect_reject = 0, inspect_only = 0;
 	int require_sef = 0, require_multi_shown = 0;
 	int arg_start = 6;
@@ -1169,6 +1186,8 @@ int main(int argc, char **argv)
 			require_sef = 1;
 		} else if (strcmp(argv[i], "--require-multi-shown") == 0) {
 			require_multi_shown = 1;
+		} else if (strcmp(argv[i], "--delay-qbuf-ms") == 0 && i + 1 < argc) {
+			delay_qbuf_ms = (unsigned int)strtoul(argv[++i], NULL, 10);
 		} else {
 			usage(argv[0]);
 		}
@@ -1234,7 +1253,7 @@ int main(int argc, char **argv)
 			sleep(3);
 		}
 		total_matched += run_decode_pass(dev, &clip, ref_hashes, expected_out,
-						 vis_w, vis_h, p);
+						 vis_w, vis_h, p, delay_qbuf_ms);
 	}
 
 	if (passes == 1 && expected_out == 1) {

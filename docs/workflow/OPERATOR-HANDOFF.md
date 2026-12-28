@@ -160,7 +160,10 @@ wsl.exe -d debian-trixie -- bash -c 'ssh-keygen -f /root/.ssh/known_hosts_sky -R
 - **HEVC**：设计留档（`docs/m14-video/HEVC8-DESIGN.md`），固件有 SKU fuse 检查串（`HEVC is not supported in this core`，未实测），上限 1080p；**AV1 固件不支持**；VP9/HEVC 10-bit 均不做。
 - **Firefox 卡顿经验**：1.1 GB 内存 + zram 会 swap 风暴；3.3 GB 恢复后流畅；Firefox GL/WebRender 曾报 `Couldn't sanitize GL_RENDERER "FD613"`（Mesa 26.3.3 后较好）；排查看 `free -m`/`vmstat 1 3`/`top`/`xsession-errors`；Firefox 占用 `/dev/video1` 说明在硬解（`runtime_status=active`、`T2r5` 行，需 trace_probe 或观察 `/proc/<pid>/fd`）。
 
-## 9. 当前进度（2026-12-28 11:55）
+## 9. 当前进度（2026-12-28 S3-r1）
+VP9 S3-r1 诊断通过，S3 仍阻塞。#91（0030）实测 720p/1080p BIN 分别短缺 1,536,000/3,760,128 B，720p 首包前 START 已报资源不足。640×360 和 H.264 回归通过。下一步按 S3-r2 交付 0031 单独修正 BIN。
+设备当前运行 #91，trace_probe=N，素材和脚本在 /root/m14-s3r1。后续用 reboot -f → Android → adb reboot bootloader → fastboot boot。详见 briefs/M14-T5-vp9-s3-r2.md。
+
 ### 已完成并验收
 - M1–M13（启动/显示/触摸/USB/供电/ADSP/WiFi/BT/音频/GPU/挂起等，见 `README.md` 与各 handoff）。
 - **M14 H.264 8-bit**：Venus Gen2 单帧/多帧/多会话热复用+冷唤醒位精确；Debian ffmpeg、mpv、GStreamer、Firefox（rpi-ffmpeg + DRM_PRIME）均已验收；3.3 GB RAM + zram。
@@ -170,8 +173,8 @@ wsl.exe -d debian-trixie -- bash -c 'ssh-keygen -f /root/.ssh/known_hosts_sky -R
 - **VP9 阶段 3 首轮验收未通过**：新生成的 1280×720 / 1920×1080 SEF 素材通过软件 reference 生成与 IVF `--require-sef` 检查，但设备在 HFI START 返回错误 `type=0x1000005 flags=0x4`，未到 SOURCE_CHANGE。rpi-ffmpeg / 系统 FFmpeg 0 帧；Firefox 尝试 V4L2/DRM_PRIME 后退回软件 VP9；mpv 的硬解尝试也退回软件。失败后 640×360 VP9 仍通过，H.264 multiframe / FFmpeg / GStreamer 回归全 PASS。没有 SYS_ERROR、WD_TIMEOUT 或挂死。详见 `docs/workflow/reviews/M14-T5-vp9-s3-review.md` 与 `docs/m14-video/logs/20261228-1155-t5-vp9-s3-operator-verify.txt`。
 - 构建 0029 的 boot SHA-256：`e33cbf5a2f6799b5806dcf6a416d6997d7caffdcb680d4c5cff0f6478abfa710`；备份 `backup/m14/20261228-vp9-s2/`。
 
-### 当前设备与下一步
-- 设备当前运行 0029 内核（`Linux sky 7.3.0-sky #90`）+ T4-rpi rootfs；启动方式为 `fastboot boot`，没有刷写 boot；`trace_probe=N`。上机确认 `H264 VP90`、`vp9_profile max=0`、Firefox `v4l2test` 支持 VP9。
+### S3 首轮历史状态（已由 r1 更新）
+- 首轮设备运行 0029 内核（`Linux sky 7.3.0-sky #90`）+ T4-rpi rootfs；启动方式为 `fastboot boot`，没有刷写 boot；`trace_probe=N`。上机确认 `H264 VP90`、`vp9_profile max=0`、Firefox `v4l2test` 支持 VP9。
 - `/tmp/m14-vp9-s3` 内有 720p/1080p IVF、WebM、NV12 reference 与测试日志；`/tmp/m14-t5/venus-vp9` SHA 与仓库二进制一致。设备测试结束后无 Firefox/测试进程，`trace_probe=N`。
 - 下一步：把 S3 HFI START 错误和 Firefox/FFmpeg 证据交给 Gemini 定位。若确认需改内核，提交 0030 最小 VP9 Gen2 修复；之后重做 720p/1080p 直接解码、FFmpeg/Firefox 与 H.264 回归。DRC 保持独立范围。
 - 可选后续仍包括：VP9 DRC（PSC coded 尺寸超初始 S_FMT 的动态重分配）、HEVC 8-bit SKU fuse 实测、编码、seek/功耗测试。

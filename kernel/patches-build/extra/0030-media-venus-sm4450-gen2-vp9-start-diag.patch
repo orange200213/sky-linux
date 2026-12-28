@@ -1,0 +1,162 @@
+From: SM4450 Venus Gen2 <dev@localhost>
+Subject: [PATCH] media: venus: sm4450: add bounded Gen2 startup FWDBG and error reply diagnostics
+
+Add strictly bounded, trace_probe-gated diagnostics for SM4450 HFI Gen2
+session startup failures (e.g., 720p/1080p VP9 CMD_START flags=0x4):
+
+- core.h / hfi_venus.c / hfi_gen2_dec.c:
+  * Arm a per-session bounded quota (64 messages) on venus_core when a
+    Gen2 decoder session opens with trace_probe=Y, so startup FWDBG
+    diagnostics (such as firmware buffer size requests and attach errors)
+    are not dropped by dev_info_ratelimited() before falling back to the
+    existing ratelimited logger. Strip leading/trailing CR/LF from Gen2
+    FWDBG lines so <VFW_L:...> stays on the T2r6 FWDBG line.
+- hfi_gen2_dec.c:
+  * Before decode_reply() returns on a firmware error packet under
+    trace_probe=Y, safely dump the offending message header and up to 16
+    sibling packets (type, flags, payload_info, port, id, payload bytes,
+    and first two u32 payload words), validating every packet boundary
+    and capping to 8 error dumps per session.
+
+Error return propagation, teardown/recovery paths, legacy HFI 1xx/4xx,
+and silent trace_probe=N behavior are unchanged.
+---
+--- a/drivers/media/platform/qcom/venus/core.h
++++ b/drivers/media/platform/qcom/venus/core.h
+@@ -191,6 +191,7 @@
+  * @dump_core:	a flag indicating that a core dump is required
+  * @ocs:	OF changeset pointer
+  * @trace_init: trace the initial SM4450 firmware handshake
++ * @gen2_fwdbg_budget: bounded startup FWDBG log quota under trace_probe
+  * @hwmode_dev:	a flag indicating that HW_CTRL_TRIGGER is used in clock driver
+  */
+ struct venus_core {
+@@ -253,6 +254,7 @@
+ 	unsigned long dump_core;
+ 	struct of_changeset *ocs;
+ 	bool trace_init;
++	atomic_t gen2_fwdbg_budget;
+ 	bool hwmode_dev;
+ };
+ 
+--- a/drivers/media/platform/qcom/venus/hfi_venus.c
++++ b/drivers/media/platform/qcom/venus/hfi_venus.c
+@@ -1246,13 +1246,29 @@
+ 			const u32 *data = packet;
+ 
+ 			if (data[0] > 16 && data[0] <= IFACEQ_VAR_HUGE_PKT_SIZE) {
+-				if (venus_trace_enabled(hdev->core))
+-					dev_info_ratelimited(dev, "T2r6 FWDBG lvl=%#x %.*s",
+-							     data[1], (int)data[0] - 16,
+-							     (const char *)(data + 4));
+-				else
+-					dev_dbg(dev, VDBGFW "%.*s", (int)data[0] - 16,
+-						(const char *)(data + 4));
++				const char *msg = (const char *)(data + 4);
++				int len = (int)data[0] - 16;
++
++				if (venus_trace_enabled(hdev->core)) {
++					while (len > 0 && (*msg == '\n' || *msg == '\r')) {
++						msg++;
++						len--;
++					}
++					while (len > 0 && (msg[len - 1] == '\n' ||
++							   msg[len - 1] == '\r' ||
++							   msg[len - 1] == '\0'))
++						len--;
++					if (len > 0) {
++						if (atomic_dec_if_positive(&hdev->core->gen2_fwdbg_budget) >= 0)
++							dev_info(dev, "T2r6 FWDBG lvl=%#x %.*s\n",
++								 data[1], len, msg);
++						else
++							dev_info_ratelimited(dev, "T2r6 FWDBG lvl=%#x %.*s\n",
++									     data[1], len, msg);
++					}
++				} else {
++					dev_dbg(dev, VDBGFW "%.*s", len, msg);
++				}
+ 			}
+ 			continue;
+ 		}
+--- a/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
++++ b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+@@ -137,6 +137,7 @@
+ 	bool input_queued;
+ 	unsigned int tx_count;
+ 	unsigned int rx_count;
++	unsigned int err_dumps;
+ };
+ 
+ static_assert(VP9_PERSIST_SIZE == 9268992U);
+@@ -397,9 +398,11 @@
+ 	inst->session_error = false;
+ 	inst->error = 0;
+ 
+-	if (venus_trace_enabled(inst->core))
++	if (venus_trace_enabled(inst->core)) {
++		atomic_set(&inst->core->gen2_fwdbg_budget, 64);
+ 		dev_info(inst->core->dev, "T2r5 OPEN sid=%x %s %ux%u\n",
+ 			 sid, vp9 ? "VP9" : "AVC", dec->width, dec->height);
++	}
+ 	ret = send_cmd(inst, CMD_OPEN, 0, PAY_U32, &sid, sizeof(sid));
+ 	if (!ret)
+ 		ret = prop(inst, PROP_CODEC, 0, PAY_ENUM,
+@@ -817,6 +820,50 @@
+ 	return 0;
+ }
+ 
++static void dump_error_reply(struct venus_inst *inst,
++			     const struct venus_gen2_header *hdr)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	const void *pos = hdr + 1;
++	u32 left, count, j;
++
++	if (!venus_trace_enabled(inst->core) || dec->err_dumps >= 8)
++		return;
++	if (hdr->size < sizeof(*hdr))
++		return;
++
++	dec->err_dumps++;
++	left = hdr->size - sizeof(*hdr);
++	count = min_t(u32, hdr->num_packets, 16U);
++	dev_info(inst->core->dev,
++		 "T2r6 err_msg sid=%x hdr=%u bytes=%u pkts=%u\n",
++		 inst->gen2_id, hdr->header_id, hdr->size, hdr->num_packets);
++
++	for (j = 0; j < count; j++) {
++		const struct venus_gen2_packet *p = pos;
++		u32 bytes, d0 = 0, d1 = 0;
++
++		if (left < sizeof(*p) || p->size < sizeof(*p) ||
++		    !IS_ALIGNED(p->size, 4) || p->size > left) {
++			dev_info(inst->core->dev,
++				 "T2r6 err_pkt[%u] sid=%x truncated left=%u\n",
++				 j, inst->gen2_id, left);
++			break;
++		}
++		bytes = p->size - sizeof(*p);
++		if (bytes >= sizeof(u32))
++			memcpy(&d0, p + 1, sizeof(d0));
++		if (bytes >= 2 * sizeof(u32))
++			memcpy(&d1, (const u8 *)(p + 1) + sizeof(u32), sizeof(d1));
++		dev_info(inst->core->dev,
++			 "T2r6 err_pkt[%u] sid=%x type=%#x flags=%#x pinfo=%#x port=%u id=%u bytes=%u d0=%#x d1=%#x\n",
++			 j, inst->gen2_id, p->type, p->flags, p->payload_info,
++			 p->port, p->packet_id, bytes, d0, d1);
++		left -= p->size;
++		pos += p->size;
++	}
++}
++
+ /* Validate the whole batch before returning any userspace buffer. */
+ static int decode_reply(struct venus_inst *inst, const struct venus_gen2_header *hdr)
+ {
+@@ -844,6 +891,7 @@
+ 					    "T2r5 error sid=%x type=%#x id=%u flags=%#x port=%u\n",
+ 					    inst->gen2_id, pkt->type, pkt->packet_id,
+ 					    pkt->flags, pkt->port);
++			dump_error_reply(inst, hdr);
+ 			return (pkt->flags & FW_SYSTEM_ERROR) || pkt->type >> 24 == 5 ?
+ 				-EHOSTDOWN : -EIO;
+ 		}
