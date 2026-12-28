@@ -1,6 +1,6 @@
 # M15 · Redmi 12 5G 的传感器与屏幕方向
 
-2026-12-28 · Linux 7.3.0-sky #93，Debian arm64。**T1 发现验收通过。** R1 临时 DT + fastrpc.ko + R4 listener 干净启动可发现 accel、mag、ambient_light，未固化，未测采样。[T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [R4](../workflow/reviews/M15-T1-r4-review.md) · [R5 验收](../workflow/reviews/M15-T1-r5-review.md) · [下一轮 T2](../workflow/briefs/M15-T2-accel.md)
+2026-12-28 · Linux 7.3.0-sky #93，Debian arm64。**T1 发现与 T2 加速度采样、六面验收通过。** 仍需 R1 临时 DT + fastrpc.ko + R4 listener 手动初始化。[T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [R4](../workflow/reviews/M15-T1-r4-review.md) · [R5](../workflow/reviews/M15-T1-r5-review.md) · [T2 实测](../workflow/reviews/M15-T2-review.md) · [下一轮 T3](../workflow/briefs/M15-T3-orientation.md)
 
 ## 1. 目标和优先级
 
