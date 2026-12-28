@@ -1,6 +1,6 @@
 # M15 · Redmi 12 5G 的传感器与屏幕方向
 
-2026-12-29 · Linux 7.3.0-sky #93，Debian arm64。**T1 至 T3 通过。T4-A 光感明暗实测 3/3，待补全 CSV 并修正离线判定。T4-B 测磁场，显示及触控联动留到 T5。** 仍需 R1 临时 DT + fastrpc.ko + R4 listener 手动初始化。[T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [R4](../workflow/reviews/M15-T1-r4-review.md) · [R5](../workflow/reviews/M15-T1-r5-review.md) · [T2](../workflow/reviews/M15-T2-review.md) · [T3](../workflow/reviews/M15-T3-review.md) · [T4-A](../workflow/reviews/M15-T4-A-review.md) · [下一轮 T4-A-R1](../workflow/briefs/M15-T4-A-r1-als.md)
+2026-12-29 · Linux 7.3.0-sky #93，Debian arm64。**T1 至 T3 通过。T4-A 光感明暗实测 3/3，R1 六字段采样和离线判定已通过。T4-B 测磁场，显示及触控联动留到 T5。** 仍需 R1 临时 DT + fastrpc.ko + R4 listener 手动初始化。[T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [R4](../workflow/reviews/M15-T1-r4-review.md) · [R5](../workflow/reviews/M15-T1-r5-review.md) · [T2](../workflow/reviews/M15-T2-review.md) · [T3](../workflow/reviews/M15-T3-review.md) · [T4-A](../workflow/reviews/M15-T4-A-review.md) · [T4-A-R1](../workflow/reviews/M15-T4-A-r1-review.md) · [下一轮 T4-B](../workflow/briefs/M15-T4-B-mag.md)
 
 ## 1. 目标和优先级
 

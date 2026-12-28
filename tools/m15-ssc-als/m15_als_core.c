@@ -85,6 +85,18 @@ const char *m15a_status_name(uint8_t st)
 	}
 }
 
+const char *m15a_meta_state_name(enum m15a_meta_state st)
+{
+	switch (st) {
+	case M15A_META_LIVE_OBSERVED_YES: return "LIVE_OBSERVED_YES";
+	case M15A_META_LIVE_OBSERVED_NO: return "LIVE_OBSERVED_NO";
+	case M15A_META_CSV_HEADER_YES: return "CSV_HEADER_CLAIMED_YES";
+	case M15A_META_CSV_HEADER_NO: return "CSV_HEADER_CLAIMED_NO";
+	case M15A_META_UNVERIFIED:
+	default: return "UNVERIFIED";
+	}
+}
+
 uint64_t m15a_detect_tick_hz(const char **out_source)
 {
 #if defined(__aarch64__)
@@ -99,7 +111,7 @@ uint64_t m15a_detect_tick_hz(const char **out_source)
 #endif
 	if (out_source)
 		*out_source = "OFFLINE_FALLBACK_19200000";
-	return 19200000ULL;
+	return UINT64_C(19200000);
 }
 
 /* ---------- Minimal Protobuf writer / reader ---------- */
@@ -267,10 +279,6 @@ int m15a_encode_on_change_req_pb(const struct m15a_suid *suid,
 				 uint8_t *out, size_t cap, size_t *out_len)
 {
 	if (!suid || !out || !out_len) return -EINVAL;
-	/*
-	 * Byte-verified from sensors.ssc.so @ 0x4693c..0x469c8:
-	 * ON_CHANGE request uses msg_id=514 (0x202) and empty sns_std_request.
-	 */
 	return encode_client_req(suid, M15A_SNS_STD_SENSOR_MSGID_ON_CHANGE_CFG,
 				 NULL, 0u, out, cap, out_len);
 }
@@ -391,7 +399,7 @@ static enum m15a_rc discover_ep(struct m15a_transport *tr, int64_t dl,
 	}
 }
 
-/* ---------- Discovery + BU27030 attribute gate ---------- */
+/* ---------- Discovery + BU27030 attribute gate (unchanged from T4-A) ---------- */
 
 static bool parse_als_attrs(const uint8_t *b, size_t l, struct m15a_target *t)
 {
@@ -502,7 +510,6 @@ enum m15a_rc m15a_discover_and_verify_als(struct m15a_transport *tr_suid,
 	rx = malloc(M15A_RECV_BUF_SIZE);
 	if (!rx) return M15A_RC_TRANSPORT;
 
-	/* Step 1: Dynamic SUID lookup for "ambient_light" */
 	pbw_init(&w, inner, sizeof(inner));
 	pbw_len(&w, 1u, "ambient_light", 13u);
 	pbw_tag(&w, 2u, 0u); pbw_varint(&w, 0u);
@@ -590,7 +597,6 @@ suid_end:
 	if (lk_act) send_del_lookup(tr_suid);
 	if (rc != M15A_RC_OK) { free(rx); return rc; }
 
-	/* Step 2: One-shot SNS_STD_ATTR_REQ (1, register_updates=0) */
 	lk_act = false; hcid = false; cid = 0;
 	pbw_init(&w, inner, sizeof(inner));
 	pbw_tag(&w, 2u, 0u); pbw_varint(&w, 0u);
@@ -666,10 +672,6 @@ suid_end:
 
 attr_check:
 	if (rc == M15A_RC_OK) {
-		/*
-		 * Note: PHYSICAL_SENSOR (attr 21) is NOT required because real R5 BU27030
-		 * omits it; only reject if explicitly present and false.
-		 */
 		if (strcmp(out_target->name, "rohm_bu27030") != 0 ||
 		    strcmp(out_target->vendor, "Rohm") != 0 ||
 		    strcmp(out_target->type, "ambient_light") != 0 ||
@@ -691,7 +693,7 @@ attr_end:
 	return rc;
 }
 
-/* ---------- Marker file tailing (independent SSH action markers) ---------- */
+/* ---------- Marker file tailing ---------- */
 
 static void poll_marker_file(const char *path, long *offset, int64_t start_ns, int64_t now_ns,
 			     struct m15a_marker *markers, size_t *n_markers)
@@ -731,7 +733,7 @@ static void poll_marker_file(const char *path, long *offset, int64_t start_ns, i
 	fclose(fp);
 }
 
-/* ---------- Layer 1 explicit disable + drain ---------- */
+/* ---------- Layer 1 explicit disable + drain (unchanged) ---------- */
 
 static void disable_and_drain(struct m15a_transport *tr, const struct m15a_endpoint *ep,
 			      const struct m15a_suid *suid, uint64_t cid, bool hcid,
@@ -794,61 +796,99 @@ static void disable_and_drain(struct m15a_transport *tr, const struct m15a_endpo
 /* ---------- Summary stats computation ---------- */
 
 static void compute_als_stats(const struct m15a_sample *samples, size_t n_samples,
-			      size_t n_markers, int64_t start_ns, int64_t end_ns,
+			      const struct m15a_marker *markers, size_t n_markers,
+			      int64_t start_ns, int64_t end_ns,
 			      struct m15a_summary *s)
 {
 	size_t i;
 
 	s->valid_events = n_samples;
 	s->data_received = (n_samples > 0);
-	s->unit_hal_verified = true; /* Verified offline from sensors.ssc.so @ 0x555cc */
 	s->marker_count = n_markers;
 	s->high_accuracy_events = 0;
 	s->ts_backward_count = 0;
 	s->ts_duplicate_count = 0;
+	s->host_ts_backward_count = 0;
+	s->min_data_count = 0;
+	s->max_data_count = 0;
 	memset(s->status_counts, 0, sizeof(s->status_counts));
 	s->steady_silence_max_ms = 0.0;
 	s->session_elapsed_ms = (end_ns >= start_ns) ? (double)(end_ns - start_ns) / 1e6 : 0.0;
+	s->lux_stats_high_acc_only = false;
+	s->initial_lux = s->final_lux = s->min_lux = s->max_lux = s->relative_span_lux = 0.0;
+	s->ratio_computable = false;
+	s->relative_ratio = 0.0;
 
-	if (n_samples == 0)
+	for (i = 1; i < n_markers; i++) {
+		if (markers[i].host_mono_ns < markers[i - 1u].host_mono_ns)
+			s->host_ts_backward_count++;
+	}
+
+	if (n_samples == 0) {
+		s->high_acc_received = false;
 		return;
+	}
 
 	s->first_event_ms = (samples[0].host_mono_ns >= start_ns)
 				    ? (double)(samples[0].host_mono_ns - start_ns) / 1e6
 				    : 0.0;
-	s->initial_lux = (double)samples[0].lux_raw;
-	s->final_lux = (double)samples[n_samples - 1u].lux_raw;
-	s->min_lux = s->max_lux = s->initial_lux;
 
 	for (i = 0; i < n_samples; i++) {
-		double lx = (double)samples[i].lux_raw;
+		if (i == 0 || samples[i].data_count < s->min_data_count)
+			s->min_data_count = samples[i].data_count;
+		if (i == 0 || samples[i].data_count > s->max_data_count)
+			s->max_data_count = samples[i].data_count;
 		if (samples[i].status < 4u)
 			s->status_counts[samples[i].status]++;
 		if (samples[i].status == 3u)
 			s->high_accuracy_events++;
-		if (lx < s->min_lux) s->min_lux = lx;
-		if (lx > s->max_lux) s->max_lux = lx;
 
 		if (i > 0) {
 			if (samples[i].dsp_ts_ticks < samples[i - 1u].dsp_ts_ticks)
 				s->ts_backward_count++;
 			else if (samples[i].dsp_ts_ticks == samples[i - 1u].dsp_ts_ticks)
 				s->ts_duplicate_count++;
-			double gap_ms = (double)(samples[i].host_mono_ns - samples[i - 1u].host_mono_ns) / 1e6;
-			if (gap_ms > s->steady_silence_max_ms)
-				s->steady_silence_max_ms = gap_ms;
+			if (samples[i].host_mono_ns < samples[i - 1u].host_mono_ns)
+				s->host_ts_backward_count++;
+			else {
+				double gap_ms = (double)(samples[i].host_mono_ns - samples[i - 1u].host_mono_ns) / 1e6;
+				if (gap_ms > s->steady_silence_max_ms)
+					s->steady_silence_max_ms = gap_ms;
+			}
 		}
 	}
-	/* Trailing silence from last event until session end (normal for steady ON_CHANGE!) */
 	if (end_ns > samples[n_samples - 1u].host_mono_ns) {
 		double tail_ms = (double)(end_ns - samples[n_samples - 1u].host_mono_ns) / 1e6;
 		if (tail_ms > s->steady_silence_max_ms)
 			s->steady_silence_max_ms = tail_ms;
 	}
 
+	s->high_acc_received = (s->high_accuracy_events > 0);
+	s->lux_stats_high_acc_only = s->high_acc_received;
+
+	bool first_lx = true;
+	for (i = 0; i < n_samples; i++) {
+		if (s->lux_stats_high_acc_only && samples[i].status != 3u)
+			continue;
+		double lx = (double)samples[i].data[0];
+		if (first_lx) {
+			s->initial_lux = s->min_lux = s->max_lux = lx;
+			first_lx = false;
+		}
+		s->final_lux = lx;
+		if (lx < s->min_lux) s->min_lux = lx;
+		if (lx > s->max_lux) s->max_lux = lx;
+	}
+
 	s->relative_span_lux = s->max_lux - s->min_lux;
-	s->relative_ratio = (s->min_lux > 0.01) ? (s->max_lux / s->min_lux)
-						: (s->max_lux > 0.01 ? 999.0 : 1.0);
+	if (s->min_lux > 0.0) {
+		s->ratio_computable = true;
+		s->relative_ratio = s->max_lux / s->min_lux;
+	} else {
+		/* Zero or negative denominator: never substitute a fake 999x placeholder */
+		s->ratio_computable = false;
+		s->relative_ratio = 0.0;
+	}
 }
 
 /* ---------- Bounded ON_CHANGE live capture ---------- */
@@ -876,9 +916,13 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 	*out_samples = 0;
 	*out_markers = 0;
 	memset(summary, 0, sizeof(*summary));
+	summary->csv_version = 2;
 	snprintf(summary->source_label, sizeof(summary->source_label), "LIVE");
+	snprintf(summary->unit_basis, sizeof(summary->unit_basis), "HAL_DIRECT_LUX_NO_REF_METER");
+	summary->ack_state = M15A_META_LIVE_OBSERVED_NO;
+	summary->unit_state = M15A_META_LIVE_OBSERVED_YES;
 	summary->target = *target;
-	summary->tick_hz = tr->tick_hz > 0 ? tr->tick_hz : 19200000ULL;
+	summary->tick_hz = tr->tick_hz > 0 ? tr->tick_hz : UINT64_C(19200000);
 	summary->tick_hz_source = tr->tick_hz_source ? tr->tick_hz_source : "UNKNOWN";
 
 	if (m15a_encode_on_change_req_pb(&target->suid, pb, sizeof(pb), &pb_len) < 0 ||
@@ -887,8 +931,7 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 
 	if (opts->marker_file && opts->marker_file[0]) {
 		FILE *mf = fopen(opts->marker_file, "w");
-		if (!mf)
-			return (summary->rc = M15A_RC_TRANSPORT);
+		if (!mf) return (summary->rc = M15A_RC_TRANSPORT);
 		fclose(mf);
 	}
 
@@ -898,8 +941,7 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 	start_ns = tr->now_ns(tr->ctx);
 	rc = discover_ep(tr, start_ns + (int64_t)opts->lookup_timeout_ms * 1000000LL,
 			 &summary->endpoint, &lk_act);
-	if (rc != M15A_RC_OK)
-		goto cleanup;
+	if (rc != M15A_RC_OK) goto cleanup;
 	summary->has_endpoint = true;
 
 	{
@@ -938,11 +980,6 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 			rc = (scnt > 0) ? M15A_RC_OK : M15A_RC_TIMEOUT;
 			break;
 		}
-		/*
-		 * ON_CHANGE semantics:
-		 *  - Before first event: enforce first_timeout_ms (ACK alone is NOT data).
-		 *  - After first event: steady-state silence is NORMAL; wait until end_dl!
-		 */
 		if (scnt == 0 && first_dl < cur_dl)
 			cur_dl = first_dl;
 
@@ -975,14 +1012,8 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 				rc = M15A_RC_INTERRUPTED;
 				break;
 			}
-			if (scnt == 0 && now_ns >= first_dl) {
-				rc = M15A_RC_TIMEOUT;
-				break;
-			}
-			if (now_ns >= end_dl) {
-				rc = (scnt > 0) ? M15A_RC_OK : M15A_RC_TIMEOUT;
-				break;
-			}
+			if (scnt == 0 && now_ns >= first_dl) { rc = M15A_RC_TIMEOUT; break; }
+			if (now_ns >= end_dl) { rc = (scnt > 0) ? M15A_RC_OK : M15A_RC_TIMEOUT; break; }
 			continue;
 		}
 
@@ -1013,23 +1044,15 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 		uint16_t txn = get16(rx+1), mid = get16(rx+3), ml = get16(rx+5);
 		if (qt == M15A_QMI_TYPE_RESPONSE) {
 			struct qmi_resp qr;
-			if (mid != M15A_SNS_CLIENT_RESP_V01 || txn != 1u) {
-				summary->ignored_packets++;
-				continue;
-			}
-			if (!parse_qmi_resp(rx + M15A_QMI_HDR_SIZE, ml, &qr)) {
-				rc = M15A_RC_PARSE_ERROR;
-				break;
-			}
+			if (mid != M15A_SNS_CLIENT_RESP_V01 || txn != 1u) { summary->ignored_packets++; continue; }
+			if (!parse_qmi_resp(rx + M15A_QMI_HDR_SIZE, ml, &qr)) { rc = M15A_RC_PARSE_ERROR; break; }
 			summary->cfg_qmi_res = qr.qres;
 			summary->cfg_sns_res = qr.sns;
 			hcid = qr.hcid;
 			summary->client_id = qr.cid;
-			if (qr.qres != 0 || (qr.hsns && qr.sns != 0)) {
-				rc = M15A_RC_REMOTE_REJECT;
-				break;
-			}
+			if (qr.qres != 0 || (qr.hsns && qr.sns != 0)) { rc = M15A_RC_REMOTE_REJECT; break; }
 			summary->ack_ok = true;
+			summary->ack_state = M15A_META_LIVE_OBSERVED_YES;
 			continue;
 		}
 
@@ -1040,14 +1063,8 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 			bool hsrc = false;
 			size_t p = 0, sev_in_batch = 0;
 
-			if (!parse_qmi_ind(mid, rx + M15A_QMI_HDR_SIZE, ml, &qi)) {
-				rc = M15A_RC_PARSE_ERROR;
-				break;
-			}
-			if (hcid && qi.cid != summary->client_id) {
-				summary->ignored_packets++;
-				continue;
-			}
+			if (!parse_qmi_ind(mid, rx + M15A_QMI_HDR_SIZE, ml, &qi)) { rc = M15A_RC_PARSE_ERROR; break; }
+			if (hcid && qi.cid != summary->client_id) { summary->ignored_packets++; continue; }
 
 			while (p < qi.pl_len) {
 				uint32_t f = 0, wt = 0;
@@ -1071,16 +1088,10 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 				} else { if (!pbr_skip(qi.pl, qi.pl_len, &p, wt)) { rc = M15A_RC_PARSE_ERROR; goto cleanup; } }
 			}
 			if (!hsrc) { rc = M15A_RC_PARSE_ERROR; break; }
-			if (ss.low != target->suid.low || ss.high != target->suid.high) {
-				summary->ignored_packets++;
-				continue;
-			}
+			if (ss.low != target->suid.low || ss.high != target->suid.high) { summary->ignored_packets++; continue; }
 
 			uint32_t bseq = 0, bidx = 0;
-			if (sev_in_batch > 0) {
-				summary->qmi_batches++;
-				bseq = (uint32_t)summary->qmi_batches;
-			}
+			if (sev_in_batch > 0) { summary->qmi_batches++; bseq = (uint32_t)summary->qmi_batches; }
 
 			p = 0;
 			while (p < qi.pl_len) {
@@ -1131,7 +1142,7 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 						goto cleanup;
 					} else if (emid == M15A_SNS_STD_SENSOR_MSGID_EVENT) {
 						size_t sp = 0, dcnt = 0;
-						float d[8] = { 0 };
+						float d[M15A_MAX_DATA_FLOATS] = { 0 };
 						uint8_t st = 0;
 						while (sp < pll) {
 							uint32_t sf = 0, sw = 0;
@@ -1140,7 +1151,7 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 								uint32_t rf = 0; float fv = 0;
 								if (!pbr_f32(pl, pll, &sp, &rf)) { rc = M15A_RC_PARSE_ERROR; goto cleanup; }
 								memcpy(&fv, &rf, 4);
-								if (dcnt < 8u) d[dcnt] = fv;
+								if (dcnt < M15A_MAX_DATA_FLOATS) d[dcnt] = fv;
 								dcnt++;
 							} else if (sf == 1u && sw == 2u) {
 								const uint8_t *sl = NULL; size_t sll = 0, off = 0;
@@ -1148,7 +1159,7 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 								while (off < sll) {
 									uint32_t rf = get32(sl + off); float fv = 0;
 									memcpy(&fv, &rf, 4);
-									if (dcnt < 8u) d[dcnt] = fv;
+									if (dcnt < M15A_MAX_DATA_FLOATS) d[dcnt] = fv;
 									dcnt++; off += 4u;
 								}
 							} else if (sf == 2u && sw == 0u) {
@@ -1157,21 +1168,24 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 								st = (uint8_t)sv;
 							} else { if (!pbr_skip(pl, pll, &sp, sw)) { rc = M15A_RC_PARSE_ERROR; goto cleanup; } }
 						}
-						if (dcnt == 0u || dcnt > 8u) {
+						if (dcnt == 0u || dcnt > M15A_MAX_DATA_FLOATS) {
 							summary->bad_len_events++;
 							bidx++;
 							continue;
 						}
-						bool finite_ok = isfinite(d[0]);
-						if (dcnt >= 2u && !isfinite(d[1])) finite_ok = false;
-						if (dcnt >= 3u && !isfinite(d[2])) finite_ok = false;
-						if (!finite_ok) {
+						/* Validate finiteness across ALL 0..dcnt-1 floats */
+						bool all_finite = true;
+						for (size_t k = 0; k < dcnt; k++) {
+							if (!isfinite(d[k])) { all_finite = false; break; }
+						}
+						if (!all_finite) {
 							summary->nonfinite_events++;
 							bidx++;
 							continue;
 						}
 						if (scnt < opts->max_events) {
 							struct m15a_sample *s = &samples[scnt];
+							memset(s, 0, sizeof(*s));
 							s->seq = (uint32_t)(scnt + 1u);
 							s->batch_seq = bseq;
 							s->batch_idx = bidx;
@@ -1180,15 +1194,16 @@ enum m15a_rc m15a_capture_als_stream(struct m15a_transport *tr,
 							s->host_mono_ns = recv_ns;
 							s->status = st;
 							s->data_count = (uint8_t)dcnt;
-							s->lux_raw = d[0];
-							s->raw_data1 = (dcnt >= 2u) ? d[1] : 0.0f;
-							s->raw_data2 = (dcnt >= 3u) ? d[2] : 0.0f;
+							s->present_mask = (uint8_t)((1u << dcnt) - 1u);
+							memcpy(s->data, d, dcnt * sizeof(float));
 							scnt++;
 							if (opts->verbose || scnt <= 3u) {
-								printf("ALS_EVENT seq=%u host_rel_ms=%.1f status=%u(%s) n=%u lux=%.3f raw1=%.3f raw2=%.3f\n",
+								printf("ALS_EVENT seq=%u host_rel_ms=%.1f status=%u(%s) n=%u data=[",
 								       s->seq, (double)(recv_ns - start_ns) / 1e6,
-								       (unsigned)st, m15a_status_name(st), (unsigned)dcnt,
-								       (double)s->lux_raw, (double)s->raw_data1, (double)s->raw_data2);
+								       (unsigned)st, m15a_status_name(st), (unsigned)dcnt);
+								for (size_t k = 0; k < dcnt; k++)
+									printf("%s%.9g", k ? "," : "", (double)s->data[k]);
+								printf("]\n");
 								fflush(stdout);
 							}
 						} else {
@@ -1220,12 +1235,12 @@ cleanup:
 
 	*out_samples = scnt;
 	*out_markers = mcnt;
-	compute_als_stats(samples, scnt, mcnt, start_ns, end_ns, summary);
+	compute_als_stats(samples, scnt, markers, mcnt, start_ns, end_ns, summary);
 	summary->rc = rc;
 	return rc;
 }
 
-/* ---------- CSV write / read & offline analysis ---------- */
+/* ---------- Strict CSV v2 writer & CSV v1/v2 reader ---------- */
 
 int m15a_write_csv(const char *path, const struct m15a_summary *s,
 		   const struct m15a_sample *samples, size_t n_samples,
@@ -1246,19 +1261,19 @@ int m15a_write_csv(const char *path, const struct m15a_summary *s,
 	fp = fopen(path, "w");
 	if (!fp) return -errno;
 
-	fprintf(fp, "# m15-ssc-als csv v1\n");
+	fprintf(fp, "# m15-ssc-als csv v2\n");
 	fprintf(fp, "# source=%s\n", s->source_label[0] ? s->source_label : "LIVE");
 	fprintf(fp, "# suid=0x%016" PRIx64 ":0x%016" PRIx64 " name=%s vendor=%s stream_type=ON_CHANGE\n",
 		s->target.suid.high, s->target.suid.low,
 		s->target.name[0] ? s->target.name : "unknown",
 		s->target.vendor[0] ? s->target.vendor : "unknown");
-	fprintf(fp, "# unit_basis=HAL_DIRECT_LUX_NO_REF_METER tick_hz=%" PRIu64 " tick_hz_source=%s ack_ok=%d\n",
+	fprintf(fp, "# unit_basis=%s tick_hz=%" PRIu64 " tick_hz_source=%s ack_ok=%d\n",
+		s->unit_basis[0] ? s->unit_basis : "HAL_DIRECT_LUX_NO_REF_METER",
 		s->tick_hz > 0 ? s->tick_hz : UINT64_C(19200000),
 		s->tick_hz_source ? s->tick_hz_source : "UNKNOWN",
 		s->ack_ok ? 1 : 0);
-	fprintf(fp, "row_type,seq,batch_seq,batch_idx,batch_len,dsp_ts_ticks,dsp_rel_ms,host_mono_ns,host_rel_ms,status,data_count,lux_raw,raw_data1,raw_data2,marker_label\n");
+	fprintf(fp, "row_type,seq,batch_seq,batch_idx,batch_len,dsp_ts_ticks,dsp_rel_ms,host_mono_ns,host_rel_ms,status,data_count,data0,data1,data2,data3,data4,data5,data6,data7,marker_label\n");
 
-	/* Interleave SAMPLE and MARKER rows in host_mono_ns chronological order */
 	while (si < n_samples || mi < n_markers) {
 		bool take_marker = false;
 		if (mi < n_markers && si < n_samples)
@@ -1269,18 +1284,27 @@ int m15a_write_csv(const char *path, const struct m15a_summary *s,
 		if (take_marker) {
 			const struct m15a_marker *mk = &markers[mi++];
 			double hrel = (double)(mk->host_mono_ns - h0_ns) / 1e6;
-			fprintf(fp, "MARKER,%u,0,0,0,0,0.000,%" PRId64 ",%.3f,0,0,0.000000,0.000000,0.000000,%s\n",
+			fprintf(fp, "MARKER,%u,0,0,0,0,0.000,%" PRId64 ",%.3f,0,0,NA,NA,NA,NA,NA,NA,NA,NA,%s\n",
 				mk->seq, mk->host_mono_ns, hrel, mk->label);
 		} else {
 			const struct m15a_sample *p = &samples[si++];
 			double drel = (double)((int64_t)(p->dsp_ts_ticks - t0_ticks)) * 1000.0 /
-				      (double)(s->tick_hz > 0 ? s->tick_hz : 19200000ULL);
+				      (double)(s->tick_hz > 0 ? s->tick_hz : UINT64_C(19200000));
 			double hrel = (double)(p->host_mono_ns - h0_ns) / 1e6;
-			fprintf(fp, "SAMPLE,%u,%u,%u,%u,%" PRIu64 ",%.3f,%" PRId64 ",%.3f,%u,%u,%.6f,%.6f,%.6f,-\n",
+			fprintf(fp, "SAMPLE,%u,%u,%u,%u,%" PRIu64 ",%.3f,%" PRId64 ",%.3f,%u,%u",
 				p->seq, p->batch_seq, p->batch_idx, p->batch_len,
 				p->dsp_ts_ticks, drel, p->host_mono_ns, hrel,
-				(unsigned)p->status, (unsigned)p->data_count,
-				(double)p->lux_raw, (double)p->raw_data1, (double)p->raw_data2);
+				(unsigned)p->status, (unsigned)p->data_count);
+			for (size_t k = 0; k < M15A_MAX_DATA_FLOATS; k++) {
+				if (k < p->data_count && (p->present_mask & (1u << k))) {
+					fprintf(fp, ",%.9g", (double)p->data[k]);
+				} else if (k < p->data_count) {
+					fprintf(fp, ",UNRECORDED");
+				} else {
+					fprintf(fp, ",NA");
+				}
+			}
+			fprintf(fp, ",-\n");
 		}
 	}
 
@@ -1288,82 +1312,289 @@ int m15a_write_csv(const char *path, const struct m15a_summary *s,
 	return 0;
 }
 
-static int read_als_csv(const char *path, struct m15a_sample *samples, size_t max_s, size_t *out_s,
-			struct m15a_marker *markers, size_t max_m, size_t *out_m,
-			uint64_t *out_tick_hz, char *out_src, size_t src_cap,
-			bool *out_ack, size_t *out_bad_lines)
+static bool parse_strict_u64(const char *s, uint64_t *out)
+{
+	char *end = NULL;
+	unsigned long long v;
+	if (!s || !*s || s[0] == '-' || isspace((unsigned char)s[0])) return false;
+	errno = 0;
+	v = strtoull(s, &end, 10);
+	if (errno != 0 || !end || *end != '\0') return false;
+	*out = (uint64_t)v;
+	return true;
+}
+
+static bool parse_strict_i64(const char *s, int64_t *out)
+{
+	char *end = NULL;
+	long long v;
+	if (!s || !*s || isspace((unsigned char)s[0])) return false;
+	errno = 0;
+	v = strtoll(s, &end, 10);
+	if (errno != 0 || !end || *end != '\0') return false;
+	*out = (int64_t)v;
+	return true;
+}
+
+static bool parse_strict_float(const char *s, float *out, bool *was_nonfinite)
+{
+	char *end = NULL;
+	float v;
+	*was_nonfinite = false;
+	if (!s || !*s || isspace((unsigned char)s[0])) return false;
+	errno = 0;
+	v = strtof(s, &end);
+	if (!end || *end != '\0') return false;
+	if (!isfinite(v)) {
+		*was_nonfinite = true;
+		return false;
+	}
+	if (errno == ERANGE && v != 0.0f) return false;
+	*out = v;
+	return true;
+}
+
+static size_t split_csv_line(char *line, char **toks, size_t max_toks)
+{
+	size_t n = 0;
+	size_t len = strlen(line);
+	char *p = line;
+
+	while (len > 0 && (line[len - 1u] == '\n' || line[len - 1u] == '\r'))
+		line[--len] = '\0';
+	while (n < max_toks) {
+		toks[n++] = p;
+		char *c = strchr(p, ',');
+		if (!c) break;
+		*c = '\0';
+		p = c + 1;
+	}
+	return n;
+}
+
+struct csv_meta {
+	int csv_version;
+	bool has_source;
+	char source_label[32];
+	bool has_unit_basis;
+	char unit_basis[48];
+	bool has_ack;
+	bool ack_val;
+	uint64_t tick_hz;
+	size_t bad_lines;
+	size_t nonfinite_events;
+	size_t unrecorded_tail_events;
+};
+
+static int read_als_csv_full(const char *path, struct m15a_sample *samples, size_t max_s, size_t *out_s,
+			     struct m15a_marker *markers, size_t max_m, size_t *out_m,
+			     struct csv_meta *meta)
 {
 	FILE *fp = fopen(path, "r");
-	char line[512];
-	size_t sc = 0, mc = 0, bad = 0;
+	char line[1024];
+	size_t sc = 0, mc = 0;
 
 	if (!fp) return -errno;
 	*out_s = 0; *out_m = 0;
-	if (out_tick_hz) *out_tick_hz = 0;
-	if (out_src && src_cap > 0) snprintf(out_src, src_cap, "REPLAY");
-	if (out_ack) *out_ack = false;
+	memset(meta, 0, sizeof(*meta));
+	snprintf(meta->source_label, sizeof(meta->source_label), "UNKNOWN_UNVERIFIED");
+	snprintf(meta->unit_basis, sizeof(meta->unit_basis), "UNVERIFIED");
 
 	while (fgets(line, sizeof(line), fp)) {
 		if (line[0] == '#') {
-			const char *tk = strstr(line, " tick_hz=");
-			const char *ak = strstr(line, " ack_ok=");
-			if (tk && out_tick_hz) {
-				unsigned long long v = strtoull(tk + 9, NULL, 10);
-				if (v > 0) *out_tick_hz = (uint64_t)v;
-			}
-			if (ak && out_ack) *out_ack = (atoi(ak + 8) != 0);
-			if (strncmp(line, "# source=", 9) == 0 && out_src && src_cap > 0) {
+			if (strstr(line, "m15-ssc-als csv v2")) meta->csv_version = 2;
+			else if (strstr(line, "m15-ssc-als csv v1")) meta->csv_version = 1;
+			if (strncmp(line, "# source=", 9) == 0) {
 				char tmp[32];
-				if (sscanf(line + 9, "%31s", tmp) == 1)
-					snprintf(out_src, src_cap, "%s", tmp);
+				if (sscanf(line + 9, "%31s", tmp) == 1) {
+					snprintf(meta->source_label, sizeof(meta->source_label), "%s", tmp);
+					meta->has_source = true;
+				}
+			}
+			const char *tk = strstr(line, " tick_hz=");
+			if (tk) {
+				unsigned long long v = strtoull(tk + 9, NULL, 10);
+				if (v > 0) meta->tick_hz = (uint64_t)v;
+			}
+			const char *ub = strstr(line, "unit_basis=");
+			if (ub) {
+				char tmp[48];
+				if (sscanf(ub + 11, "%47s", tmp) == 1) {
+					snprintf(meta->unit_basis, sizeof(meta->unit_basis), "%s", tmp);
+					meta->has_unit_basis = true;
+				}
+			}
+			const char *ak = strstr(line, " ack_ok=");
+			if (ak) {
+				meta->has_ack = true;
+				meta->ack_val = (atoi(ak + 8) != 0);
 			}
 			continue;
 		}
-		if (strncmp(line, "row_type,", 9) == 0 || line[0] == '\n' || line[0] == '\r')
+		if (strncmp(line, "row_type,", 9) == 0) {
+			if (strstr(line, ",data0,data1,data2,data3,data4,data5,data6,data7,"))
+				meta->csv_version = 2;
+			else if (strstr(line, ",lux_raw,raw_data1,raw_data2,"))
+				meta->csv_version = 1;
+			continue;
+		}
+		if (line[0] == '\n' || line[0] == '\r' || line[0] == '\0')
 			continue;
 
-		char rtype[16], lbl[48];
-		unsigned int seq = 0, bseq = 0, bidx = 0, blen = 0, st = 0, dcnt = 0;
-		uint64_t dsp_ts = 0;
+		char *toks[24];
+		size_t nt = split_csv_line(line, toks, 24u);
+		int row_ver = meta->csv_version;
+		if (row_ver == 0) {
+			if (nt == 20u) row_ver = 2;
+			else if (nt == 15u) row_ver = 1;
+		}
+		size_t expected_cols = (row_ver == 2) ? 20u : ((row_ver == 1) ? 15u : 0u);
+		if (expected_cols == 0u || nt != expected_cols) {
+			meta->bad_lines++;
+			continue;
+		}
+		if (meta->csv_version == 0)
+			meta->csv_version = row_ver;
+
+		uint64_t seq = 0, bseq = 0, bidx = 0, blen = 0, dsp_ts = 0, st = 0, dcnt = 0;
 		int64_t host_ns = 0;
-		double drel = 0, hrel = 0, lx = 0, r1 = 0, r2 = 0;
+		float drel_f = 0, hrel_f = 0;
+		bool nf1 = false, nf2 = false;
 
-		int m = sscanf(line,
-			       "%15[^,],%u,%u,%u,%u,%" SCNu64 ",%lf,%" SCNd64 ",%lf,%u,%u,%lf,%lf,%lf,%47s",
-			       rtype, &seq, &bseq, &bidx, &blen, &dsp_ts, &drel,
-			       &host_ns, &hrel, &st, &dcnt, &lx, &r1, &r2, lbl);
-		if (m < 14) {
-			bad++;
+		if (!parse_strict_u64(toks[1], &seq) || !parse_strict_u64(toks[2], &bseq) ||
+		    !parse_strict_u64(toks[3], &bidx) || !parse_strict_u64(toks[4], &blen) ||
+		    !parse_strict_u64(toks[5], &dsp_ts) || !parse_strict_float(toks[6], &drel_f, &nf1) ||
+		    !parse_strict_i64(toks[7], &host_ns) || host_ns < 0 ||
+		    !parse_strict_float(toks[8], &hrel_f, &nf2) ||
+		    !parse_strict_u64(toks[9], &st) || !parse_strict_u64(toks[10], &dcnt)) {
+			if (nf1 || nf2) meta->nonfinite_events++;
+			meta->bad_lines++;
 			continue;
 		}
-		if (strcmp(rtype, "SAMPLE") == 0) {
-			if (!isfinite(lx) || !isfinite(r1) || !isfinite(r2)) { bad++; continue; }
-			if (sc < max_s) {
-				samples[sc].seq = seq; samples[sc].batch_seq = bseq;
-				samples[sc].batch_idx = bidx; samples[sc].batch_len = blen;
-				samples[sc].dsp_ts_ticks = dsp_ts; samples[sc].host_mono_ns = host_ns;
-				samples[sc].status = (uint8_t)st; samples[sc].data_count = (uint8_t)dcnt;
-				samples[sc].lux_raw = (float)lx; samples[sc].raw_data1 = (float)r1;
-				samples[sc].raw_data2 = (float)r2;
-				sc++;
+
+		if (strcmp(toks[0], "MARKER") == 0) {
+			const char *lbl = toks[expected_cols - 1u];
+			if (!lbl || !*lbl || strcmp(lbl, "-") == 0) {
+				meta->bad_lines++;
+				continue;
 			}
-		} else if (strcmp(rtype, "MARKER") == 0) {
 			if (mc < max_m) {
-				markers[mc].seq = seq;
+				markers[mc].seq = (uint32_t)seq;
 				markers[mc].host_mono_ns = host_ns;
-				markers[mc].host_rel_ms = hrel;
-				snprintf(markers[mc].label, sizeof(markers[mc].label), "%s", (m >= 15) ? lbl : "mark");
+				markers[mc].host_rel_ms = (double)hrel_f;
+				snprintf(markers[mc].label, sizeof(markers[mc].label), "%.47s", lbl);
 				mc++;
 			}
+		} else if (strcmp(toks[0], "SAMPLE") == 0) {
+			if (st > 3u || dcnt == 0u || dcnt > M15A_MAX_DATA_FLOATS) {
+				meta->bad_lines++;
+				continue;
+			}
+			struct m15a_sample s;
+			memset(&s, 0, sizeof(s));
+			s.seq = (uint32_t)seq; s.batch_seq = (uint32_t)bseq;
+			s.batch_idx = (uint32_t)bidx; s.batch_len = (uint32_t)blen;
+			s.dsp_ts_ticks = dsp_ts; s.host_mono_ns = host_ns;
+			s.status = (uint8_t)st; s.data_count = (uint8_t)dcnt;
+
+			bool row_ok = true;
+			bool row_nf = false;
+			bool row_unrec = false;
+			if (row_ver == 1) {
+				size_t rec = (dcnt < 3u) ? (size_t)dcnt : 3u;
+				for (size_t k = 0; k < 3u; k++) {
+					float fv = 0.0f; bool nf = false;
+					if (!parse_strict_float(toks[11u + k], &fv, &nf)) {
+						if (nf) row_nf = true;
+						row_ok = false;
+						break;
+					}
+					if (k < rec) {
+						s.data[k] = fv;
+						s.present_mask |= (uint8_t)(1u << k);
+					}
+				}
+				if (row_ok && dcnt > 3u)
+					row_unrec = true; /* Legacy v1 did not record data[3..dcnt-1]; DO NOT zero-pad! */
+			} else {
+				for (size_t k = 0; k < M15A_MAX_DATA_FLOATS; k++) {
+					const char *tk = toks[11u + k];
+					if (k < dcnt) {
+						if (strcmp(tk, "UNRECORDED") == 0) {
+							row_unrec = true;
+						} else {
+							float fv = 0.0f; bool nf = false;
+							if (!parse_strict_float(tk, &fv, &nf)) {
+								if (nf) row_nf = true;
+								row_ok = false;
+								break;
+							}
+							s.data[k] = fv;
+							s.present_mask |= (uint8_t)(1u << k);
+						}
+					} else {
+						if (strcmp(tk, "NA") != 0 && strcmp(tk, "-") != 0 && tk[0] != '\0') {
+							row_ok = false;
+							break;
+						}
+					}
+				}
+			}
+
+			/* Only v1's complete tail may be absent. Never treat missing lux as zero. */
+			if (row_unrec && s.present_mask != 0x07u)
+				row_ok = false;
+			if (!row_ok) {
+				if (row_nf) meta->nonfinite_events++;
+				else meta->bad_lines++;
+				continue;
+			}
+			if (row_unrec)
+				meta->unrecorded_tail_events++;
+			if (sc < max_s)
+				samples[sc++] = s;
 		} else {
-			bad++;
+			meta->bad_lines++;
 		}
 	}
+
 	fclose(fp);
 	*out_s = sc;
 	*out_m = mc;
-	if (out_bad_lines) *out_bad_lines = bad;
 	return 0;
+}
+
+int m15a_read_csv_samples(const char *path, struct m15a_sample *samples, size_t max_s,
+			  size_t *out_s, struct m15a_marker *markers, size_t max_m,
+			  size_t *out_m, int *out_csv_version, size_t *out_unrecorded_tail,
+			  size_t *out_bad_lines, size_t *out_nonfinite)
+{
+	struct csv_meta meta;
+	int err = read_als_csv_full(path, samples, max_s, out_s, markers, max_m, out_m, &meta);
+	if (err < 0) return err;
+	if (out_csv_version) *out_csv_version = meta.csv_version;
+	if (out_unrecorded_tail) *out_unrecorded_tail = meta.unrecorded_tail_events;
+	if (out_bad_lines) *out_bad_lines = meta.bad_lines;
+	if (out_nonfinite) *out_nonfinite = meta.nonfinite_events;
+	return 0;
+}
+
+static void apply_csv_meta_states(const struct csv_meta *meta,
+				  enum m15a_meta_state *ack_st,
+				  enum m15a_meta_state *unit_st)
+{
+	if (!meta->has_ack)
+		*ack_st = M15A_META_UNVERIFIED;
+	else if (meta->ack_val)
+		*ack_st = M15A_META_CSV_HEADER_YES;
+	else
+		*ack_st = M15A_META_CSV_HEADER_NO;
+
+	if (meta->has_unit_basis &&
+	    strcmp(meta->unit_basis, "HAL_DIRECT_LUX_NO_REF_METER") == 0)
+		*unit_st = M15A_META_CSV_HEADER_YES;
+	else
+		*unit_st = M15A_META_UNVERIFIED;
 }
 
 enum m15a_rc m15a_replay_csv(const char *path, uint64_t override_tick_hz,
@@ -1371,32 +1602,46 @@ enum m15a_rc m15a_replay_csv(const char *path, uint64_t override_tick_hz,
 {
 	struct m15a_sample *samples = malloc(M15A_MAX_EVENTS * sizeof(*samples));
 	struct m15a_marker *markers = malloc(M15A_MAX_MARKERS * sizeof(*markers));
-	size_t sc = 0, mc = 0, bad = 0;
-	uint64_t csv_tk = 0;
-	bool ack = false;
+	struct csv_meta meta;
+	size_t sc = 0, mc = 0;
 	int err;
 
 	if (!samples || !markers) { free(samples); free(markers); return M15A_RC_TRANSPORT; }
 	memset(summary, 0, sizeof(*summary));
-	err = read_als_csv(path, samples, M15A_MAX_EVENTS, &sc, markers, M15A_MAX_MARKERS, &mc,
-			   &csv_tk, summary->source_label, sizeof(summary->source_label), &ack, &bad);
+	err = read_als_csv_full(path, samples, M15A_MAX_EVENTS, &sc,
+				markers, M15A_MAX_MARKERS, &mc, &meta);
 	if (err < 0) {
 		free(samples); free(markers);
 		return (summary->rc = M15A_RC_TRANSPORT);
 	}
-	summary->ack_ok = ack;
-	summary->bad_csv_lines = bad;
+
+	summary->csv_version = meta.csv_version;
+	snprintf(summary->source_label, sizeof(summary->source_label), "%s", meta.source_label);
+	snprintf(summary->unit_basis, sizeof(summary->unit_basis), "%s", meta.unit_basis);
+	apply_csv_meta_states(&meta, &summary->ack_state, &summary->unit_state);
+	summary->ack_ok = (summary->ack_state == M15A_META_CSV_HEADER_YES);
+	summary->bad_csv_lines = meta.bad_lines;
+	summary->nonfinite_events = meta.nonfinite_events;
+	summary->unrecorded_tail_events = meta.unrecorded_tail_events;
+
 	if (override_tick_hz > 0) { summary->tick_hz = override_tick_hz; summary->tick_hz_source = "CLI_OVERRIDE"; }
-	else if (csv_tk > 0) { summary->tick_hz = csv_tk; summary->tick_hz_source = "CSV_HEADER"; }
+	else if (meta.tick_hz > 0) { summary->tick_hz = meta.tick_hz; summary->tick_hz_source = "CSV_HEADER"; }
 	else { summary->tick_hz = m15a_detect_tick_hz(&summary->tick_hz_source); }
 
 	int64_t s0 = (sc > 0) ? samples[0].host_mono_ns : 0;
 	int64_t s1 = (sc > 0) ? samples[sc - 1u].host_mono_ns : 0;
 	if (mc > 0 && markers[mc - 1u].host_mono_ns > s1) s1 = markers[mc - 1u].host_mono_ns;
-	compute_als_stats(samples, sc, mc, s0, s1, summary);
+	compute_als_stats(samples, sc, markers, mc, s0, s1, summary);
 
-	if (sc == 0) summary->rc = (bad > 0) ? M15A_RC_PARSE_ERROR : M15A_RC_EMPTY_LIST;
-	else summary->rc = M15A_RC_OK;
+	/* Never silently pass on corrupt lines, non-finite values, backward timestamps, or zero valid samples */
+	if (summary->bad_csv_lines > 0 || summary->nonfinite_events > 0)
+		summary->rc = M15A_RC_PARSE_ERROR;
+	else if (sc == 0)
+		summary->rc = M15A_RC_EMPTY_LIST;
+	else if (summary->ts_backward_count > 0 || summary->host_ts_backward_count > 0)
+		summary->rc = M15A_RC_ANALYSIS_FAIL;
+	else
+		summary->rc = M15A_RC_OK;
 
 	free(samples); free(markers);
 	return summary->rc;
@@ -1419,38 +1664,75 @@ enum m15a_rc m15a_analyze_cycles_csv(const char *path, size_t min_cycles,
 {
 	struct m15a_sample *samples = malloc(M15A_MAX_EVENTS * sizeof(*samples));
 	struct m15a_marker *markers = malloc(M15A_MAX_MARKERS * sizeof(*markers));
-	size_t sc = 0, mc = 0, bad = 0, i;
-	uint64_t csv_tk = 0;
-	bool ack = false;
+	struct csv_meta meta;
+	size_t sc = 0, mc = 0, i;
 	int err;
 
 	if (!path || !r) { free(samples); free(markers); return M15A_RC_USAGE; }
 	if (!samples || !markers) { free(samples); free(markers); return M15A_RC_TRANSPORT; }
 	memset(r, 0, sizeof(*r));
 
-	err = read_als_csv(path, samples, M15A_MAX_EVENTS, &sc, markers, M15A_MAX_MARKERS, &mc,
-			   &csv_tk, r->source_label, sizeof(r->source_label), &ack, &bad);
+	err = read_als_csv_full(path, samples, M15A_MAX_EVENTS, &sc,
+				markers, M15A_MAX_MARKERS, &mc, &meta);
 	if (err < 0) {
 		snprintf(r->verdict, sizeof(r->verdict), "FAIL read CSV: %s", strerror(-err));
 		free(samples); free(markers);
 		return M15A_RC_TRANSPORT;
 	}
 
-	r->ack_ok = ack;
-	r->data_received = (sc > 0);
-	r->unit_hal_verified = true;
+	r->csv_version = meta.csv_version;
+	snprintf(r->source_label, sizeof(r->source_label), "%s", meta.source_label);
+	snprintf(r->unit_basis, sizeof(r->unit_basis), "%s", meta.unit_basis);
+	apply_csv_meta_states(&meta, &r->ack_state, &r->unit_state);
 	r->total_samples = sc;
 	r->total_markers = mc;
+	r->bad_csv_lines = meta.bad_lines;
+	r->nonfinite_events = meta.nonfinite_events;
+	r->unrecorded_tail_events = meta.unrecorded_tail_events;
+	r->data_received = (sc > 0);
 	r->order_ok = true;
 
-	if (sc == 0 || mc < 2u) {
+	for (i = 0; i < sc; i++) {
+		if (samples[i].status < 4u)
+			r->status_counts[samples[i].status]++;
+		if (samples[i].status == 3u)
+			r->high_acc_samples++;
+		if (i > 0) {
+			if (samples[i].dsp_ts_ticks < samples[i - 1u].dsp_ts_ticks)
+				r->ts_backward_count++;
+			if (samples[i].host_mono_ns < samples[i - 1u].host_mono_ns)
+				r->host_ts_backward_count++;
+		}
+	}
+	for (i = 1; i < mc; i++) {
+		if (markers[i].host_mono_ns < markers[i - 1u].host_mono_ns)
+			r->host_ts_backward_count++;
+	}
+	r->high_acc_received = (r->high_acc_samples > 0);
+
+	/* Strict gate: reject bad/nonfinite CSV, backward timestamps, zero status=3 samples, or missing markers */
+	if (r->bad_csv_lines > 0 || r->nonfinite_events > 0) {
 		snprintf(r->verdict, sizeof(r->verdict),
-			 "FAIL insufficient data (samples=%zu markers=%zu)", sc, mc);
+			 "FAIL corrupt CSV (bad_lines=%zu nonfinite=%zu)",
+			 r->bad_csv_lines, r->nonfinite_events);
+		free(samples); free(markers);
+		return M15A_RC_PARSE_ERROR;
+	}
+	if (r->ts_backward_count > 0 || r->host_ts_backward_count > 0) {
+		snprintf(r->verdict, sizeof(r->verdict),
+			 "FAIL non-monotonic timestamps (dsp_backward=%zu host_backward=%zu)",
+			 r->ts_backward_count, r->host_ts_backward_count);
+		free(samples); free(markers);
+		return M15A_RC_ANALYSIS_FAIL;
+	}
+	if (sc == 0 || r->high_acc_samples == 0 || mc < 2u) {
+		snprintf(r->verdict, sizeof(r->verdict),
+			 "FAIL insufficient reliable data (samples=%zu status3=%zu markers=%zu)",
+			 sc, r->high_acc_samples, mc);
 		free(samples); free(markers);
 		return M15A_RC_ANALYSIS_FAIL;
 	}
 
-	/* Pair cover -> uncover markers in strict alternating order */
 	int64_t h0 = (samples[0].host_mono_ns < markers[0].host_mono_ns)
 			     ? samples[0].host_mono_ns : markers[0].host_mono_ns;
 	bool expect_cover = true;
@@ -1469,7 +1751,6 @@ enum m15a_rc m15a_analyze_cycles_csv(const char *path, size_t min_cycles,
 				int64_t t_unc = markers[i].host_mono_ns;
 				int64_t t_next = INT64_MAX;
 
-				/* Next cover marker bounds the uncover recovery window */
 				for (size_t k = i + 1u; k < mc; k++) {
 					if (is_cover_label(markers[k].label)) {
 						t_next = markers[k].host_mono_ns;
@@ -1483,63 +1764,97 @@ enum m15a_rc m15a_analyze_cycles_csv(const char *path, size_t min_cycles,
 				cs->cover_ms = (double)(t_cov - h0) / 1e6;
 				cs->uncover_ms = (double)(t_unc - h0) / 1e6;
 
-				/* Pre-cover baseline: last sample <= t_cov (or first sample if none before) */
-				double base_lx = (double)samples[0].lux_raw;
+				/*
+				 * Pre-cover baseline MUST come strictly from a status==3 sample
+				 * at or before t_cov (NEVER borrow a future sample > t_cov!).
+				 */
+				bool has_base = false;
+				double base_lx = 0.0;
 				for (size_t j = 0; j < sc; j++) {
-					if (samples[j].host_mono_ns <= t_cov)
-						base_lx = (double)samples[j].lux_raw;
-					else
+					if (samples[j].host_mono_ns > t_cov)
 						break;
+					if (samples[j].status == 3u) {
+						base_lx = (double)samples[j].data[0];
+						has_base = true;
+					}
 				}
+				cs->has_baseline = has_base;
 				cs->base_lux = base_lx;
 
-				/* Cover window: [t_cov, t_unc) */
+				if (!has_base) {
+					snprintf(cs->fail_reason, sizeof(cs->fail_reason),
+						 "NO_VALID_PRE_COVER_BASELINE(status==3)");
+					r->cycle_count++;
+					expect_cover = true;
+					continue;
+				}
+				if (base_lx <= 0.0) {
+					snprintf(cs->fail_reason, sizeof(cs->fail_reason),
+						 "BASELINE_NONPOSITIVE(%.3f)", base_lx);
+					r->cycle_count++;
+					expect_cover = true;
+					continue;
+				}
+
+				/* Cover window [t_cov, t_unc): ONLY status==3 samples count! */
+				bool has_cov_st3 = false;
 				double dmin = base_lx;
 				bool cov_resp = false;
 				double cov_lat = 0.0;
 				for (size_t j = 0; j < sc; j++) {
 					if (samples[j].host_mono_ns < t_cov) continue;
 					if (samples[j].host_mono_ns >= t_unc) break;
-					double lx = (double)samples[j].lux_raw;
-					if (lx < dmin) dmin = lx;
+					if (samples[j].status != 3u) continue;
+					double lx = (double)samples[j].data[0];
+					if (!has_cov_st3 || lx < dmin) {
+						dmin = lx;
+						has_cov_st3 = true;
+					}
 					if (!cov_resp && lx < base_lx * (1.0 - min_drop_ratio * 0.5)) {
 						cov_resp = true;
 						cov_lat = (double)(samples[j].host_mono_ns - t_cov) / 1e6;
 					}
 				}
-				cs->dark_min_lux = dmin;
-				cs->drop_lux = base_lx - dmin;
-				cs->drop_ratio = (base_lx > 1e-3) ? (cs->drop_lux / base_lx) : 0.0;
-				cs->cover_responded = cov_resp;
+				cs->dark_min_lux = has_cov_st3 ? dmin : base_lx;
+				cs->drop_lux = base_lx - cs->dark_min_lux;
+				cs->drop_ratio_computable = (base_lx > 0.0);
+				cs->drop_ratio = cs->drop_ratio_computable ? (cs->drop_lux / base_lx) : 0.0;
+				cs->cover_responded = has_cov_st3 && cov_resp;
 				cs->cover_latency_ms = cov_lat;
 
-				/* Uncover window: [t_unc, t_next) */
-				double bmax = dmin;
+				/* Uncover window [t_unc, t_next): ONLY status==3 samples count! */
+				bool has_unc_st3 = false;
+				double bmax = cs->dark_min_lux;
 				bool unc_resp = false;
 				double unc_lat = 0.0;
 				for (size_t j = 0; j < sc; j++) {
 					if (samples[j].host_mono_ns < t_unc) continue;
 					if (samples[j].host_mono_ns >= t_next) break;
-					double lx = (double)samples[j].lux_raw;
-					if (lx > bmax) bmax = lx;
-					if (!unc_resp && lx > dmin + (base_lx - dmin) * 0.5) {
+					if (samples[j].status != 3u) continue;
+					double lx = (double)samples[j].data[0];
+					if (!has_unc_st3 || lx > bmax) {
+						bmax = lx;
+						has_unc_st3 = true;
+					}
+					if (!unc_resp && lx > cs->dark_min_lux + (base_lx - cs->dark_min_lux) * 0.5) {
 						unc_resp = true;
 						unc_lat = (double)(samples[j].host_mono_ns - t_unc) / 1e6;
 					}
 				}
-				cs->bright_max_lux = bmax;
-				cs->recover_ratio = (base_lx > 1e-3) ? (bmax / base_lx) : 0.0;
-				cs->uncover_responded = unc_resp;
+				cs->bright_max_lux = has_unc_st3 ? bmax : cs->dark_min_lux;
+				cs->recover_ratio_computable = (base_lx > 0.0);
+				cs->recover_ratio = cs->recover_ratio_computable ? (cs->bright_max_lux / base_lx) : 0.0;
+				cs->uncover_responded = has_unc_st3 && unc_resp;
 				cs->uncover_latency_ms = unc_lat;
 
-				if (base_lx <= 1e-3) {
-					snprintf(cs->fail_reason, sizeof(cs->fail_reason), "baseline lux too low (<=0)");
-				} else if (!cov_resp || cs->drop_ratio < min_drop_ratio) {
+				if (!has_cov_st3 || !cov_resp || cs->drop_ratio < min_drop_ratio) {
 					snprintf(cs->fail_reason, sizeof(cs->fail_reason),
-						 "NO_RESPONSE or drop_ratio %.2f < %.2f", cs->drop_ratio, min_drop_ratio);
-				} else if (!unc_resp || cs->recover_ratio < min_recover_ratio) {
+						 "NO_HIGH_ACC_COVER_RESPONSE(st3=%d drop=%.1f%%)",
+						 has_cov_st3 ? 1 : 0, cs->drop_ratio * 100.0);
+				} else if (!has_unc_st3 || !unc_resp || cs->recover_ratio < min_recover_ratio) {
 					snprintf(cs->fail_reason, sizeof(cs->fail_reason),
-						 "NO_RECOVERY or recover_ratio %.2f < %.2f", cs->recover_ratio, min_recover_ratio);
+						 "NO_HIGH_ACC_RECOVERY(st3=%d rec=%.1f%%)",
+						 has_unc_st3 ? 1 : 0, cs->recover_ratio * 100.0);
 				} else {
 					cs->pass = true;
 					r->passed_cycles++;
@@ -1550,22 +1865,23 @@ enum m15a_rc m15a_analyze_cycles_csv(const char *path, size_t min_cycles,
 		}
 	}
 	if (!expect_cover)
-		r->order_ok = false; /* Dangling cover without uncover */
+		r->order_ok = false;
 
 	r->relative_cycles_ok = r->order_ok && r->cycle_count >= min_cycles &&
 				r->passed_cycles == r->cycle_count;
-	r->pass = r->data_received && r->relative_cycles_ok;
+	r->pass = r->high_acc_received && r->relative_cycles_ok;
 
 	if (r->pass) {
 		snprintf(r->verdict, sizeof(r->verdict),
-			 "PASS %zu/%zu cover/uncover cycles verified (relative response only; no ref lux meter)",
+			 "PASS %zu/%zu cover/uncover cycles verified (status==3 only; relative response; no ref lux meter)",
 			 r->passed_cycles, r->cycle_count);
 		free(samples); free(markers);
 		return M15A_RC_OK;
 	}
 	snprintf(r->verdict, sizeof(r->verdict),
-		 "FAIL order_ok=%d passed=%zu/%zu required=%zu",
-		 r->order_ok ? 1 : 0, r->passed_cycles, r->cycle_count, min_cycles);
+		 "FAIL order_ok=%d passed=%zu/%zu required=%zu status3=%zu/%zu",
+		 r->order_ok ? 1 : 0, r->passed_cycles, r->cycle_count,
+		 min_cycles, r->high_acc_samples, r->total_samples);
 	free(samples); free(markers);
 	return M15A_RC_ANALYSIS_FAIL;
 }
@@ -1646,28 +1962,46 @@ void m15a_close_transport(struct m15a_transport *tr)
 void m15a_print_summary(const struct m15a_summary *s)
 {
 	printf("=== M15-T4-A ALS SUMMARY ===\n");
-	printf("source=%s rc=%d(%s) stream_type=ON_CHANGE unit_basis=HAL_DIRECT_LUX_NO_REF_METER\n",
-	       s->source_label[0] ? s->source_label : "UNKNOWN", (int)s->rc, m15a_rc_name(s->rc));
-	printf("verdict_layers ack_ok=%d data_received=%d unit_hal_verified=%d relative_cycles=RUN_ANALYZE_CYCLES\n",
-	       s->ack_ok ? 1 : 0, s->data_received ? 1 : 0, s->unit_hal_verified ? 1 : 0);
+	printf("source=%s csv_v=%d rc=%d(%s) stream_type=ON_CHANGE unit_basis=%s\n",
+	       s->source_label[0] ? s->source_label : "UNKNOWN_UNVERIFIED",
+	       s->csv_version, (int)s->rc, m15a_rc_name(s->rc),
+	       s->unit_basis[0] ? s->unit_basis : "UNVERIFIED");
+	printf("verdict_layers ack=%s data_received=%d high_acc_received=%d unit_meta=%s relative_cycles=RUN_ANALYZE_CYCLES\n",
+	       m15a_meta_state_name(s->ack_state),
+	       s->data_received ? 1 : 0, s->high_acc_received ? 1 : 0,
+	       m15a_meta_state_name(s->unit_state));
 	if (s->has_endpoint) {
 		printf("target suid=0x%016" PRIx64 ":0x%016" PRIx64 " name=%s vendor=%s avail=%d phys_attr=%s\n",
 		       s->target.suid.high, s->target.suid.low, s->target.name, s->target.vendor,
 		       s->target.available ? 1 : 0,
 		       s->target.has_physical_sensor ? (s->target.physical_sensor ? "true" : "false") : "ABSENT");
 	}
-	printf("events valid=%zu high_acc(st3)=%zu bad_len=%zu nonfinite=%zu bad_csv=%zu batches=%zu markers=%zu ignored_pkt=%zu ignored_ev=%zu\n",
+	printf("events valid=%zu high_acc(st3)=%zu bad_len=%zu nonfinite=%zu bad_csv=%zu unrecorded_tail=%zu data_count=[%u..%u] batches=%zu markers=%zu ignored_pkt=%zu ignored_ev=%zu\n",
 	       s->valid_events, s->high_accuracy_events, s->bad_len_events, s->nonfinite_events,
-	       s->bad_csv_lines, s->qmi_batches, s->marker_count, s->ignored_packets, s->ignored_events);
-	printf("timing first_event_ms=%.2f session_ms=%.1f steady_silence_max_ms=%.1f ts_backward=%zu ts_dup=%zu tick_hz=%" PRIu64 "(%s)\n",
+	       s->bad_csv_lines, s->unrecorded_tail_events,
+	       (unsigned)s->min_data_count, (unsigned)s->max_data_count,
+	       s->qmi_batches, s->marker_count, s->ignored_packets, s->ignored_events);
+	if (s->unrecorded_tail_events > 0) {
+		printf("NOTE: %zu legacy CSV v1 rows had data_count>3 with unrecorded tail columns (NOT zero-padded).\n",
+		       s->unrecorded_tail_events);
+	}
+	printf("timing first_event_ms=%.2f session_ms=%.1f steady_silence_max_ms=%.1f ts_backward=%zu ts_dup=%zu host_ts_backward=%zu tick_hz=%" PRIu64 "(%s)\n",
 	       s->first_event_ms, s->session_elapsed_ms, s->steady_silence_max_ms,
-	       s->ts_backward_count, s->ts_duplicate_count,
+	       s->ts_backward_count, s->ts_duplicate_count, s->host_ts_backward_count,
 	       s->tick_hz, s->tick_hz_source ? s->tick_hz_source : "UNKNOWN");
 	printf("status unreliable=%zu low=%zu medium=%zu high=%zu\n",
 	       s->status_counts[0], s->status_counts[1], s->status_counts[2], s->status_counts[3]);
-	printf("lux initial=%.3f final=%.3f min=%.3f max=%.3f span=%.3f ratio=%.2fx (no ref lux meter -> relative only)\n",
-	       s->initial_lux, s->final_lux, s->min_lux, s->max_lux,
-	       s->relative_span_lux, s->relative_ratio);
+	if (s->ratio_computable) {
+		printf("lux(%s) initial=%.9g final=%.9g min=%.9g max=%.9g span=%.9g ratio=%.2fx (no ref lux meter -> relative only)\n",
+		       s->lux_stats_high_acc_only ? "st3" : "all_diag",
+		       s->initial_lux, s->final_lux, s->min_lux, s->max_lux,
+		       s->relative_span_lux, s->relative_ratio);
+	} else {
+		printf("lux(%s) initial=%.9g final=%.9g min=%.9g max=%.9g span=%.9g ratio=N/A(min_lux<=0) (no ref lux meter -> relative only)\n",
+		       s->lux_stats_high_acc_only ? "st3" : "all_diag",
+		       s->initial_lux, s->final_lux, s->min_lux, s->max_lux,
+		       s->relative_span_lux);
+	}
 	printf("release disable_sent=%d disable_ack=%d qmi_res=%u sns_res=%u post_disable_trailing=%zu del_lookup=%d sock_closed=%d stop_sig=%d\n",
 	       s->release.disable_attempted ? 1 : 0, s->release.disable_got_resp ? 1 : 0,
 	       s->release.disable_qmi_res, s->release.disable_sns_res,
@@ -1680,22 +2014,34 @@ void m15a_print_cycles_report(const struct m15a_cycles_report *r)
 	size_t i;
 
 	printf("=== M15-T4-A ALS COVER/UNCOVER ANALYSIS ===\n");
-	printf("source=%s ack_ok=%d data_received=%d unit_hal_verified=%d relative_cycles_ok=%d samples=%zu markers=%zu\n",
-	       r->source_label[0] ? r->source_label : "UNKNOWN",
-	       r->ack_ok ? 1 : 0, r->data_received ? 1 : 0,
-	       r->unit_hal_verified ? 1 : 0, r->relative_cycles_ok ? 1 : 0,
-	       r->total_samples, r->total_markers);
+	printf("source=%s csv_v=%d ack=%s data_received=%d high_acc_received=%d unit_meta=%s unit_basis=%s relative_cycles_ok=%d\n",
+	       r->source_label[0] ? r->source_label : "UNKNOWN_UNVERIFIED",
+	       r->csv_version, m15a_meta_state_name(r->ack_state),
+	       r->data_received ? 1 : 0, r->high_acc_received ? 1 : 0,
+	       m15a_meta_state_name(r->unit_state),
+	       r->unit_basis[0] ? r->unit_basis : "UNVERIFIED",
+	       r->relative_cycles_ok ? 1 : 0);
+	printf("counts samples=%zu status3=%zu markers=%zu bad_csv=%zu nonfinite=%zu unrecorded_tail=%zu dsp_back=%zu host_back=%zu\n",
+	       r->total_samples, r->high_acc_samples, r->total_markers,
+	       r->bad_csv_lines, r->nonfinite_events, r->unrecorded_tail_events,
+	       r->ts_backward_count, r->host_ts_backward_count);
 	for (i = 0; i < r->cycle_count; i++) {
 		const struct m15a_cycle_stat *c = &r->cycles[i];
-		printf("  CYCLE[%u] %s@%.0fms->%s@%.0fms base=%.2f dark_min=%.2f drop=%.2f(%.1f%%) cov_lat=%s%.1fms"
-		       " rec_max=%.2f(%.1f%%) unc_lat=%s%.1fms pass=%d%s%s\n",
-		       c->cycle_idx, c->cover_label, c->cover_ms, c->uncover_label, c->uncover_ms,
-		       c->base_lux, c->dark_min_lux, c->drop_lux, c->drop_ratio * 100.0,
-		       c->cover_responded ? "" : "NO_RESP/", c->cover_latency_ms,
-		       c->bright_max_lux, c->recover_ratio * 100.0,
-		       c->uncover_responded ? "" : "NO_RESP/", c->uncover_latency_ms,
-		       c->pass ? 1 : 0, c->fail_reason[0] ? " fail=" : "", c->fail_reason);
+		if (!c->has_baseline) {
+			printf("  CYCLE[%u] %s@%.0fms->%s@%.0fms base=MISSING pass=0 fail=%s\n",
+			       c->cycle_idx, c->cover_label, c->cover_ms, c->uncover_label, c->uncover_ms,
+			       c->fail_reason);
+		} else {
+			printf("  CYCLE[%u] %s@%.0fms->%s@%.0fms base=%.9g dark_min=%.9g drop=%.9g(%.1f%%) cov_lat=%s%.1fms"
+			       " rec_max=%.9g(%.1f%%) unc_lat=%s%.1fms pass=%d%s%s\n",
+			       c->cycle_idx, c->cover_label, c->cover_ms, c->uncover_label, c->uncover_ms,
+			       c->base_lux, c->dark_min_lux, c->drop_lux, c->drop_ratio * 100.0,
+			       c->cover_responded ? "" : "NO_RESP/", c->cover_latency_ms,
+			       c->bright_max_lux, c->recover_ratio * 100.0,
+			       c->uncover_responded ? "" : "NO_RESP/", c->uncover_latency_ms,
+			       c->pass ? 1 : 0, c->fail_reason[0] ? " fail=" : "", c->fail_reason);
+		}
 	}
-	printf("NOTE: latencies include human + independent-SSH manual marker error; no ref lux meter (relative check only).\n");
+	printf("NOTE: latencies include human + independent-SSH manual marker + <=50ms poll error; no ref lux meter (relative check only).\n");
 	printf("ALS_CYCLES_VERDICT %s\n", r->verdict);
 }
