@@ -24,12 +24,11 @@ Linux system on top of it.
 
 Everything here was developed and verified on real hardware.
 
-> **Current state (2026-12-26):** the phone boots a **Debian 13 (trixie) arm64 rootfs**
-> from the `userdata` partition straight into an **Xfce desktop** (LightDM autologin,
-> user `sky` / password `sky`) with NetworkManager-managed Wi-Fi (scanning works),
-> Bluetooth (WCN3950, HCI over UART2), zram swap and working touch input.  The boot
-> image is **not flashed**: `boot_a`/`boot_b` still hold stock Android and the kernel is
-> started temporarily with `fastboot boot out/sky-debian/sky-debian-boot-v4.img`.
+> **Current state (2026-12-28)** — Debian 13 arm64 boots from `userdata` into
+> Xfce with touch, Wi-Fi, Bluetooth, audio and accelerated graphics. Linux
+> 7.3.0-sky #93 runs Firefox ESR with hardware H.264 and VP9 Profile 0 decoding.
+> [VP9 tests](docs/workflow/reviews/M14-T5-vp9-s3-r4-review.md) cover local
+> 720p and 1080p WebM clips. Both Android boot slots remain stock.
 > Details: [`docs/m10-userland.md`](docs/m10-userland.md),
 > [`docs/m9-bluetooth.md`](docs/m9-bluetooth.md),
 > [`docs/roadmap-debian-sky.zh.md`](docs/roadmap-debian-sky.zh.md).
@@ -40,21 +39,21 @@ Everything here was developed and verified on real hardware.
 
 | Milestone | Result | Notes |
 |-----------|--------|-------|
-| **M0** boot shim | ✅ works | `boot_a` holds our own boot image; UEFI/ABL no longer decides which DTB to use |
+| **M0** boot shim | ✅ works | ABL loads the shim via `fastboot boot`. The shim starts Linux with the supplied DTB. |
 | **M1** mainline kernel boots | ✅ works | Linux 7.3 + ROCKNIX SM4450 series, own `sm4450-xiaomi-sky.dts`, fbcon console |
-| **M2** USB gadget (CDC ACM) | ✅ works | dwc3 + SNPS femto HS PHY, `qcom,select-utmi-as-pipe-clk` was the missing bit |
+| **M2** USB gadget (CDC ACM) | ✅ verified during bring-up | The current Debian image uses NCM. The ACM serial console was disabled to avoid shutdown stalls. |
 | **M3** USB networking + SSH | ✅ works | NCM + built-in DHCP, OpenSSH 9.x (needs `sshd-auth`/`sshd-session`) |
 | **M4** UFS storage | ✅ works | `userdata` (ext4, 108 GiB) mounted read/write, persistent logs |
 | **M5** display (DPU/DSI/panel) | ✅ works | DPU 8.6 + DSI 2.6 + `m19` panel at 1080x2460@90 with DSC, KTD3136 backlight, fbcon on `msmdrmfb` — [details](docs/m5-display.md) |
 | **M6** power / charging | ✅ works | ADSP firmware + QRTR + pd-mapper + pmic-glink, `battery`/`qcom-battmgr-*` power supplies — [details](docs/m6-power.md) |
 | **M7** touch (Novatek SPI) | ✅ works | NT36672C (Tianma M19) on QUPv3 wrapper 1 SE1 via GPI DMA, mainline regmap driver, SPI soft reset, bounded first-frame wait, ESD health poll and runtime recovery; now driven through Xfce/libinput (`Novatek NT36XXX Touchscreen`, keyed to the landscape rotation via libinput `CalibrationMatrix`) — [details](docs/m7-touch.md), [2026-11-06 handoff](docs/handoff-20261106.md), [M10](docs/m10-userland.md) |
-| **M8** Wi-Fi (WCN3988, ath10k_snoc) | ✅ works *(overwritten 2026-12-27)* | Mainline **`ath10k_snoc`** (`compatible = "qcom,wcn3990-wifi"`) replaced the out-of-tree `qcacld-3.0`/`icnss2` stack: DTS `wifi@22800000` node rewritten (3 MiB `wlan_msa_mem` + `qcom,msa-fixed-perm`, 12 IRQs, `iommus` 0x4c0, vdd supplies), firmware `ath10k/WCN3990/hw1.0/{firmware-5.bin,board-2.bin}` + WPSS `wpss.mbn`, kernel `MAC80211`/`ATH10K`/`ATH10K_SNOC`, udev rule starts WPSS, `sky-wifi-load.sh` no longer loads modules; NetworkManager connects `TP-Link_FD895G` (5 GHz) with pinned cloned MAC + static `192.168.1.186/24`. qcacld modules/repo fetch removed from the build; the ath11k route stays closed — [m8-m9 handoff](docs/m8-m9-handoff/HANDOFF.md) |
+| **M8** Wi-Fi (WCN3988, ath10k_snoc) | ✅ works | Mainline **`ath10k_snoc`** (`compatible = "qcom,wcn3990-wifi"`) replaced the out-of-tree `qcacld-3.0`/`icnss2` stack: DTS `wifi@22800000` node rewritten (3 MiB `wlan_msa_mem` + `qcom,msa-fixed-perm`, 12 IRQs, `iommus` 0x4c0, vdd supplies), firmware `ath10k/WCN3990/hw1.0/{firmware-5.bin,board-2.bin}` + WPSS `wpss.mbn`, kernel `MAC80211`/`ATH10K`/`ATH10K_SNOC`, udev rule starts WPSS, `sky-wifi-load.sh` no longer loads modules; NetworkManager connects `TP-Link_FD895G` (5 GHz) with pinned cloned MAC + static `192.168.1.186/24`. qcacld modules/repo fetch removed from the build; the ath11k route stays closed — [m8-m9 handoff](docs/m8-m9-handoff/HANDOFF.md) |
 | **M9** Bluetooth | ✅ works | Kept our working **`qcom,wcn3950-bt`** hci_qca setup (`qca/cmbtfw13.tlv` + `qca/cmnv13t.bin`, 4 rails, `local-bd-address` FC:5B:8C:CD:10:A7) so `bluetoothctl list` / scan / BlueZ work; the cheip `qcom,wcn3988-bt` + 3 hci_qca patches route was tried and reverted (firmware loads fine but the controller comes up `HCI_UNCONFIGURED` without a userspace bootmac-style public-address step) — [m8-m9 handoff](docs/m8-m9-handoff/HANDOFF.md) |
-| **M10** userland / desktop | ✅ works | Debian 13 arm64 rootfs: **NetworkManager** (wlan0 managed, D-Bus-activated wpa_supplicant, AP scan verified; usb0/p2p0/wifi-aware0 unmanaged), **zram** (`systemd-zram-generator`, zstd, 1.1 GiB swap, swappiness 100), **Xfce4 + LightDM** autologin (`sky`/`sky`), landscape output with matching libinput touch calibration matrix, firefox-esr / thunar / xfce4-terminal / onboard / nm-applet / fonts-noto-cjk, "Reboot to Android" helper — [details](docs/m10-userland.md), [roadmap](docs/roadmap-debian-sky.zh.md) |
+| **M10** userland / desktop | ✅ works | Debian 13 arm64 rootfs: **NetworkManager** (wlan0 managed, D-Bus-activated wpa_supplicant, 5 GHz connection verified; usb0/p2p0/wifi-aware0 unmanaged), **zram** (`systemd-zram-generator`, zstd, ~3.2 GiB swap, swappiness 100), **Xfce4 + LightDM** autologin (`sky`/`sky`), landscape output with matching libinput touch calibration matrix, firefox-esr / thunar / xfce4-terminal / onboard / nm-applet / fonts-noto-cjk, "Reboot to Android" helper — [details](docs/m10-userland.md), [roadmap](docs/roadmap-debian-sky.zh.md) |
 | **M11** audio | ✅ done *(including BT A2DP)* | WCD9370 (SoundWire) + LPASS rx/tx/va macros + AudioReach topology `sm4450-sky-tplg.bin` + `sc8280xp` machine `qcom,sm4450-sndcard`; headphone HPH playback (audible) / AMIC1 capture verified; AW87389 speaker PA (`0010`, I2C1 0x58, ACF `aw87xxx_acf.bin`) + `0012` (AUX PA input conn) + `0013` (interrupt regmap NULL fix) + `0014` (rx_macro RX2 DSM register offsets/class-H field fix, fixed-width SWR port, AW87389 sequencing) → **speaker audible, no pops**; UCM `HiFi`/`Speaker` + PipeWire/WirePlumber OK. Also `sky-reboot-fastboot` (Debian → fastboot directly via PMK8350 reboot-reason nvmem) — [reboot-fastboot](docs/reboot-fastboot.md); [handoff](docs/audio-handoff/HANDOFF.md) §8–§15, [logs](docs/audio-handoff/logs/) |
 | **M12** GPU | ✅ done *(Mesa baked into rootfs; vkmark stress OK)* | Adreno 613 (SM4450, chip id 0x06010300): DTS GPU node enabled + reserved-memory fixed to stock (`gpu_microcode@89c1a000`) + `0015` (gpucc GX parent CX / SMMU clock vote 0x7000 / SMMU caps 5 CB, 7 SMG) + firmware `qcom/a630_sqe.fw` & `qcom/sm4450/a613_zap.mbn`; Mesa **26.3.3** freedreno built on device and **baked into the rootfs image** (overlay `out/mesa/mesa-26.3.3-arm64.tar.gz` incl. `gbm/dri_gbm.so`, unpacked by `build-sky-debian.sh`) → `glxinfo`: `FD613`, `Accelerated: yes`, GL 4.6 / GLES 3.2; `glmark2-es2` ~250–276 FPS; Vulkan Turnip `Turnip Adreno (TM) 613` (1.3.363); **120 s `vkmark --run-forever` stress**: GPU 955 MHz throughout, no faults, gpu-thermal 30.5→38.3 °C max, USB input 375→580 mA avg (battery power_now unusable — full/charging). See [gpu handoff](docs/gpu-handoff/HANDOFF.md) |
 | **M13** power & stability | 🟡 mostly done | Power baseline on battery (idle 1.80 W, desktop 1.82 W, vkmark 2.77 W, glmark2-es2 2.89 W; `tools/m13-power-monitor.sh`); **pstore/ramoops + `panic=15` verified** (archives to `/var/lib/systemd/pstore/`, captures panics); **no HW watchdog** (SM4450 APSS WDT is owned by the Gunyah hypervisor — probing it gives a synchronous external abort); **`systemctl reboot` 60–110 s stall fixed** by removing the ttyGS0/ACM serial console (shutdown phase now 1.67 s, Android up 34 s; `sky-reboot-fastboot` → fastboot in 8 s); **s2idle suspend + power-key wake works** (`CONFIG_POWER_RESET_QCOM_PON=y` + `&pon_pwrkey { wakeup-source; }` → `pmic_pwrkey`; patch `0016` skips the WCN3950 IBS suspend handshake); deep suspend fails on `dwc3` `-EAGAIN` (USB-gadget system-sleep hook installed, not yet verified). Still open: deep suspend, suspend drain, `hung_task`/`softlockup` panic, soak test — [details](docs/m13-handoff/HANDOFF.md) |
-| **M14** video decode (Venus, HFI Gen2) | 🟡 in progress *(H.264 8-bit end-to-end incl. Firefox; VP9 720p/1080p passed in Firefox, FFmpeg and mpv; HEVC on hold)* | SM4450 vidc = **AR50-Lite**, firmware `qcom/venus-7.0/venus.mbn` (**HFI Gen2**; decodes H.264/HEVC/VP9, no AV1) — in-driver Gen2 backend (patches `0018`–`0032`). **H.264 8-bit**: single/multi-frame (24×3 sessions) byte-exact; stock Debian `ffmpeg h264_v4l2m2m`, `mpv --hwdec=v4l2m2m-copy`, GStreamer `v4l2h264dec`; **Firefox hardware decode via baked rpi-ffmpeg 7.1.6 + DRM_PRIME** (`/opt/ffmpeg-venus`, wrapper `/usr/bin/firefox-esr`). **VP9 Profile 0**: stages 1–2 passed, including 320×256/640×360 SEF, 3-pass and synthetic multi-FBD. [0031](docs/workflow/reviews/M14-T5-vp9-s3-r2-review.md) fixed VP9 BIN sizing. Direct 720p and 1080p pass 180/180 hashes each. [Firefox VP9](docs/workflow/reviews/M14-T5-vp9-s3-r3-review.md) plays both local WebMs via DRM_PRIME with 60/60 frames and zero drops using the updated private library. [0032](docs/workflow/reviews/M14-T5-vp9-s3-r4-review.md) requeues empty VP9 capture buffers. Stock FFmpeg and mpv with v4l2m2m-copy now match all 60 reference frames at both resolutions. 640×360 recovery and H.264 regression still pass. See [VP9 handoff](docs/m14-video/HANDOFF.md), [stage 2 review](docs/workflow/reviews/M14-T5-vp9-s2-review.md), [initial stage 3 review](docs/workflow/reviews/M14-T5-vp9-s3-review.md), [operator handoff](docs/workflow/OPERATOR-HANDOFF.md), [state](docs/STATE-20261227.md) |
+| **M14** video decode (Venus, HFI Gen2) | ✅ H.264 8-bit and VP9 Profile 0 · HEVC on hold | SM4450 AR50-Lite, patches `0018`–`0032`. [Firefox ESR](docs/workflow/reviews/M14-T5-vp9-s3-r3-review.md) uses private rpi-FFmpeg 7.1.6 and DRM PRIME. [VP9 S3](docs/workflow/reviews/M14-T5-vp9-s3-r4-review.md) passed at 720p and 1080p. Debian FFmpeg and mpv with `--hwdec=v4l2m2m-copy` matched all 60 reference frames per clip. Firefox dropped zero frames. Dynamic resolution changes remain open. [Video handoff](docs/m14-video/HANDOFF.md) |
 | **M15** sensors | ⬜ planned | Sensors live behind the ADSP SSC (QMI): libssc + iio-sensor-proxy (accel/mag/ALS/proximity; no gyro) |
 | **M16** USB OTG | ⬜ planned | peripheral-only today → otg/host + role switch (Type-C altmode/orientation-switch) |
 | **M17** small peripherals | ⬜ planned | haptics (AW8695), NFC (NXP SN220/SN100), fingerprint (FPC1020/Goodix, low priority) |
@@ -64,30 +63,16 @@ Everything here was developed and verified on real hardware.
 Current boot chain:
 
 ```
-PBL → XBL → ABL → EDK2 (uefi_a) → our boot.img in boot_a
-                                        │
-                                        └─ shim (fake "kernel") 
-                                             ├─ copies Image to 0xC0000000
-                                             ├─ copies DTB   to 0xC2A00000 (or wherever)
-                                             └─ jumps at EL1, MMU off, x0 = DTB
+PBL → XBL → ABL fastboot → temporary Debian boot image → shim
+    → Linux Image + board DTB + initramfs → userdata/skyroot → Xfce
 ```
-
----
 
 ## Repository layout
 
-```
-docs/          milestone write-ups, hardware notes, how debugging was done
-shim/          the freestanding ARM64 shim that is flashed as boot_a
-kernel/        our kernel patches, debug-only patches, and the build config
- dts/          sm4450-xiaomi-sky.dts + the generator that produced it
-docs/         milestone write-ups; docs/handoff/ has the full display bring-up record
-initramfs/     the /init script and the initramfs build helper
-rootfs/        the deployed rootfs overlay (mirrors /), OpenRC services and the /init shim
-               tools/install-rootfs.sh pushes it; docs/openrc.md explains the boot
-kernel/       config, patch series, and the out-of-tree panel + backlight drivers
-tools/         payload/boot-image packers and the DTS build helper
-```
+- `docs/` contains milestone notes, test logs and [operator handoff](docs/workflow/OPERATOR-HANDOFF.md).
+- `shim/`, `kernel/` and `dts/` contain the boot shim, Linux patches and board configuration.
+- `initramfs/debian/` and `rootfs/debian/` contain early boot code and the Debian overlay.
+- `tools/` contains build scripts and hardware validation utilities.
 
 ---
 
@@ -110,12 +95,18 @@ adb reboot bootloader
 fastboot boot out/sky-debian/sky-debian-boot-v4.img
 ```
 
-(The original bring-up shim can still be flashed to `boot_a` as
-`fastboot flash boot_a out/sky-shim-boot-v4.img`; recovery is always:)
+For a complete Debian rebuild with Firefox hardware decoding, prepare the
+firmware and Mesa overlay, then run these commands as root in the Debian
+build environment. The FFmpeg package must be present before rootfs assembly.
 
 ```bash
-fastboot flash boot_a /path/to/stock/boot.img
+bash tools/build-rpi-ffmpeg.sh
+bash tools/build-sky-debian.sh --authorized-key /path/to/id_ed25519.pub --boot-image
 ```
+
+The rootfs archive is `out/sky-debian/sky-debian-rootfs-arm64.tar.zst`.
+Firefox uses `/opt/ffmpeg-venus/lib` through `/usr/bin/firefox-esr`.
+The system FFmpeg and mpv retain Debian's libraries.
 
 ---
 
@@ -123,8 +114,8 @@ fastboot flash boot_a /path/to/stock/boot.img
 
 | Item | Value |
 |------|-------|
-| SoC | Qualcomm SM4450 (ravelin), 4×A55 + 4×A78 |
-| RAM | 4 GB unit tested: five segments declared, **~3.2 GB usable** (`free -m` → 3259 MB); low bank at `0x80000000` |
+| SoC | Qualcomm SM4450 (ravelin), 6×A55 + 2×A78 |
+| RAM | 4 GB unit tested: five segments declared, **~3.2 GB usable** (`free -m` → 3307 MiB); low bank at `0x80000000` |
 | Display | 1080×2460 LCD, `m19` panel, DSI, KTD3136 backlight; **rounded corners r = 110 px (40 dp)**, top-centre cutout 70×104 px, 440 dpi density, 30/48/60/90 Hz — [panel / corner / HiDPI notes](docs/display-corners-hidpi.md) |
 | Framebuffer left by ABL | `0xb8000000`, stride 4320, 43 MiB "splash region" |
 | Storage | UFS 4.0, 2 lanes, `/dev/sda` = 117 GiB LUN with `userdata` (108 GiB) |
@@ -135,9 +126,9 @@ fastboot flash boot_a /path/to/stock/boot.img
 
 Firmware inventory (what exists on the phone and where): `docs/firmware-inventory.md`.
 
-Still missing (sensors, camera, audio, modem, fingerprint, NFC, haptics, GPU, video):
-`docs/status-unimplemented.md` — includes the sensor and camera part numbers identified from
-the stock firmware.
+Open hardware milestones include sensors, USB host mode, cameras, the modem,
+fingerprint, NFC and haptics. See [hardware inventory](docs/status-unimplemented.md)
+for component identifiers and the status table above for current support.
 
 Details: `docs/hardware.md`.
 
