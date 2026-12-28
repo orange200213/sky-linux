@@ -160,7 +160,11 @@ wsl.exe -d debian-trixie -- bash -c 'ssh-keygen -f /root/.ssh/known_hosts_sky -R
 - **HEVC**：设计留档（`docs/m14-video/HEVC8-DESIGN.md`），固件有 SKU fuse 检查串（`HEVC is not supported in this core`，未实测），上限 1080p；**AV1 固件不支持**；VP9/HEVC 10-bit 均不做。
 - **Firefox 卡顿经验**：1.1 GB 内存 + zram 会 swap 风暴；3.3 GB 恢复后流畅；Firefox GL/WebRender 曾报 `Couldn't sanitize GL_RENDERER "FD613"`（Mesa 26.3.3 后较好）；排查看 `free -m`/`vmstat 1 3`/`top`/`xsession-errors`；Firefox 占用 `/dev/video1` 说明在硬解（`runtime_status=active`、`T2r5` 行，需 trace_probe 或观察 `/proc/<pid>/fd`）。
 
-## 9. 当前进度（2026-12-28 S3-r2）
+## 9. 当前进度（2026-12-28 S3-r3）
+Firefox VP9 Profile 0 本地 720p/1080p 硬解通过，各 60/60、零丢帧。私有 rpi 库修复空 CAPTURE 与首包 extradata。默认系统 FFmpeg/mpv 仍为 64/44 帧，见 S3-r4。
+#92，trace_probe=N。手机私有库和 out/rpi-ffmpeg 包已更新，完整 rootfs 镜像待重建，勿用旧镜像覆盖。见 reviews/M14-T5-vp9-s3-r3-review.md。
+
+### 历史 S3-r2
 0031 已在 #92 通过，720p/1080p 直接解码各 180/180。Firefox 初始化后 -2 并软解，rpi-FFmpeg 将非 LAST 空 CAPTURE 当成 EOS。下一步执行 S3-r3。
 手机运行 #92，trace_probe=N。设备 /root/m14-s3r1/r2，备份 backup/m14/20261228-vp9-s3-r2/。见 briefs/M14-T5-vp9-s3-r3.md。
 

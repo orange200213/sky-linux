@@ -1,0 +1,123 @@
+diff --git a/libavcodec/v4l2_m2m.h b/libavcodec/v4l2_m2m.h
+index 531b37b..0aa4607 100644
+--- a/libavcodec/v4l2_m2m.h
++++ b/libavcodec/v4l2_m2m.h
+@@ -126,6 +126,7 @@ typedef struct V4L2m2mContext {
+ #define FF_V4L2_QUIRK_REINIT_ALWAYS             1
+ #define FF_V4L2_QUIRK_ENUM_FRAMESIZES_BROKEN    2
+ #define FF_V4L2_QUIRK_8192_MACRO_MAX            4   // Size limited to 8192 macroblocks
++#define FF_V4L2_QUIRK_NON_LAST_EMPTY_CAP        8   // Non-LAST empty capture buf is not EOS
+     /* Quirks */
+     unsigned int quirks;
+ 
+diff --git a/libavcodec/v4l2_context.h b/libavcodec/v4l2_context.h
+index 9f1c05a..464afa8 100644
+--- a/libavcodec/v4l2_context.h
++++ b/libavcodec/v4l2_context.h
+@@ -111,6 +111,7 @@ typedef struct V4L2Context {
+     int done;
+ 
+     int flag_last;
++    unsigned int empty_cap_count;
+ 
+     /**
+      * If NZ then when Qing frame/pkt use this rather than the
+diff --git a/libavcodec/v4l2_m2m_dec.c b/libavcodec/v4l2_m2m_dec.c
+index bddb35f..a4b6059 100644
+--- a/libavcodec/v4l2_m2m_dec.c
++++ b/libavcodec/v4l2_m2m_dec.c
+@@ -1040,6 +1040,12 @@ get_quirks(AVCodecContext * const avctx, V4L2m2mContext * const s)
+     // RPI has a max 8192 macroblock limit but no way of signaling it
+     if (strcmp(cap.driver, "bcm2835-codec") == 0)
+         s->quirks |= FF_V4L2_QUIRK_8192_MACRO_MAX;
++    // qcom-venus VP9 (HFI Gen2) can return zero-length CAPTURE buffers
++    // without V4L2_BUF_FLAG_LAST (marked V4L2_BUF_FLAG_ERROR by vdec_buf_done);
++    // requeue them instead of treating them as EOS.
++    if (strcmp(cap.driver, "qcom-venus") == 0 &&
++        avctx->codec_id == AV_CODEC_ID_VP9)
++        s->quirks |= FF_V4L2_QUIRK_NON_LAST_EMPTY_CAP;
+ 
+     av_log(avctx, AV_LOG_DEBUG, "Driver '%s': Quirks=%#x\n", cap.driver, s->quirks);
+     return 0;
+diff --git a/libavcodec/v4l2_context.c b/libavcodec/v4l2_context.c
+index e20e3e4..7e184ad 100644
+--- a/libavcodec/v4l2_context.c
++++ b/libavcodec/v4l2_context.c
+@@ -449,6 +449,11 @@ static int v4l2_stop_encode(V4L2Context *ctx)
+     return 0;
+ }
+ 
++#define V4L2_DQ_EMPTY_REQUEUED    1
++#define V4L2_MAX_CONSEC_EMPTY_CAP 32
++
++static V4L2Buffer *clean_v4l2_buffer(V4L2Buffer * const avbuf);
++
+ // DQ a buffer
+ // Amalgamates all the various ways there are of signalling EOS/Event to
+ // generate a consistant EPIPE.
+@@ -512,8 +517,30 @@ dq_buf(V4L2Context * const ctx, V4L2Buffer ** const ppavbuf)
+     av_buffer_unref(&avbuf->ref_buf);
+ 
+     if (V4L2_TYPE_IS_CAPTURE(ctx->type)) {
+-        // Zero length cap buffer return == EOS
+         if ((is_mp ? buf.m.planes[0].bytesused : buf.bytesused) == 0) {
++#ifdef V4L2_BUF_FLAG_LAST
++            if ((m->quirks & FF_V4L2_QUIRK_NON_LAST_EMPTY_CAP) != 0 &&
++                (buf.flags & V4L2_BUF_FLAG_LAST) == 0 &&
++                (buf.flags & V4L2_BUF_FLAG_ERROR) != 0) {
++                int rv;
++
++                if (++ctx->empty_cap_count > V4L2_MAX_CONSEC_EMPTY_CAP) {
++                    av_log(avctx, AV_LOG_ERROR,
++                           "%s: too many consecutive empty buffers (%u)\n",
++                           ctx->name, ctx->empty_cap_count);
++                    return AVERROR(EIO);
++                }
++                av_log(avctx, AV_LOG_DEBUG,
++                       "%s: non-LAST empty buffer (index=%u, flags=%#x, count=%u) - reQ\n",
++                       ctx->name, buf.index, buf.flags, ctx->empty_cap_count);
++                clean_v4l2_buffer(avbuf);
++                rv = ff_v4l2_buffer_enqueue(avbuf);
++                if (rv < 0)
++                    return rv;
++                return V4L2_DQ_EMPTY_REQUEUED;
++            }
++#endif
++            // Zero length cap buffer return == EOS
+             av_log(avctx, AV_LOG_DEBUG, "Buffer empty - reQ\n");
+ 
+             // Must reQ so we don't leak
+@@ -525,6 +552,8 @@ dq_buf(V4L2Context * const ctx, V4L2Buffer ** const ppavbuf)
+             return AVERROR(EPIPE);
+         }
+ 
++        ctx->empty_cap_count = 0;
++
+ #ifdef V4L2_BUF_FLAG_LAST
+         // If flag_last set then this contains data but is the last frame
+         // so remember that but return OK
+@@ -677,7 +706,7 @@ get_qbuf(V4L2Context * const ctx, V4L2Buffer ** const ppavbuf, const int timeout
+ 
+         if ((pfd.revents & poll_cap) != 0) {
+             ret = dq_buf(ctx, ppavbuf);
+-            if (ret == AVERROR(EPIPE))
++            if (ret == AVERROR(EPIPE) || ret == V4L2_DQ_EMPTY_REQUEUED)
+                 continue;
+             return ret;
+         }
+@@ -943,6 +972,7 @@ static int set_streamon(AVCodecContext * const avctx, V4L2Context*const ctx)
+     ctx->first_buf = 1;
+     ctx->streamon = 1;
+     ctx->flag_last = 0;
++    ctx->empty_cap_count = 0;
+     av_log(avctx, AV_LOG_DEBUG, "%s set status ON OK\n", ctx->name);
+     return ret;
+ }
+@@ -970,6 +1000,7 @@ static int set_streamoff(AVCodecContext * const avctx, V4L2Context*const ctx)
+ 
+         ctx->streamon = 0;
+         ctx->flag_last = 0;
++        ctx->empty_cap_count = 0;
+ 
+         av_log(avctx, AV_LOG_DEBUG, "%s set status OFF OK\n", ctx->name);
+     }

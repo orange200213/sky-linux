@@ -25,8 +25,11 @@ if [ ! -d "$SRC/.git" ]; then
     git clone --depth 1 --branch "$BRANCH" https://github.com/jc-kynesim/rpi-ffmpeg.git "$SRC"
 fi
 cd "$SRC"
-git checkout -q -- libavcodec/v4l2_m2m_dec.c 2>/dev/null || true
-patch -p1 --forward --fuzz=0 < "$REPO/tools/rpi-ffmpeg-sky-dims.patch" || true
+git checkout -q -- libavcodec/v4l2_m2m_dec.c libavcodec/v4l2_m2m.h \
+    libavcodec/v4l2_context.c libavcodec/v4l2_context.h
+for change in sky-dims venus-vp9-empty-cap venus-vp9-packet; do
+    patch -p1 --forward --fuzz=0 < "$REPO/tools/rpi-ffmpeg-$change.patch"
+done
 
 export PKG_CONFIG_LIBDIR=/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig
 ./configure \

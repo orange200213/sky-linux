@@ -1,5 +1,7 @@
 # M14 视频硬件解码（Venus / HFI Gen2）现状交接
 
+> 2026-12-28 Firefox VP9 Profile 0 本地 720p/1080p 硬解通过，各 60/60、零丢帧。私有 rpi 库修复空 CAPTURE 与首包 extradata。默认系统 FFmpeg/mpv 仍为 64/44 帧，见 S3-r4。 [验收](../workflow/reviews/M14-T5-vp9-s3-r3-review.md)
+
 > 2026-12-28 0031 已在 #92 通过，720p/1080p 直接解码各 180/180。Firefox 初始化后 -2 并软解，rpi-FFmpeg 将非 LAST 空 CAPTURE 当成 EOS。下一步执行 S3-r3。 [验收](../workflow/reviews/M14-T5-vp9-s3-r2-review.md)
 
 > 2026-12-28 VP9 S3-r1 诊断通过，S3 仍阻塞。#91（0030）实测 720p/1080p BIN 分别短缺 1,536,000/3,760,128 B，720p 首包前 START 已报资源不足。640×360 和 H.264 回归通过。下一步按 S3-r2 交付 0031 单独修正 BIN。 [验收](../workflow/reviews/M14-T5-vp9-s3-r1-review.md)
