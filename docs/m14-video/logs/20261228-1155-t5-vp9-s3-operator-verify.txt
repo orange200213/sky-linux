@@ -1,0 +1,52 @@
+M14-T5 VP9 Stage 3 Operator acceptance — 2026-12-28
+Device: Redmi 12 5G sky, Linux 7.3.0-sky #90, Venus HFI Gen2
+End state: trace_probe=N; no Firefox/test process left running; no SYS_ERROR/WD_TIMEOUT/panic/hung-task lines.
+
+TEST=fixture_generation
+Device FFmpeg 7.1.6, libvpx-vp9 two-pass, Profile 0, 8-bit, 60 frames, -auto-alt-ref 6 -lag-in-frames 25.
+IVF 1280x720 records=60 coded=85 shown=60 hidden=25 sef=25(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+IVF 1920x1080 records=60 coded=85 shown=60 hidden=25 sef=25(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+FFmpeg software NV12 references were generated successfully for both 60-frame clips (720p 82,944,000 B; 1080p 186,624,000 B). The preparation script exited 0.
+
+TEST=venus_vp9_direct
+Command shape: /tmp/m14-t5/venus-vp9 /dev/video1 <clip.ivf> <reference.nv12> <w> <h> --passes 3 --require-sef
+720p: IVF inspector passed; decode failed before SOURCE_CHANGE: FAIL stage=no POLLPRI for SOURCE_CHANGE (exit 1; no pass completed).
+1080p: IVF inspector passed; decode failed before SOURCE_CHANGE: FAIL stage=no POLLPRI for SOURCE_CHANGE (exit 1; no pass completed).
+
+Relevant trace_probe=Y dmesg evidence:
+[4770.979302] T2r5 OPEN sid=40000023 VP9 1280x720
+[4770.981511] T2r5 SCRATCH_VP9 sid=40000023 persist=9268992 bin=5652480 line=247808
+[4770.985166] T2r5 error sid=40000023 type=0x1000005 id=5782 flags=0x4 port=1
+dec: event session error 1001; no SOURCE_CHANGE reached userspace.
+[4820.057766] T2r5 OPEN sid=40000024 VP9 1920x1088
+[4820.060070] T2r5 SCRATCH_VP9 sid=40000024 persist=9268992 bin=12533760 line=389888
+[4820.065287] T2r5 error sid=40000024 type=0x1000005 id=5808 flags=0x4 port=1
+dec: event session error 1001; no SOURCE_CHANGE reached userspace.
+The failure occurs at/after HFI START; root cause is not established in this report.
+
+TEST=rpi_ffmpeg_vp9_v4l2m2m
+Both commands explicitly used LD_LIBRARY_PATH=/opt/ffmpeg-venus/lib, and logs showed sky-v4l2 S_FMT with the expected 1280x720 / 1920x1080 dimensions and Using device /dev/video1.
+Both failed with V4L2 output POLLERR / OUTPUT QBUF EIO, emitted 0 decoded frames, and exited 69. The dynamic-library path was verified to resolve libavcodec.so.61 from /opt/ffmpeg-venus/lib.
+
+TEST=system_ffmpeg_and_mpv
+System Debian FFmpeg 7.1.6 VP9 v4l2m2m at 720p: output POLLERR, 0 frames, exit 69.
+mpv --hwdec=v4l2m2m-copy returned exit 0, but its log showed vp9_v4l2m2m opening /dev/video1, hardware decode errors, then "Using software decoding". This is not a hardware PASS.
+
+TEST=firefox_vp9
+Local test page: tools/m14-vp9-firefox-test.html (served from /tmp/m14-vp9-s3, no external requests).
+720p and 1080p Firefox logs each showed Initialising V4L2-DRM FFmpeg decoder, V4L2 codec vp9_v4l2m2m, and Requesting pixel format DRM PRIME. The same RDD logs showed preferred software VP9 decode after the hardware attempt. At the fd sample, no process held /dev/video1. dmesg for both sessions showed T2r5 OPEN, SCRATCH_VP9, HFI START error type=0x1000005, and session error 1001.
+The screenshot command captured the desktop without the Firefox window; visual presentation is not claimed as verified. The device-backed logs conclusively show that VP9 hardware decode did not complete and Firefox fell back to software.
+
+TEST=lower_resolution_recovery
+After the failed high-resolution sessions, the previously accepted 640x360 SEF stream still passed one direct VP9 pass:
+PASS codec=vp9 res=640x360 mode=sef frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+
+TEST=h264_regression
+PASS multiframe 24 frames x3 runs differing bytes=0
+PASS ffmpeg h264_v4l2m2m bit-exact: 640x360 (60 frames)
+PASS gst v4l2h264dec: 640x360
+PASS ffmpeg h264_v4l2m2m bit-exact: 1280x720 (60 frames)
+PASS gst v4l2h264dec: 1280x720
+All T3 H.264 8-bit CLI checks passed.
+
+Verdict: S3 is NOT accepted. The HTML/tool preparation is usable, but 720p/1080p VP9 direct decode and Firefox VP9 hardware decode fail at HFI session start; rpi-ffmpeg/system FFmpeg emit no frames and mpv falls back to software. No kernel rebuild or reboot was performed. Return the trace/log evidence to Gemini for diagnosis; do not call the current result Firefox VP9 hardware decode.

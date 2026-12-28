@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>M14 VP9 Stage 3 Local WebM Test</title>
+<style>
+  body { margin: 16px; background: #111; color: #eee; font: 14px/1.4 monospace; }
+  video { display: block; max-width: 960px; width: 100%; background: #000; border: 1px solid #444; }
+  #hud { margin-top: 10px; padding: 8px 10px; background: #1c1c1c; border: 1px solid #333; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<video id="v" autoplay controls muted playsinline></video>
+<div id="hud">initializing...</div>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var raw = params.get("src") || "clip_1280x720_vp9.webm";
+  var src = /^[A-Za-z0-9._-]+\.webm$/.test(raw) ? raw : "clip_1280x720_vp9.webm";
+  var v = document.getElementById("v");
+  var hud = document.getElementById("hud");
+  var state = "loading";
+
+  if (params.get("loop") === "1")
+    v.loop = true;
+
+  function render() {
+    var q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null;
+    var tot = q ? q.totalVideoFrames : -1;
+    var drop = q ? q.droppedVideoFrames : -1;
+    var dur = Number.isFinite(v.duration) ? v.duration.toFixed(2) : "?";
+    var err = v.error ? (" err=" + v.error.code) : "";
+    hud.textContent =
+      "src=" + src + " loop=" + (v.loop ? 1 : 0) + " state=" + state + err + "\n" +
+      "video=" + v.videoWidth + "x" + v.videoHeight +
+      " time=" + v.currentTime.toFixed(2) + "/" + dur + "s" +
+      " frames=" + tot + " dropped=" + drop +
+      " readyState=" + v.readyState;
+  }
+
+  ["loadedmetadata", "playing", "pause", "ended", "waiting", "stalled", "error"].forEach(function (ev) {
+    v.addEventListener(ev, function () { state = ev; render(); });
+  });
+  setInterval(render, 250);
+  v.src = src;
+  render();
+})();
+</script>
+</body>
+</html>

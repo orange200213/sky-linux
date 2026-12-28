@@ -1,5 +1,7 @@
 # M14 视频硬件解码（Venus / HFI Gen2）现状交接
 
+> **2026-12-28 11:55 更新（VP9 阶段 3 首轮 Operator 验收）**：S3 尚未通过。有效的 720p/1080p SEF 素材均在 Venus HFI START 阶段收到 `type=0x1000005 flags=0x4`，没有 SOURCE_CHANGE。rpi-ffmpeg / 系统 FFmpeg 0 帧；mpv 退回软件。Firefox RDD 确实请求 `vp9_v4l2m2m` 与 DRM_PRIME，但遇到同一 session error 后使用 VP9 软件解码，采样没有 `/dev/video1` fd。失败后 640×360 VP9 恢复 PASS，H.264 multiframe/FFmpeg/GStreamer 回归全 PASS；trace 已恢复 N，无 SYS_ERROR/WD_TIMEOUT/hang。没有重编内核或重启。完整证据见 `docs/workflow/reviews/M14-T5-vp9-s3-review.md` 与 `docs/m14-video/logs/20261228-1155-t5-vp9-s3-operator-verify.txt`。需将日志交回 Gemini 定位，修复并复测前不能宣称 Firefox VP9 硬解可用。
+
 > **2026-12-28 11:25 更新（VP9 阶段 2 补充验收）**：阶段 2 **✅ 完整通过**。`auto-alt-ref 6` 两遍编码在 320×256 / 640×360 均生成真实 `show_existing_frame`；两种素材各 60 帧完成 3-pass 位精确（180/180 hashes）。packer 构造的 Annex-B 双可见子帧流含 44 个 IVF records、60 个可见帧、16 个 multi-shown superframe；Venus 单 pass 实测 `decoded=60/60 out_done=44/44 matched=60 mismatches=0 dup_ts=16`，哈希 60/60。设备 FFmpeg 软件解码与原始 NV12 reference 位精确一致。Profile 2 拒绝/P0 恢复和 H.264 回归沿用已通过结果；`trace_probe=N`，最终 dmesg 错误关键词无输出。阶段 2 不需重编内核或重启。真 DRC（分辨率/crop/min-count 上升）留作后续独立工作。详见 `docs/workflow/reviews/M14-T5-vp9-s2-review.md` 和 `docs/m14-video/logs/20261228-1125-t5-vp9-s2-sef-supplement.txt`。下一步进入 VP9 阶段 3（720p/1080p + FFmpeg/mpv/Firefox VP9）。
 
 
