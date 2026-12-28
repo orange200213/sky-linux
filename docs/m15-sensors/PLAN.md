@@ -1,6 +1,6 @@
 # M15 · Redmi 12 5G 的传感器与屏幕方向
 
-2026-12-28 · Linux 7.3.0-sky #93，Debian arm64。**T0、T1 探针、临时 DT 下 FastRPC 绑定与单次 Sensors PD 附着通过。关闭后 accel SUID 仍为空。** [T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [下一轮 R3](../workflow/briefs/M15-T1-r3-listener.md)
+2026-12-28 · Linux 7.3.0-sky #93，Debian arm64。**临时 DT 下 FastRPC 附着、listener 注册及配置读取通过。Registry 生成被 temp.json 白名单阻塞，运行中 accel 为空。** [T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [下一轮 R4](../workflow/briefs/M15-T1-r4-registry-temp.md)
 
 ## 1. 目标和优先级
 

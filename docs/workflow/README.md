@@ -2,7 +2,7 @@
 
 本目录放「Operator 与编码 agent 分工协作」的所有文档。当前阶段为 **M15 传感器**。
 
-M15 · [计划](../m15-sensors/PLAN.md) · [T1 探针](reviews/M15-T1-review.md)、[R1 绑定](reviews/M15-T1-r1-review.md)、[R2 单次附着](reviews/M15-T1-r2-review.md) 通过。accel 仍为空，下一轮为 [R3 隔离文件服务](briefs/M15-T1-r3-listener.md)。
+M15 · [计划](../m15-sensors/PLAN.md) · [T1 探针](reviews/M15-T1-review.md)、[R1 绑定](reviews/M15-T1-r1-review.md)、[R2 单次附着](reviews/M15-T1-r2-review.md) 通过。[R3 文件服务](reviews/M15-T1-r3-review.md) 已读配置，生成 Registry 时 temp.json 被拒，下一轮为 [R4](briefs/M15-T1-r4-registry-temp.md)。
 编码 agent 可以换（前几轮 Codex，T2-r5-r1 起交接 Gemini）——流程、任务包、验收、日志归档不变。
 
 ## 角色（不变）
