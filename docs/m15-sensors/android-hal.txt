@@ -1,0 +1,11 @@
+0x0000000b) bma4xy Accelerometer Non-wakeup | BOSCH           | ver: 31 | type: android.sensor.accelerometer(1) | perm: n/a | flags: 0x00000000
+0x00000015) qmc630x Magnetometer Non-wakeup | QST             | ver: 131329 | type: android.sensor.magnetic_field(2) | perm: n/a | flags: 0x00000000
+0x00000029) virtual_gyroscope  Non-wakeup | xiaomi          | ver: 1 | type: android.sensor.gyroscope(4) | perm: n/a | flags: 0x00000000
+0x00000033) rohm_bu27030 Ambient Light Sensor Non-wakeup | Rohm            | ver: 65536 | type: android.sensor.light(5) | perm: n/a | flags: 0x00000002
+0x00000034) rohm_bu27030 Ambient Light Sensor Wakeup | Rohm            | ver: 65536 | type: android.sensor.light(5) | perm: n/a | flags: 0x00000003
+0x0000008d) qmc630x Magnetometer-Uncalibrated Non-wakeup | QST             | ver: 131329 | type: android.sensor.magnetic_field_uncalibrated(14) | perm: n/a | flags: 0x00000000
+0x0000015f) bma4xy Accelerometer-Uncalibrated Non-wakeup | BOSCH           | ver: 31 | type: android.sensor.accelerometer_uncalibrated(35) | perm: n/a | flags: 0x00000000
+0x0000047f) semtech_sx933x_0  Non-wakeup | Semtech         | ver: 8209 | type:    xiaomi.sensor.sar(33171015) | perm: n/a | flags: 0x00000000
+0x01000001) Virtual Proximity Sensor  | xiaomi Inc.     | ver: 1 | type: android.sensor.proximity(8) | perm: n/a | flags: 0x00000003
+0x5f636779) Corrected Gyroscope Sensor | AOSP            | ver: 1 | type: android.sensor.gyroscope(4) | perm: n/a | flags: 0x00000000
+0x5f676273) Gyroscope Bias (debug)    | AOSP            | ver: 1 | type: android.sensor.accelerometer(1) | perm: n/a | flags: 0x00000000
