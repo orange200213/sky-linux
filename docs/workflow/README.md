@@ -2,7 +2,7 @@
 
 本目录放「Operator 与编码 agent 分工协作」的所有文档。当前阶段为 **M15 传感器**。
 
-M15 · [计划](../m15-sensors/PLAN.md) · [T1 探针](reviews/M15-T1-review.md)、[R1 绑定](reviews/M15-T1-r1-review.md)、[R2 附着](reviews/M15-T1-r2-review.md)、[R3 配置读取](reviews/M15-T1-r3-review.md)、[R4 Registry](reviews/M15-T1-r4-review.md)、[R5 干净启动与器件发现](reviews/M15-T1-r5-review.md)、[T2 六面实测](reviews/M15-T2-review.md)、[T3 方向判断与锁定](reviews/M15-T3-review.md) 通过。[T4-A](reviews/M15-T4-A-review.md) BU27030 实机明暗 3/3 通过。[T4-A-R1](reviews/M15-T4-A-r1-review.md) 六字段采样、旧数据回放及负例通过。下一轮 [T4-B](briefs/M15-T4-B-mag.md) 验证 QMC630x 三轴磁场采样。
+M15 · [计划](../m15-sensors/PLAN.md) · [T1 探针](reviews/M15-T1-review.md)、[R1 绑定](reviews/M15-T1-r1-review.md)、[R2 附着](reviews/M15-T1-r2-review.md)、[R3 配置读取](reviews/M15-T1-r3-review.md)、[R4 Registry](reviews/M15-T1-r4-review.md)、[R5 干净启动与器件发现](reviews/M15-T1-r5-review.md)、[T2 六面实测](reviews/M15-T2-review.md)、[T3 方向判断与锁定](reviews/M15-T3-review.md) 通过。[T4-A](reviews/M15-T4-A-review.md) BU27030 实机明暗 3/3 通过。[T4-A-R1](reviews/M15-T4-A-r1-review.md) 六字段采样、旧数据回放及负例通过。[T4-B](reviews/M15-T4-B-review.md) QMC630x 20 Hz 三轴与复位验证通过，校准未知。下一轮 [T5](briefs/M15-T5-desktop-rotation.md) 验证 Xfce/X11 四向显示、触摸与恢复。
 编码 agent 可以换（前几轮 Codex，T2-r5-r1 起交接 Gemini）——流程、任务包、验收、日志归档不变。
 
 ## 角色（不变）
