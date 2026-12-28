@@ -2,7 +2,7 @@
 
 本目录放「Operator 与编码 agent 分工协作」的所有文档。当前阶段为 **M15 传感器**。
 
-M15 · [计划](../m15-sensors/PLAN.md) · [T1 探针](reviews/M15-T1-review.md)、[R1 绑定](reviews/M15-T1-r1-review.md)、[R2 附着](reviews/M15-T1-r2-review.md)、[R3 配置读取](reviews/M15-T1-r3-review.md)、[R4 Registry 与光感 SUID](reviews/M15-T1-r4-review.md) 通过。下一轮 [R5](briefs/M15-T1-r5-accel-discovery.md) 排查 accel 与 mag 为空。
+M15 · [计划](../m15-sensors/PLAN.md) · [T1 探针](reviews/M15-T1-review.md)、[R1 绑定](reviews/M15-T1-r1-review.md)、[R2 附着](reviews/M15-T1-r2-review.md)、[R3 配置读取](reviews/M15-T1-r3-review.md)、[R4 Registry](reviews/M15-T1-r4-review.md)、[R5 干净启动与器件发现](reviews/M15-T1-r5-review.md) 通过。下一轮 [T2](briefs/M15-T2-accel.md) 验证 BMA4xy 加速度采样。
 编码 agent 可以换（前几轮 Codex，T2-r5-r1 起交接 Gemini）——流程、任务包、验收、日志归档不变。
 
 ## 角色（不变）
