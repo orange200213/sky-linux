@@ -1,5 +1,9 @@
 # Install and use a released boot image
 
+> **Historical bring-up instructions.** For the current Debian desktop use the
+> [linuxroot layout and temporary boot procedure](workflow/reviews/M14-vp9-rootfs.md).
+> The early boot partition instructions below do not apply to that build.
+
 Every release ships **one file**: `sky-linux-<milestone>-boot-a.img`, an Android
 v4 boot image that contains the shim, the mainline kernel and the device tree.
 It is flashed to `boot_a` **only** — nothing else on the phone is touched

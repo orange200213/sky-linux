@@ -24,7 +24,7 @@ Linux system on top of it.
 
 Everything here was developed and verified on real hardware.
 
-> **Current state (2026-12-28)** — Debian 13 arm64 boots from `userdata` into
+> **Current state (2026-12-28)** — Debian 13 arm64 boots from `linuxroot:/skyroot` into
 > Xfce with touch, Wi-Fi, Bluetooth, audio and accelerated graphics. Linux
 > 7.3.0-sky #93 runs Firefox ESR with hardware H.264 and VP9 Profile 0 decoding.
 > [VP9 tests](docs/workflow/reviews/M14-T5-vp9-s3-r4-review.md) cover local
@@ -43,7 +43,7 @@ Everything here was developed and verified on real hardware.
 | **M1** mainline kernel boots | ✅ works | Linux 7.3 + ROCKNIX SM4450 series, own `sm4450-xiaomi-sky.dts`, fbcon console |
 | **M2** USB gadget (CDC ACM) | ✅ verified during bring-up | The current Debian image uses NCM. The ACM serial console was disabled to avoid shutdown stalls. |
 | **M3** USB networking + SSH | ✅ works | NCM + built-in DHCP, OpenSSH 9.x (needs `sshd-auth`/`sshd-session`) |
-| **M4** UFS storage | ✅ works | `userdata` (ext4, 108 GiB) mounted read/write, persistent logs |
+| **M4** UFS storage | ✅ works | Debian uses the `skyroot` directory on a dedicated ext4 partition with GPT name `linuxroot`. Android retains its own `userdata` partition. |
 | **M5** display (DPU/DSI/panel) | ✅ works | DPU 8.6 + DSI 2.6 + `m19` panel at 1080x2460@90 with DSC, KTD3136 backlight, fbcon on `msmdrmfb` — [details](docs/m5-display.md) |
 | **M6** power / charging | ✅ works | ADSP firmware + QRTR + pd-mapper + pmic-glink, `battery`/`qcom-battmgr-*` power supplies — [details](docs/m6-power.md) |
 | **M7** touch (Novatek SPI) | ✅ works | NT36672C (Tianma M19) on QUPv3 wrapper 1 SE1 via GPI DMA, mainline regmap driver, SPI soft reset, bounded first-frame wait, ESD health poll and runtime recovery; now driven through Xfce/libinput (`Novatek NT36XXX Touchscreen`, keyed to the landscape rotation via libinput `CalibrationMatrix`) — [details](docs/m7-touch.md), [2026-11-06 handoff](docs/handoff-20261106.md), [M10](docs/m10-userland.md) |
@@ -64,7 +64,7 @@ Current boot chain:
 
 ```
 PBL → XBL → ABL fastboot → temporary Debian boot image → shim
-    → Linux Image + board DTB + initramfs → userdata/skyroot → Xfce
+    → Linux Image + board DTB + initramfs → linuxroot:/skyroot → systemd → Xfce
 ```
 
 ## Repository layout
@@ -87,8 +87,9 @@ PBL → XBL → ABL fastboot → temporary Debian boot image → shim
    and writes a small header the shim understands.
 4. **Boot image**: `shim/build-sky.sh` wraps the payload into an Android v4
    boot image with the shim as the "kernel".
-5. Boot the current Debian image **without flashing** (`boot_a`/`boot_b` stay stock
-   Android; this is the policy since M9/M10):
+5. The [Debian root filesystem](docs/workflow/reviews/M14-vp9-rootfs.md) must already
+   be extracted onto an ext4 partition with GPT name `linuxroot`. The archive
+   includes the top-level `skyroot/` directory. Boot the companion image temporarily.
 
 ```bash
 adb reboot bootloader
@@ -120,7 +121,7 @@ The system FFmpeg and mpv retain Debian's libraries.
 | RAM | 4 GB unit tested: five segments declared, **~3.2 GB usable** (`free -m` → 3307 MiB); low bank at `0x80000000` |
 | Display | 1080×2460 LCD, `m19` panel, DSI, KTD3136 backlight; **rounded corners r = 110 px (40 dp)**, top-centre cutout 70×104 px, 440 dpi density, 30/48/60/90 Hz — [panel / corner / HiDPI notes](docs/display-corners-hidpi.md) |
 | Framebuffer left by ABL | `0xb8000000`, stride 4320, 43 MiB "splash region" |
-| Storage | UFS 4.0, 2 lanes, `/dev/sda` = 117 GiB LUN with `userdata` (108 GiB) |
+| Storage | On the tested phone, Android `userdata` is 8 GiB and Debian `linuxroot` is 99.9 GiB. Partition numbers and sizes can differ on other devices. |
 | USB | dwc3 + SNPS femto HS PHY (no USB3 here) |
 | PMIC | PM6450 (+ PMK8350 RTC/ADC, PM7250B charger) |
 | Variant tested | Japanese-market Redmi 12 5G (`sky`), stock **`sky_jp_global_images_OS1.0.13.0.UMWJPXM_14.0`** (HyperOS 1.0.13 / Android 14); panel/touch/firmware values are from that unit only |
@@ -154,7 +155,8 @@ them are documented in `docs/debugging.md`:
 
 ## Releases
 
-Released boot images and what to do with them: `docs/install-and-usage.md`.
+See the [Debian boot layout and release notes](docs/workflow/reviews/M14-vp9-rootfs.md).
+The [early bring-up guide](docs/install-and-usage.md) covers an older boot layout.
 
 ## License
 
