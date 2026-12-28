@@ -2,7 +2,7 @@
 
 本目录放「Operator 与编码 agent 分工协作」的所有文档。当前阶段为 **M15 传感器**。
 
-M15 · [计划](../m15-sensors/PLAN.md) · [T1](briefs/M15-T1-ssc-probe.md) 探针已通过，[实机验收](reviews/M15-T1-review.md) 中 accel 为空，下一轮为 [T1-R1](briefs/M15-T1-r1-registry.md)。
+M15 · [计划](../m15-sensors/PLAN.md) · [T1 探针](reviews/M15-T1-review.md) 与 [R1 Stage 1 绑定](reviews/M15-T1-r1-review.md) 通过，accel 仍为空，下一轮为 [R2 附着探针](briefs/M15-T1-r2-attach.md)。
 编码 agent 可以换（前几轮 Codex，T2-r5-r1 起交接 Gemini）——流程、任务包、验收、日志归档不变。
 
 ## 角色（不变）

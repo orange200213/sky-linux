@@ -1,6 +1,6 @@
 # M15 · Redmi 12 5G 的传感器与屏幕方向
 
-2026-12-28 · 基线 3e68bd5，Linux 7.3.0-sky #93，Debian arm64。M14 为 Venus，M15 为传感器。**T0 完成，T1 探针通过，accel SUID 仍为空。** [实机记录](../workflow/reviews/M15-T1-review.md) · [下一轮 T1-R1](../workflow/briefs/M15-T1-r1-registry.md)
+2026-12-28 · Linux 7.3.0-sky #93，Debian arm64。**T0、T1 探针与临时 DT 下 FastRPC 绑定通过，accel SUID 仍为空。** [T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [下一轮 R2](../workflow/briefs/M15-T1-r2-attach.md)
 
 ## 1. 目标和优先级
 
