@@ -1,0 +1,173 @@
+From: SM4450 Venus Gen2 <dev@localhost>
+Subject: [PATCH] media: venus: sm4450: harden Gen2 VP9 multiframe DPB and multi-FBD handling
+
+Incremental Stage 2 hardening on top of 0028 for multi-frame VP9 Profile 0
+decoding (I+P, alt-ref superframes, show_existing_frame, 640x360, and
+Profile 2 rejection recovery):
+
+- hfi_gen2_dec.c:
+  * Enforce VP9_MIN_DPB (11) floor in settings_change() (bounded by
+    MAX_DPB=18) so DPB allocation, PORT_RAW PROP_MIN_COUNT, and V4L2
+    ev.buf_count stay synchronized even if an initial keyframe reports
+    min=9 before alt-ref / refresh_frame_flags require 11 buffers.
+  * Track active_width/active_height/active_crop and dpb_count; if
+    firmware emits a repeat VP9 PSC with identical geometry, Profile 0
+    8-bit, and min_count <= dpb_count, resume PORT_BS cleanly instead
+    of failing with -ERANGE. True VP9 DRC (resolution/crop change or
+    min_count > dpb_count) continues to be rejected cleanly with -ERANGE.
+  * Collect PROP_PICTURE packets in order across the first validation
+    pass of decode_reply() and pair each non-empty BUF_RAW completion
+    with its corresponding PROP_PICTURE in pass 2, avoiding flag
+    corruption if a superframe or coalesced reply batches multiple FBDs
+    or interleaves empty flush/EOS RAW buffers.
+- vdec.c:
+  * On Gen2 only, preserve firmware min_count > 11 in vdec_event_change()
+    via max_t(u32, inst->fw_min_cnt, 11) so V4L2_CID_MIN_BUFFERS_FOR_CAPTURE
+    never under-reports below the firmware DPB requirement.
+
+Legacy HFI 1xx/4xx paths and Gen2 H.264 behavior are unchanged.
+---
+--- a/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
++++ b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+@@ -81,6 +81,7 @@
+ 				 ALIGN(34U, 256U) + ALIGN(3U * 128U, 256U) + \
+ 				 ALIGN(32U * ALIGN(32U * 4U * 4U, 32U), 256U) + \
+ 				 ALIGN(32U * 6144U, 256U) + 4096U)
++#define VP9_MIN_DPB		11U
+ #define MAX_DPB			18
+ 
+ struct gen2_buffer {
+@@ -121,7 +122,11 @@
+ 	u32 width;
+ 	u32 height;
+ 	u32 crop[2];
++	u32 active_width;
++	u32 active_height;
++	u32 active_crop[2];
+ 	u32 count;
++	u32 dpb_count;
+ 	u32 profile;
+ 	u32 level;
+ 	u32 bit_depth;
+@@ -494,6 +499,7 @@
+ 		if (ret)
+ 			return ret;
+ 	}
++	dec->dpb_count = dec->count;
+ 	if (venus_trace_enabled(inst->core))
+ 		dev_info(inst->core->dev, "T2r5 DPB count=%u bytes=%u\n", dec->count, size);
+ 	return 0;
+@@ -677,8 +683,47 @@
+ 		return -EOPNOTSUPP;
+ 	}
+ 
++	if (!dec->count || dec->count > MAX_DPB) {
++		dev_warn_ratelimited(inst->core->dev,
++				     "venus gen2 PSC bad min count sid=%x min=%u max=%u\n",
++				     inst->gen2_id, dec->count, MAX_DPB);
++		return -ERANGE;
++	}
++
++	/*
++	 * VP9 firmware can report min=9 on an initial keyframe and later
++	 * require up to 11 DPB buffers when alt-ref / refresh_frame_flags
++	 * engage. Allocate at least VP9_MIN_DPB (11) up front and handle
++	 * sufficient same-geometry repeat PSCs without tearing down capture.
++	 */
++	if (is_vp9(dec) && dec->changed) {
++		if (ev.width == dec->active_width &&
++		    ev.height == dec->active_height &&
++		    dec->crop[0] == dec->active_crop[0] &&
++		    dec->crop[1] == dec->active_crop[1] &&
++		    dec->count <= dec->dpb_count) {
++			dec->count = dec->dpb_count;
++			if (venus_trace_enabled(inst->core))
++				dev_info(inst->core->dev,
++					 "T2r5 PSC_SUFFICIENT sid=%x coded=%ux%u min=%u dpb=%u\n",
++					 inst->gen2_id, ev.width, ev.height,
++					 ev.buf_count, dec->dpb_count);
++			return send_cmd(inst, CMD_RESUME, PORT_BS, 0, NULL, 0);
++		}
++		dev_warn_ratelimited(inst->core->dev,
++				     "venus gen2 VP9 DRC unsupported sid=%x %ux%u->%ux%u min=%u dpb=%u\n",
++				     inst->gen2_id, dec->active_width, dec->active_height,
++				     ev.width, ev.height, dec->count, dec->dpb_count);
++		return -ERANGE;
++	}
++
++	if (is_vp9(dec) && dec->count < VP9_MIN_DPB) {
++		dec->count = VP9_MIN_DPB;
++		ev.buf_count = dec->count;
++	}
++
+ 	/* The initial scratch allocation covers this coded resolution only. */
+-	if (dec->changed || !dec->count || dec->count > MAX_DPB ||
++	if (dec->changed ||
+ 	    ev.width < 96 || ev.height < 96 || left + right >= ev.width ||
+ 	    top + bottom >= ev.height || ev.width > ALIGN(inst->out_width, 16) ||
+ 	    ev.height > ALIGN(inst->out_height, 16)) {
+@@ -693,6 +738,9 @@
+ 	ev.input_crop.top = top;
+ 	ev.input_crop.width = ev.width - left - right;
+ 	ev.input_crop.height = ev.height - top - bottom;
++	dec->active_width = ev.width;
++	dec->active_height = ev.height;
++	memcpy(dec->active_crop, dec->crop, sizeof(dec->active_crop));
+ 	dec->changed = true;
+ 
+ 	ret = set_stage(inst);
+@@ -776,7 +824,8 @@
+ 	const struct venus_gen2_packet *pkt;
+ 	const void *pos = hdr + 1;
+ 	bool change = false, corrupt = false, ack = false;
+-	u32 pic_type = 0;
++	u32 raw_pics[VIDEO_MAX_FRAME];
++	unsigned int pic_count = 0, raw_idx = 0;
+ 	u32 left = hdr->size - sizeof(*hdr);
+ 	unsigned int i;
+ 	int ret;
+@@ -806,8 +855,9 @@
+ 		if (pkt->type == CMD_CHANGE && pkt->port == PORT_BS)
+ 			change = true;
+ 		if (pkt->type == PROP_PICTURE && pkt->port == PORT_RAW &&
+-		    !(pkt->flags & BIT(1)) && pkt->size >= sizeof(*pkt) + sizeof(u32))
+-			pic_type = *(const u32 *)(pkt + 1);
++		    !(pkt->flags & BIT(1)) && pkt->size >= sizeof(*pkt) + sizeof(u32) &&
++		    pic_count < ARRAY_SIZE(raw_pics))
++			raw_pics[pic_count++] = *(const u32 *)(pkt + 1);
+ 		left -= pkt->size;
+ 		pos += pkt->size;
+ 	}
+@@ -837,10 +887,19 @@
+ 				 bytes >= 2 * sizeof(u32) ? data[1] : 0);
+ 		}
+ 		if (pkt->type == CMD_BUFFER) {
++			struct gen2_buffer hdr_buf;
++			u32 pic = 0;
++
+ 			/* STREAMOFF or failed STREAMON returns the remaining vb2 list. */
+ 			if (dec->closing)
+ 				continue;
+-			ret = buffer_done(inst, pkt, corrupt, pic_type);
++			memcpy(&hdr_buf, pkt + 1, sizeof(hdr_buf));
++			if (hdr_buf.type == BUF_RAW && hdr_buf.used && pic_count) {
++				pic = raw_idx < pic_count ?
++				      raw_pics[raw_idx] : raw_pics[pic_count - 1];
++				raw_idx++;
++			}
++			ret = buffer_done(inst, pkt, corrupt, pic);
+ 			if (ret)
+ 				return ret;
+ 			continue;
+--- a/drivers/media/platform/qcom/venus/vdec.c
++++ b/drivers/media/platform/qcom/venus/vdec.c
+@@ -1719,7 +1719,8 @@
+ 	inst->fw_min_cnt = ev_data->buf_count;
+ 	/* overwriting this to 11 for vp9 due to fw bug */
+ 	if (inst->hfi_codec == HFI_VIDEO_CODEC_VP9)
+-		inst->fw_min_cnt = 11;
++		inst->fw_min_cnt = inst->core->res->hfi_gen2 ?
++				   max_t(u32, inst->fw_min_cnt, 11) : 11;
+ 
+ 	inst->out_width = ev_data->width;
+ 	inst->out_height = ev_data->height;

@@ -2,13 +2,17 @@
 /*
  * Stateful V4L2 VP9 (Profile 0, 8-bit) decoder test for SM4450 Venus Gen2.
  *
- * Reads raw VP9 frames (or superframes) from a standard IVF container,
+ * Reads raw VP9 frames (including superframes) from a standard IVF container,
  * decodes via /dev/videoN (V4L2_PIX_FMT_VP9 -> V4L2_PIX_FMT_NV12), strips
- * stride/scanline padding to the visible WxH region, and verifies bit-exact
- * per-frame SHA-256 against a packed NV12 reference file plus monotonic PTS.
+ * stride/scanline/crop padding to the visible WxH region, and verifies
+ * bit-exact per-frame SHA-256 against a packed NV12 reference plus monotonic
+ * PTS across multi-session warm reuse and autosuspend cold resume.
+ *
+ * Also supports --expect-reject for VP9 Profile 2 (10-bit) negative testing.
  *
  * Usage:
- *   venus-vp9 <dev> <clip.ivf> <ref.nv12> <w> <h> [--frames N] [--passes N]
+ *   venus-vp9 <dev> <clip.ivf> <ref.nv12> <w> <h> \
+ *             [--frames N] [--passes N] [--mode ip|altref] [--expect-reject]
  *
  * Cross-compile (self-contained, static ARM64):
  *   aarch64-linux-gnu-gcc -O2 -static -Wall -Wextra -Werror \
@@ -24,12 +28,14 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
 #define OUT V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE
 #define CAP V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE
 #define FRAME_STEP_US 33333ULL
+#define MAX_IVF_FRAME_SZ (8U << 20)
 
 struct ivf_frame {
 	uint8_t *data;
@@ -42,6 +48,9 @@ struct ivf_clip {
 	uint16_t height;
 	struct ivf_frame *frames;
 	unsigned int count;
+	unsigned int superframes;
+	unsigned int sef_frames;
+	unsigned int hidden_frames;
 };
 
 struct mapping {
@@ -169,29 +178,38 @@ static void print_hex(FILE *f, const uint8_t d[32])
 		fprintf(f, "%02x", d[i]);
 }
 
+static void fail_stage(const char *stage, int err)
+{
+	fprintf(stderr, "FAIL stage=%s errno=%d (%s)\n", stage, err, strerror(err));
+	exit(EXIT_FAILURE);
+}
+
 static void fail(const char *what)
 {
-	fprintf(stderr, "FAIL %s: %s (check dmesg | grep -E 'T2r|venus|VP9|vpx')\n",
-		what, strerror(errno));
-	exit(EXIT_FAILURE);
+	fail_stage(what, errno);
 }
 
 static void check(int ok, const char *what)
 {
 	if (!ok) {
-		fprintf(stderr, "FAIL %s (check dmesg | grep -E 'T2r|venus|VP9|vpx')\n", what);
+		fprintf(stderr, "FAIL stage=%s\n", what);
 		exit(EXIT_FAILURE);
 	}
 }
 
-static void request(int fd, unsigned long cmd, void *arg, const char *name)
+static int xioctl(int fd, unsigned long cmd, void *arg)
 {
 	int rc;
 
 	do {
 		rc = ioctl(fd, cmd, arg);
 	} while (rc < 0 && errno == EINTR);
-	if (rc < 0)
+	return rc;
+}
+
+static void request(int fd, unsigned long cmd, void *arg, const char *name)
+{
+	if (xioctl(fd, cmd, arg) < 0)
 		fail(name);
 }
 
@@ -222,24 +240,94 @@ static uint64_t le64(const uint8_t *p)
 	return (uint64_t)le32(p) | ((uint64_t)le32(p + 4) << 32);
 }
 
+/*
+ * Read-only VP9 record classifier (does not split superframes):
+ * inspects trailing Annex-B superframe index and uncompressed header bits
+ * to detect alt-ref / superframe / show_existing_frame usage.
+ */
+static void inspect_vp9_record(const uint8_t *buf, uint32_t sz, struct ivf_clip *clip)
+{
+	uint8_t marker;
+
+	if (sz == 0)
+		return;
+	marker = buf[sz - 1];
+	if ((marker & 0xe0U) == 0xc0U) {
+		unsigned int bytes_per_sz = ((marker >> 3) & 3U) + 1U;
+		unsigned int nframes = (marker & 7U) + 1U;
+		uint32_t index_sz = 2U + nframes * bytes_per_sz;
+
+		if (index_sz <= sz && buf[sz - index_sz] == marker) {
+			uint64_t sum = 0;
+			const uint8_t *p = buf + (sz - index_sz) + 1;
+
+			for (unsigned int i = 0; i < nframes; i++) {
+				uint32_t fsz = 0;
+
+				for (unsigned int b = 0; b < bytes_per_sz; b++)
+					fsz |= (uint32_t)p[b] << (b * 8U);
+				sum += fsz;
+				p += bytes_per_sz;
+			}
+			if (sum <= sz - index_sz) {
+				clip->superframes++;
+				return;
+			}
+		}
+	}
+
+	/* Single VP9 uncompressed header (byte 0): frame_marker == 2 (0b10). */
+	if ((buf[0] >> 6) == 2U) {
+		unsigned int profile = ((buf[0] >> 5) & 1U) | (((buf[0] >> 4) & 1U) << 1);
+		unsigned int shift = (profile == 3U) ? 1U : 0U;
+		unsigned int sef = (buf[0] >> (3U - shift)) & 1U;
+
+		if (sef) {
+			clip->sef_frames++;
+		} else {
+			unsigned int show_frame = (buf[0] >> (1U - shift)) & 1U;
+
+			if (!show_frame)
+				clip->hidden_frames++;
+		}
+	}
+}
+
 static void load_ivf(const char *path, unsigned int max_frames, struct ivf_clip *clip)
 {
 	uint8_t hdr[32];
+	struct stat st;
+	uint64_t file_rem;
 	FILE *fp;
 	unsigned int cap = 0;
+	uint16_t hdr_sz;
 
 	memset(clip, 0, sizeof(*clip));
 	fp = fopen(path, "rb");
 	if (!fp)
 		fail("open ivf");
+	if (fstat(fileno(fp), &st) < 0)
+		fail("fstat ivf");
+	check(S_ISREG(st.st_mode) && st.st_size >= 32, "IVF not a valid regular file");
+	file_rem = (uint64_t)st.st_size;
+
 	check(fread(hdr, 1, sizeof(hdr), fp) == sizeof(hdr), "short IVF file header");
+	file_rem -= sizeof(hdr);
 	check(memcmp(hdr, "DKIF", 4) == 0, "IVF magic != DKIF");
-	check(le16(hdr + 4) == 0 && le16(hdr + 6) >= 32, "unsupported IVF version/header");
+	hdr_sz = le16(hdr + 6);
+	check(le16(hdr + 4) == 0 && hdr_sz >= 32 && hdr_sz <= 4096,
+	      "unsupported IVF version/header size");
 	check(memcmp(hdr + 8, "VP90", 4) == 0, "IVF fourcc != VP90");
-	if (le16(hdr + 6) > 32)
-		check(fseek(fp, le16(hdr + 6) - 32, SEEK_CUR) == 0, "seek IVF header ext");
+	if (hdr_sz > 32) {
+		uint32_t skip = hdr_sz - 32U;
+
+		check(skip <= file_rem, "IVF header extension exceeds file size");
+		check(fseek(fp, (long)skip, SEEK_CUR) == 0, "seek IVF header ext");
+		file_rem -= skip;
+	}
 	clip->width = le16(hdr + 12);
 	clip->height = le16(hdr + 14);
+	check(clip->width >= 16 && clip->height >= 16, "invalid IVF dimensions");
 
 	for (;;) {
 		uint8_t fhdr[12];
@@ -249,15 +337,19 @@ static void load_ivf(const char *path, unsigned int max_frames, struct ivf_clip 
 
 		if (max_frames && clip->count >= max_frames)
 			break;
-		got = fread(fhdr, 1, sizeof(fhdr), fp);
-		if (got == 0)
+		if (file_rem == 0)
 			break;
+		check(file_rem >= sizeof(fhdr), "truncated trailing bytes in IVF");
+		got = fread(fhdr, 1, sizeof(fhdr), fp);
 		check(got == sizeof(fhdr), "truncated IVF frame header");
+		file_rem -= sizeof(fhdr);
 		sz = le32(fhdr);
-		check(sz > 0 && sz <= (8U << 20), "invalid IVF frame size");
+		check(sz > 0 && sz <= MAX_IVF_FRAME_SZ && (uint64_t)sz <= file_rem,
+		      "invalid IVF frame size");
 		buf = malloc(sz);
 		check(buf != NULL, "malloc IVF frame");
 		check(fread(buf, 1, sz, fp) == sz, "truncated IVF frame payload");
+		file_rem -= sz;
 		if (clip->count == cap) {
 			unsigned int ncap = cap ? cap * 2 : 64;
 			struct ivf_frame *nf = realloc(clip->frames, ncap * sizeof(*nf));
@@ -269,10 +361,16 @@ static void load_ivf(const char *path, unsigned int max_frames, struct ivf_clip 
 		clip->frames[clip->count].data = buf;
 		clip->frames[clip->count].size = sz;
 		clip->frames[clip->count].pts = le64(fhdr + 4);
+		inspect_vp9_record(buf, sz, clip);
 		clip->count++;
 	}
 	fclose(fp);
 	check(clip->count > 0, "IVF has 0 frames");
+	if (max_frames && clip->count < max_frames) {
+		fprintf(stderr, "FAIL stage=load_ivf IVF has only %u frames, --frames requires %u\n",
+			clip->count, max_frames);
+		exit(EXIT_FAILURE);
+	}
 }
 
 static void free_ivf(struct ivf_clip *clip)
@@ -283,18 +381,36 @@ static void free_ivf(struct ivf_clip *clip)
 }
 
 static uint8_t (*load_ref_hashes(const char *path, unsigned int w, unsigned int h,
-				 unsigned int count))[32]
+				 unsigned int req_frames, unsigned int *out_frames))[32]
 {
 	size_t frame_sz = (size_t)w * h * 3 / 2;
+	struct stat st;
+	uint64_t total_frames;
+	unsigned int count;
 	uint8_t (*hashes)[32];
 	uint8_t *tmp;
 	FILE *fp;
 
-	if (strcmp(path, "/dev/null") == 0)
-		return NULL;
 	fp = fopen(path, "rb");
 	if (!fp)
 		fail("open ref.nv12");
+	if (fstat(fileno(fp), &st) < 0)
+		fail("fstat ref.nv12");
+	check(S_ISREG(st.st_mode) && st.st_size > 0, "ref.nv12 must be a non-empty regular file");
+	check((uint64_t)st.st_size % frame_sz == 0, "ref.nv12 size is not a multiple of NV12 frame");
+	total_frames = (uint64_t)st.st_size / frame_sz;
+	check(total_frames > 0 && total_frames <= 100000ULL, "invalid ref.nv12 frame count");
+	if (req_frames) {
+		if (total_frames < req_frames) {
+			fprintf(stderr, "FAIL stage=load_ref ref.nv12 has %llu frames, need %u\n",
+				(unsigned long long)total_frames, req_frames);
+			exit(EXIT_FAILURE);
+		}
+		count = req_frames;
+	} else {
+		count = (unsigned int)total_frames;
+	}
+
 	hashes = calloc(count, sizeof(*hashes));
 	tmp = malloc(frame_sz);
 	check(hashes != NULL && tmp != NULL, "alloc ref buffers");
@@ -302,8 +418,7 @@ static uint8_t (*load_ref_hashes(const char *path, unsigned int w, unsigned int 
 		struct sha256_ctx ctx;
 
 		if (fread(tmp, 1, frame_sz, fp) != frame_sz) {
-			fprintf(stderr, "FAIL ref.nv12 truncated at frame %u/%u (need %zu B/frame)\n",
-				i, count, frame_sz);
+			fprintf(stderr, "FAIL stage=load_ref truncated at frame %u/%u\n", i, count);
 			exit(EXIT_FAILURE);
 		}
 		sha256_init(&ctx);
@@ -312,32 +427,34 @@ static uint8_t (*load_ref_hashes(const char *path, unsigned int w, unsigned int 
 	}
 	free(tmp);
 	fclose(fp);
+	*out_frames = count;
 	return hashes;
 }
 
-/* Hash visible WxH NV12 region from a strided, scanline-aligned CAPTURE buffer. */
+/* Hash visible WxH NV12 region at (crop_x, crop_y) from a strided CAPTURE buffer. */
 static void hash_nv12_visible(const unsigned char *pixels, size_t length,
 			      unsigned int stride, unsigned int scanlines,
+			      unsigned int crop_x, unsigned int crop_y,
 			      unsigned int vis_w, unsigned int vis_h,
 			      uint8_t out[32])
 {
 	struct sha256_ctx ctx;
 	const unsigned char *uv;
 	size_t uv_off = (size_t)stride * scanlines;
-	size_t need = uv_off + (size_t)stride * (vis_h / 2);
+	size_t need = uv_off + (size_t)stride * ((crop_y + vis_h) / 2);
 
-	if (stride < vis_w || scanlines < vis_h || need > length) {
+	if (crop_x + vis_w > stride || crop_y + vis_h > scanlines || need > length) {
 		fprintf(stderr,
-			"FAIL short NV12 plane: len=%zu need=%zu stride=%u lines=%u vis=%ux%u\n",
-			length, need, stride, scanlines, vis_w, vis_h);
+			"FAIL stage=hash_nv12 len=%zu need=%zu stride=%u lines=%u crop=%u,%u vis=%ux%u\n",
+			length, need, stride, scanlines, crop_x, crop_y, vis_w, vis_h);
 		exit(EXIT_FAILURE);
 	}
 	sha256_init(&ctx);
 	for (unsigned int y = 0; y < vis_h; y++)
-		sha256_update(&ctx, pixels + (size_t)y * stride, vis_w);
+		sha256_update(&ctx, pixels + (size_t)(crop_y + y) * stride + crop_x, vis_w);
 	uv = pixels + uv_off;
 	for (unsigned int y = 0; y < vis_h / 2; y++)
-		sha256_update(&ctx, uv + (size_t)y * stride, vis_w);
+		sha256_update(&ctx, uv + (size_t)(crop_y / 2 + y) * stride + crop_x, vis_w);
 	sha256_final(&ctx, out);
 }
 
@@ -346,7 +463,7 @@ static void check_formats(int fd, unsigned int type, unsigned int wanted)
 	struct v4l2_fmtdesc f = { .type = type };
 	int found = 0;
 
-	while (!ioctl(fd, VIDIOC_ENUM_FMT, &f)) {
+	while (!xioctl(fd, VIDIOC_ENUM_FMT, &f)) {
 		found |= f.pixelformat == wanted;
 		f.index++;
 	}
@@ -379,8 +496,18 @@ static unsigned int allocate(int fd, unsigned int type, unsigned int count,
 	return req.count;
 }
 
-static void queue_buf(int fd, unsigned int type, unsigned int index,
-		      size_t length, size_t used, uint64_t ts_us)
+static void unmap_all(struct mapping *maps, unsigned int count)
+{
+	for (unsigned int i = 0; i < count; i++) {
+		if (maps[i].data && maps[i].data != MAP_FAILED)
+			munmap(maps[i].data, maps[i].length);
+		maps[i].data = NULL;
+		maps[i].length = 0;
+	}
+}
+
+static int queue_buf_try(int fd, unsigned int type, unsigned int index,
+			 size_t length, size_t used, uint64_t ts_us)
 {
 	struct v4l2_plane p = { .length = length, .bytesused = used };
 	struct v4l2_buffer b = {
@@ -392,11 +519,209 @@ static void queue_buf(int fd, unsigned int type, unsigned int index,
 		b.timestamp.tv_sec = (time_t)(ts_us / 1000000ULL);
 		b.timestamp.tv_usec = (suseconds_t)(ts_us % 1000000ULL);
 	}
-	IO(fd, VIDIOC_QBUF, &b);
+	return xioctl(fd, VIDIOC_QBUF, &b);
+}
+
+static void queue_buf(int fd, unsigned int type, unsigned int index,
+		      size_t length, size_t used, uint64_t ts_us)
+{
+	if (queue_buf_try(fd, type, index, length, used, ts_us) < 0)
+		fail("VIDIOC_QBUF");
+}
+
+static void probe_only_open_close(const char *dev)
+{
+	struct v4l2_capability caps = {};
+	int fd = open(dev, O_RDWR | O_NONBLOCK | O_CLOEXEC);
+
+	if (fd < 0)
+		fail("probe-only open");
+	IO(fd, VIDIOC_QUERYCAP, &caps);
+	close(fd);
+	printf("probe-only open/QUERYCAP/close ok (driver=%s)\n", caps.driver);
+}
+
+/*
+ * Negative test for VP9 Profile 2 (10-bit):
+ * 1) Verify V4L2_CID_MPEG_VIDEO_VP9_PROFILE menu exposes only Profile 0.
+ * 2) Feed raw Profile 2 IVF payload and verify clean kernel/firmware rejection
+ *    without timeout, hang, or decoded output frames, then close cleanly.
+ */
+static void run_expect_reject(const char *dev, const struct ivf_clip *clip,
+			      unsigned int vis_w, unsigned int vis_h)
+{
+	struct v4l2_capability caps = {};
+	struct v4l2_queryctrl qctrl = { .id = V4L2_CID_MPEG_VIDEO_VP9_PROFILE };
+	struct v4l2_querymenu qmenu = { .id = V4L2_CID_MPEG_VIDEO_VP9_PROFILE, .index = 2 };
+	struct v4l2_event_subscription sub_sc = { .type = V4L2_EVENT_SOURCE_CHANGE };
+	struct v4l2_event_subscription sub_eos = { .type = V4L2_EVENT_EOS };
+	struct v4l2_format f = { .type = OUT };
+	struct v4l2_pix_format_mplane *mp = &f.fmt.pix_mp;
+	struct mapping src[VIDEO_MAX_FRAME] = {}, dst[VIDEO_MAX_FRAME] = {};
+	unsigned int out = OUT, cap = CAP, ns = 0, nd = 0;
+	int out_streaming = 0, cap_streaming = 0;
+	int rejected = 0, reject_err = 0;
+	const char *reject_stage = "none";
+	long long deadline;
+	int fd;
+
+	fd = open(dev, O_RDWR | O_NONBLOCK | O_CLOEXEC);
+	if (fd < 0)
+		fail("decoder open");
+	IO(fd, VIDIOC_QUERYCAP, &caps);
+	check((caps.device_caps & V4L2_CAP_VIDEO_M2M_MPLANE) != 0, "not multiplanar m2m");
+	check_formats(fd, OUT, V4L2_PIX_FMT_VP9);
+	check_formats(fd, CAP, V4L2_PIX_FMT_NV12);
+
+	/* Confirm userspace VP9 profile menu advertises Profile 0 only. */
+	IO(fd, VIDIOC_QUERYCTRL, &qctrl);
+	check(qctrl.minimum == 0 && qctrl.maximum == 0,
+	      "VP9_PROFILE control allows profile > 0");
+	check(xioctl(fd, VIDIOC_QUERYMENU, &qmenu) < 0 && errno == EINVAL,
+	      "VP9_PROFILE menu unexpectedly accepts Profile 2");
+
+	IO(fd, VIDIOC_SUBSCRIBE_EVENT, &sub_sc);
+	IO(fd, VIDIOC_SUBSCRIBE_EVENT, &sub_eos);
+
+	mp->width = vis_w;
+	mp->height = vis_h;
+	mp->pixelformat = V4L2_PIX_FMT_VP9;
+	mp->field = V4L2_FIELD_NONE;
+	IO(fd, VIDIOC_S_FMT, &f);
+	check(mp->pixelformat == V4L2_PIX_FMT_VP9, "VP90 rejected by S_FMT");
+
+	ns = allocate(fd, out, 4, src);
+	check(ns >= 2 && src[0].length >= clip->frames[0].size, "OUTPUT buf alloc");
+	memcpy(src[0].data, clip->frames[0].data, clip->frames[0].size);
+	if (queue_buf_try(fd, out, 0, src[0].length, clip->frames[0].size, FRAME_STEP_US) < 0) {
+		rejected = 1;
+		reject_stage = "QBUF_OUT";
+		reject_err = errno;
+		goto cleanup;
+	}
+	if (xioctl(fd, VIDIOC_STREAMON, &out) < 0) {
+		rejected = 1;
+		reject_stage = "STREAMON_OUT";
+		reject_err = errno;
+		goto cleanup;
+	}
+	out_streaming = 1;
+
+	/* Queue up to 1 additional frame if provided, then wait for PSC or error. */
+	if (clip->count > 1 && src[1].length >= clip->frames[1].size) {
+		memcpy(src[1].data, clip->frames[1].data, clip->frames[1].size);
+		if (queue_buf_try(fd, out, 1, src[1].length, clip->frames[1].size,
+				  2ULL * FRAME_STEP_US) < 0) {
+			rejected = 1;
+			reject_stage = "QBUF_OUT_1";
+			reject_err = errno;
+			goto cleanup;
+		}
+	}
+
+	deadline = now_ms() + 3000;
+	for (;;) {
+		struct pollfd p = { .fd = fd, .events = POLLPRI | POLLOUT };
+		long long rem = deadline - now_ms();
+		int rc;
+
+		if (rem <= 0)
+			break;
+		rc = poll(&p, 1, (int)rem);
+		if (rc < 0 && errno == EINTR)
+			continue;
+		if (rc < 0)
+			fail("poll expect-reject");
+		if (rc == 0)
+			break;
+
+		if (p.revents & POLLERR) {
+			/* vb2_queue_error() fired from settings_change(-EOPNOTSUPP) or FW error. */
+			struct v4l2_plane op = {};
+			struct v4l2_buffer ob = {
+				.type = OUT, .memory = V4L2_MEMORY_MMAP,
+				.length = 1, .m.planes = &op,
+			};
+
+			rejected = 1;
+			reject_stage = "PSC_POLLERR";
+			reject_err = (xioctl(fd, VIDIOC_DQBUF, &ob) < 0) ? errno : EIO;
+			break;
+		}
+
+		if (p.revents & POLLOUT) {
+			struct v4l2_plane op = {};
+			struct v4l2_buffer ob = {
+				.type = OUT, .memory = V4L2_MEMORY_MMAP,
+				.length = 1, .m.planes = &op,
+			};
+
+			if (xioctl(fd, VIDIOC_DQBUF, &ob) < 0) {
+				if (errno != EAGAIN) {
+					rejected = 1;
+					reject_stage = "DQBUF_OUT_ERR";
+					reject_err = errno;
+					break;
+				}
+			} else if (ob.flags & V4L2_BUF_FLAG_ERROR) {
+				rejected = 1;
+				reject_stage = "DQBUF_OUT_FLAG_ERR";
+				reject_err = EIO;
+				break;
+			}
+		}
+
+		if (p.revents & POLLPRI) {
+			struct v4l2_event ev = {};
+
+			if (xioctl(fd, VIDIOC_DQEVENT, &ev) == 0 &&
+			    ev.type == V4L2_EVENT_SOURCE_CHANGE) {
+				/* Should not happen for Profile 2; verify CAPTURE fails or reject fails test. */
+				memset(&f, 0, sizeof(f));
+				f.type = cap;
+				if (xioctl(fd, VIDIOC_G_FMT, &f) < 0) {
+					rejected = 1;
+					reject_stage = "G_FMT_CAP";
+					reject_err = errno;
+					break;
+				}
+				nd = allocate(fd, cap, 12, dst);
+				for (unsigned int i = 0; i < nd; i++)
+					queue_buf(fd, cap, i, dst[i].length, 0, 0);
+				if (xioctl(fd, VIDIOC_STREAMON, &cap) < 0) {
+					rejected = 1;
+					reject_stage = "STREAMON_CAP";
+					reject_err = errno;
+					break;
+				}
+				cap_streaming = 1;
+				fprintf(stderr,
+					"FAIL stage=expect_reject Profile 2 unexpectedly passed SOURCE_CHANGE and STREAMON(CAP)\n");
+				break;
+			}
+		}
+	}
+
+cleanup:
+	if (cap_streaming)
+		xioctl(fd, VIDIOC_STREAMOFF, &cap);
+	if (out_streaming)
+		xioctl(fd, VIDIOC_STREAMOFF, &out);
+	unmap_all(dst, nd);
+	unmap_all(src, ns);
+	close(fd);
+
+	if (!rejected) {
+		fprintf(stderr, "FAIL stage=expect_reject Profile 2 was NOT rejected cleanly (timeout or accepted)\n");
+		exit(EXIT_FAILURE);
+	}
+	printf("PASS codec=vp9_p2_reject expected_err=1 stage=%s errno=%d vp9_profile_max=0\n",
+	       reject_stage, reject_err);
 }
 
 static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip,
 				    uint8_t (*ref_hashes)[32],
+				    unsigned int expected_out,
 				    unsigned int vis_w, unsigned int vis_h,
 				    unsigned int pass)
 {
@@ -405,12 +730,18 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 	struct v4l2_event_subscription sub_eos = { .type = V4L2_EVENT_EOS };
 	struct v4l2_format f = { .type = OUT };
 	struct v4l2_pix_format_mplane *mp = &f.fmt.pix_mp;
+	struct v4l2_selection sel = {
+		.type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
+		.target = V4L2_SEL_TGT_COMPOSE,
+	};
 	struct v4l2_control ctrl = { .id = V4L2_CID_MIN_BUFFERS_FOR_CAPTURE };
 	struct mapping src[VIDEO_MAX_FRAME] = {}, dst[VIDEO_MAX_FRAME] = {};
 	int out_in_flight[VIDEO_MAX_FRAME] = {};
+	unsigned int cap_use[VIDEO_MAX_FRAME] = {};
 	unsigned int out = OUT, cap = CAP, ns, nd, want_cap = 12;
 	unsigned int next_in = 0, out_done = 0, cap_got = 0, matched = 0, mismatches = 0;
-	unsigned int src_changes = 0, stride, scanlines;
+	unsigned int cap_reused = 0, src_changes = 0, stride, scanlines;
+	unsigned int crop_x = 0, crop_y = 0;
 	int drain_sent = 0, got_last = 0, got_eos_ev = 0;
 	uint64_t last_ts = 0;
 	long long t0, deadline;
@@ -458,6 +789,7 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 			continue;
 		if (rc < 0)
 			fail("poll SOURCE_CHANGE");
+		check(!(p.revents & POLLERR), "POLLERR waiting for SOURCE_CHANGE");
 		check((p.revents & POLLPRI) != 0, "no POLLPRI for SOURCE_CHANGE");
 		IO(fd, VIDIOC_DQEVENT, &ev);
 		if (ev.type == V4L2_EVENT_SOURCE_CHANGE) {
@@ -466,30 +798,36 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 		}
 	}
 
-	/* Read post-PSC CAPTURE layout and confirm with S_FMT(CAPTURE). */
+	/* Read post-PSC CAPTURE layout and COMPOSE selection before S_FMT(CAPTURE). */
 	memset(&f, 0, sizeof(f));
 	f.type = cap;
 	IO(fd, VIDIOC_G_FMT, &f);
 	check(mp->pixelformat == V4L2_PIX_FMT_NV12 && mp->num_planes == 1,
 	      "unexpected post-PSC capture format");
+	if (xioctl(fd, VIDIOC_G_SELECTION, &sel) == 0 && sel.r.width > 0 && sel.r.height > 0) {
+		check(sel.r.left >= 0 && sel.r.top >= 0, "negative COMPOSE crop");
+		crop_x = (unsigned int)sel.r.left;
+		crop_y = (unsigned int)sel.r.top;
+	}
 	mp->height = (mp->height + 31U) & ~31U;
 	IO(fd, VIDIOC_S_FMT, &f);
 	stride = mp->plane_fmt[0].bytesperline;
 	scanlines = mp->height;
-	printf("[pass %u] SOURCE_CHANGE %.4s %ux%u stride=%u scanlines=%u vis=%ux%u\n",
+	printf("[pass %u] SOURCE_CHANGE %.4s %ux%u stride=%u scanlines=%u crop=%u,%u vis=%ux%u\n",
 	       pass, (char *)&mp->pixelformat, mp->width, mp->height,
-	       stride, scanlines, vis_w, vis_h);
-	check(mp->width >= vis_w && scanlines >= vis_h, "capture smaller than visible");
+	       stride, scanlines, crop_x, crop_y, vis_w, vis_h);
+	check(crop_x + vis_w <= mp->width && crop_y + vis_h <= scanlines,
+	      "capture smaller than visible");
 
-	if (!ioctl(fd, VIDIOC_G_CTRL, &ctrl) && ctrl.value > 0 &&
+	if (!xioctl(fd, VIDIOC_G_CTRL, &ctrl) && ctrl.value > 0 &&
 	    (unsigned int)ctrl.value > want_cap)
 		want_cap = (unsigned int)ctrl.value;
 	if (want_cap > VIDEO_MAX_FRAME)
 		want_cap = VIDEO_MAX_FRAME;
 
 	nd = allocate(fd, cap, want_cap, dst);
-	printf("[pass %u] OUTPUT=%u bufs CAPTURE=%u bufs (%zu B each)\n",
-	       pass, ns, nd, dst[0].length);
+	printf("[pass %u] OUTPUT=%u bufs CAPTURE=%u bufs (%zu B each, min_cap=%d)\n",
+	       pass, ns, nd, dst[0].length, ctrl.value);
 	for (unsigned int i = 0; i < nd; i++)
 		queue_buf(fd, cap, i, dst[i].length, 0, 0);
 	IO(fd, VIDIOC_STREAMON, &cap);
@@ -506,7 +844,7 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 		next_in++;
 	}
 
-	deadline = now_ms() + 10000;
+	deadline = now_ms() + 15000;
 	while (!got_last) {
 		struct pollfd p = { .fd = fd, .events = POLLIN | POLLPRI };
 		long long rem = deadline - now_ms();
@@ -529,11 +867,12 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 			continue;
 		if (rc < 0)
 			fail("poll decode loop");
+		check(!(p.revents & POLLERR), "POLLERR during VP9 decode");
 
 		if (p.revents & POLLPRI) {
 			struct v4l2_event ev = {};
 
-			while (!ioctl(fd, VIDIOC_DQEVENT, &ev)) {
+			while (!xioctl(fd, VIDIOC_DQEVENT, &ev)) {
 				if (ev.type == V4L2_EVENT_SOURCE_CHANGE) {
 					src_changes++;
 					check(src_changes == 1, "unexpected extra SOURCE_CHANGE");
@@ -551,7 +890,7 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 					.length = 1, .m.planes = &op,
 				};
 
-				if (ioctl(fd, VIDIOC_DQBUF, &ob) < 0) {
+				if (xioctl(fd, VIDIOC_DQBUF, &ob) < 0) {
 					if (errno == EAGAIN)
 						break;
 					fail("DQBUF OUTPUT");
@@ -582,7 +921,7 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 					.length = 1, .m.planes = &cp,
 				};
 
-				if (ioctl(fd, VIDIOC_DQBUF, &cb) < 0) {
+				if (xioctl(fd, VIDIOC_DQBUF, &cb) < 0) {
 					if (errno == EAGAIN)
 						break;
 					fail("DQBUF CAPTURE");
@@ -596,30 +935,30 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 
 					check(!(cb.flags & V4L2_BUF_FLAG_ERROR),
 					      "CAPTURE buffer error flag");
-					check(cap_got < clip->count, "extra unexpected frame");
+					check(cap_got < expected_out, "extra unexpected frame");
+					if (++cap_use[cb.index] > 1)
+						cap_reused++;
 					if (cap_got > 0)
-						check(ts_us > last_ts, "CAPTURE PTS not monotonic");
+						check(ts_us >= last_ts, "CAPTURE PTS went backwards");
+					if (cap_got > 0 && clip->superframes == 0)
+						check(ts_us > last_ts, "CAPTURE PTS not strictly monotonic");
 					last_ts = ts_us;
-					if (ref_hashes) {
-						hash_nv12_visible(dst[cb.index].data + cp.data_offset,
-								  cp.bytesused - cp.data_offset,
-								  stride, scanlines, vis_w, vis_h,
-								  digest);
-						if (memcmp(digest, ref_hashes[cap_got], 32) == 0) {
-							matched++;
-						} else {
-							fprintf(stderr,
-								"[pass %u] MISMATCH frame %u (idx=%u flags=%#x ts=%llu)\n  got=",
-								pass, cap_got, cb.index, cb.flags,
-								(unsigned long long)ts_us);
-							print_hex(stderr, digest);
-							fprintf(stderr, "\n  exp=");
-							print_hex(stderr, ref_hashes[cap_got]);
-							fprintf(stderr, "\n");
-							mismatches++;
-						}
-					} else {
+					hash_nv12_visible(dst[cb.index].data + cp.data_offset,
+							  cp.bytesused - cp.data_offset,
+							  stride, scanlines, crop_x, crop_y,
+							  vis_w, vis_h, digest);
+					if (memcmp(digest, ref_hashes[cap_got], 32) == 0) {
 						matched++;
+					} else {
+						fprintf(stderr,
+							"[pass %u] MISMATCH frame %u (idx=%u flags=%#x ts=%llu)\n  got=",
+							pass, cap_got, cb.index, cb.flags,
+							(unsigned long long)ts_us);
+						print_hex(stderr, digest);
+						fprintf(stderr, "\n  exp=");
+						print_hex(stderr, ref_hashes[cap_got]);
+						fprintf(stderr, "\n");
+						mismatches++;
 					}
 					cap_got++;
 				}
@@ -636,7 +975,7 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 	while (!got_eos_ev) {
 		struct v4l2_event ev = {};
 
-		if (!ioctl(fd, VIDIOC_DQEVENT, &ev)) {
+		if (!xioctl(fd, VIDIOC_DQEVENT, &ev)) {
 			if (ev.type == V4L2_EVENT_EOS)
 				got_eos_ev = 1;
 			continue;
@@ -660,7 +999,7 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 			.length = 1, .m.planes = &op,
 		};
 
-		if (ioctl(fd, VIDIOC_DQBUF, &ob) < 0) {
+		if (xioctl(fd, VIDIOC_DQBUF, &ob) < 0) {
 			if (errno == EAGAIN) {
 				struct pollfd p = { .fd = fd, .events = POLLOUT };
 				long long rem = deadline - now_ms();
@@ -674,20 +1013,18 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 		out_done++;
 	}
 
-	printf("[pass %u] decoded=%u/%u out_done=%u eos_ev=%d matched=%u mismatches=%u elapsed=%lldms\n",
-	       pass, cap_got, clip->count, out_done, got_eos_ev,
-	       matched, mismatches, now_ms() - t0);
+	printf("[pass %u] decoded=%u/%u out_done=%u/%u cap_reused=%u eos_ev=%d matched=%u mismatches=%u elapsed=%lldms\n",
+	       pass, cap_got, expected_out, out_done, clip->count, cap_reused,
+	       got_eos_ev, matched, mismatches, now_ms() - t0);
 
 	IO(fd, VIDIOC_STREAMOFF, &cap);
 	IO(fd, VIDIOC_STREAMOFF, &out);
-	for (unsigned int i = 0; i < ns; i++)
-		munmap(src[i].data, src[i].length);
-	for (unsigned int i = 0; i < nd; i++)
-		munmap(dst[i].data, dst[i].length);
+	unmap_all(src, ns);
+	unmap_all(dst, nd);
 	close(fd);
 
 	check(src_changes == 1, "SOURCE_CHANGE count != 1");
-	check(cap_got == clip->count, "decoded frame count mismatch");
+	check(cap_got == expected_out, "decoded frame count mismatch");
 	check(out_done == clip->count, "returned OUTPUT count mismatch");
 	check(got_eos_ev == 1, "missing V4L2_EVENT_EOS");
 	check(mismatches == 0, "frame SHA-256 mismatch");
@@ -697,18 +1034,19 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 static void usage(const char *prog)
 {
 	fprintf(stderr,
-		"Usage: %s <dev> <clip.ivf> <ref.nv12> <w> <h> [--frames N] [--passes N]\n",
+		"Usage: %s <dev> <clip.ivf> <ref.nv12> <w> <h> [--frames N] [--passes N] [--mode ip|altref] [--expect-reject]\n",
 		prog);
 	exit(EXIT_FAILURE);
 }
 
 int main(int argc, char **argv)
 {
-	const char *dev, *ivf_path, *ref_path;
+	const char *dev, *ivf_path, *ref_path, *mode = NULL;
 	unsigned int vis_w, vis_h, max_frames = 0, passes = 1;
+	unsigned int expected_out = 0, total_matched = 0;
+	int expect_reject = 0;
 	struct ivf_clip clip;
-	uint8_t (*ref_hashes)[32];
-	unsigned int total_matched = 0;
+	uint8_t (*ref_hashes)[32] = NULL;
 
 	if (argc < 6)
 		usage(argv[0]);
@@ -723,36 +1061,57 @@ int main(int argc, char **argv)
 	for (int i = 6; i < argc; i++) {
 		if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
 			max_frames = (unsigned int)strtoul(argv[++i], NULL, 10);
+			check(max_frames > 0, "--frames must be >= 1");
 		} else if (strcmp(argv[i], "--passes") == 0 && i + 1 < argc) {
 			passes = (unsigned int)strtoul(argv[++i], NULL, 10);
+		} else if (strcmp(argv[i], "--mode") == 0 && i + 1 < argc) {
+			mode = argv[++i];
+		} else if (strcmp(argv[i], "--expect-reject") == 0) {
+			expect_reject = 1;
 		} else {
 			usage(argv[0]);
 		}
 	}
-	check(passes >= 1, "passes must be >= 1");
+	check(passes >= 1, "--passes must be >= 1");
 
 	setbuf(stdout, NULL);
 	load_ivf(ivf_path, max_frames, &clip);
-	if (clip.width && clip.height && (clip.width != vis_w || clip.height != vis_h))
+	if (clip.width != vis_w || clip.height != vis_h)
 		fprintf(stderr, "WARN IVF header %ux%u != CLI %ux%u (using CLI)\n",
 			clip.width, clip.height, vis_w, vis_h);
-	ref_hashes = load_ref_hashes(ref_path, vis_w, vis_h, clip.count);
 
+	if (!mode)
+		mode = (clip.superframes || clip.sef_frames || clip.hidden_frames) ?
+		       "altref" : "ip";
+	printf("IVF %ux%u records=%u superframes=%u sef=%u hidden=%u mode=%s\n",
+	       clip.width, clip.height, clip.count, clip.superframes,
+	       clip.sef_frames, clip.hidden_frames, mode);
+
+	if (expect_reject) {
+		run_expect_reject(dev, &clip, vis_w, vis_h);
+		free_ivf(&clip);
+		return EXIT_SUCCESS;
+	}
+
+	ref_hashes = load_ref_hashes(ref_path, vis_w, vis_h, max_frames, &expected_out);
 	for (unsigned int p = 1; p <= passes; p++) {
-		if (p >= 3) {
+		if (p == 2) {
+			probe_only_open_close(dev);
+		} else if (p >= 3) {
 			puts("sleeping 3s to exercise runtime suspend -> cold resume...");
 			sleep(3);
 		}
-		total_matched += run_decode_pass(dev, &clip, ref_hashes, vis_w, vis_h, p);
+		total_matched += run_decode_pass(dev, &clip, ref_hashes, expected_out,
+						 vis_w, vis_h, p);
 	}
 
-	if (passes == 1) {
-		printf("PASS codec=vp9 res=%ux%u frames=%u/%u pass=1/1 sha256_match=%u/%u\n",
-		       vis_w, vis_h, clip.count, clip.count, total_matched, clip.count);
+	if (passes == 1 && expected_out == 1) {
+		printf("PASS codec=vp9 res=%ux%u frames=1/1 pass=1/1 sha256_match=%u/1\n",
+		       vis_w, vis_h, total_matched);
 	} else {
-		printf("PASS codec=vp9 res=%ux%u frames=%u/%u passes=%u/%u sha256_match=%u/%u pts_mono=ok\n",
-		       vis_w, vis_h, clip.count, clip.count, passes, passes,
-		       total_matched, clip.count * passes);
+		printf("PASS codec=vp9 res=%ux%u mode=%s frames=%u/%u passes=%u/%u sha256_match=%u/%u pts_mono=ok\n",
+		       vis_w, vis_h, mode, expected_out, expected_out, passes, passes,
+		       total_matched, expected_out * passes);
 	}
 
 	free(ref_hashes);

@@ -238,6 +238,8 @@ VP9 仅需 **3 个输入内部缓冲**（`BUF_PERSIST`、`BUF_BIN`、`BUF_LINE`�
 
 ### 阶段 2（补丁 `0029`）：多帧 I+P、Alt-Ref / Superframe、640×360、热/冷 3-pass 与 Profile 2 拒绝
 
+> 素材验收需区分 hidden alt-ref frame 与 `show_existing_frame`：即使两遍编码 clip 含 superframe / hidden frame，也不能据此推断含 show-existing。解析 superframe index 后应检查其每个 VP9 子帧头，并记录 show-existing 数量；该场景没有实际 show-existing 子帧时，不能记为此项通过。
+
 - **改动文件/函数**：根据阶段 1 实测日志微调：
   - 若含 alt-ref / `show_existing_frame` 流触发 DPB 池不足或中途 `PROP_MIN_COUNT` 升至 11，在 `venus_gen2_dec_start()` / `settings_change()` 固定或对齐 `BUF_DPB` 数量（`9 -> 11`）；
   - 若 superframe 出现单条 HFI 消息带多包 `FBD`，在 `decode_reply()` 第二遍就地绑定 `PROP_PICTURE`；
@@ -313,6 +315,8 @@ VP9 仅需 **3 个输入内部缓冲**（`BUF_PERSIST`、`BUF_BIN`、`BUF_LINE`�
 
 > **容器说明**：VP9 裸流无 Annex-B 起始码，常规裸帧测试用 **IVF（`-f ivf`）**（32B 文件头 + 每帧 `u32 size` + `u64 pts` + 裸 VP9/superframe payload，解析仅 ~20 行 C 代码）；播放器/浏览器测试用 **WebM（`.webm`）**。
 
+> **Alt-Ref 编码注意**：设备 FFmpeg 7.1.6 的 `libvpx-vp9` 报告 `-auto-alt-ref` 仅支持两遍编码。Stage 2/3 的 alt-ref 素材需先用相同编码参数跑 `-pass 1 -passlogfile <path> -f null /dev/null`，再用 `-pass 2` 写最终 IVF/WebM；单遍运行会生成可解码片段，但不含 alt-ref/superframe，不能作为对应验收素材。
+
 ```bash
 mkdir -p /tmp/m14-vp9 && cd /tmp/m14-vp9
 
@@ -327,29 +331,49 @@ ffmpeg -y -f lavfi -i testsrc2=size=320x256:rate=24:duration=1 \
   -b:v 500k -auto-alt-ref 0 -lag-in-frames 0 \
   -f ivf clip_320x256_ip.ivf
 
-# 3) 阶段 2b：320x256 常规 Alt-Ref + Superframe + show_existing_frame（60 帧 / 2 GOP）
+# 3) 阶段 2b：320x256 常规 Alt-Ref + Superframe（60 帧 / 2 GOP；两遍编码）
 ffmpeg -y -f lavfi -i testsrc2=size=320x256:rate=30:duration=2 \
   -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
-  -b:v 600k -auto-alt-ref 1 -lag-in-frames 25 \
+  -b:v 600k -auto-alt-ref 1 -lag-in-frames 25 -pass 1 \
+  -passlogfile /tmp/m14-vp9/vp9-320-altref -f null /dev/null
+ffmpeg -y -f lavfi -i testsrc2=size=320x256:rate=30:duration=2 \
+  -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
+  -b:v 600k -auto-alt-ref 1 -lag-in-frames 25 -pass 2 \
+  -passlogfile /tmp/m14-vp9/vp9-320-altref \
   -f ivf clip_320x256_altref.ivf
 
-# 4) 阶段 2c：640x360 非 16 倍数高 + Alt-Ref（60 帧 / 2 GOP，IVF + WebM 双输出，供裸测与 Firefox）
+# 4) 阶段 2c：640x360 非 16 倍数高 + Alt-Ref（60 帧 / 2 GOP，两遍编码）
 ffmpeg -y -f lavfi -i testsrc2=size=640x360:rate=30:duration=2 \
   -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
-  -b:v 1M -auto-alt-ref 1 -lag-in-frames 25 \
+  -b:v 1M -auto-alt-ref 1 -lag-in-frames 25 -pass 1 \
+  -passlogfile /tmp/m14-vp9/vp9-640-altref -f null /dev/null
+ffmpeg -y -f lavfi -i testsrc2=size=640x360:rate=30:duration=2 \
+  -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
+  -b:v 1M -auto-alt-ref 1 -lag-in-frames 25 -pass 2 \
+  -passlogfile /tmp/m14-vp9/vp9-640-altref \
   clip_640x360_altref.webm
 ffmpeg -y -i clip_640x360_altref.webm -c:v copy -f ivf clip_640x360_altref.ivf
 
 # 5) 阶段 3a：1280x720（720p，60 帧 / 2 GOP，stage=1 边界，WebM）
 ffmpeg -y -f lavfi -i testsrc2=size=1280x720:rate=30:duration=2 \
   -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
-  -b:v 2M -auto-alt-ref 1 -lag-in-frames 25 \
+  -b:v 2M -auto-alt-ref 1 -lag-in-frames 25 -pass 1 \
+  -passlogfile /tmp/m14-vp9/vp9-720p -f null /dev/null
+ffmpeg -y -f lavfi -i testsrc2=size=1280x720:rate=30:duration=2 \
+  -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
+  -b:v 2M -auto-alt-ref 1 -lag-in-frames 25 -pass 2 \
+  -passlogfile /tmp/m14-vp9/vp9-720p \
   clip_1280x720_vp9.webm
 
 # 6) 阶段 3b：1920x1080（1080p，60 帧 / 2 GOP，stage=2 + 最大 8160 MB 上限，WebM）
 ffmpeg -y -f lavfi -i testsrc2=size=1920x1080:rate=30:duration=2 \
   -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
-  -b:v 4M -auto-alt-ref 1 -lag-in-frames 25 \
+  -b:v 4M -auto-alt-ref 1 -lag-in-frames 25 -pass 1 \
+  -passlogfile /tmp/m14-vp9/vp9-1080p -f null /dev/null
+ffmpeg -y -f lavfi -i testsrc2=size=1920x1080:rate=30:duration=2 \
+  -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
+  -b:v 4M -auto-alt-ref 1 -lag-in-frames 25 -pass 2 \
+  -passlogfile /tmp/m14-vp9/vp9-1080p \
   clip_1920x1080_vp9.webm
 
 # 7) 负向验证片：320x256 VP9 Profile 2（10-bit，必须被控件与 PSC 拒绝且不挂死）

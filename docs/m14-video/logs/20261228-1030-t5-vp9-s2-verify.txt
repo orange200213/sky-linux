@@ -1,0 +1,160 @@
+TEST=vp9_ip
+N
+IVF 320x256 records=24 superframes=0 sef=0 hidden=0 mode=ip
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 1] decoded=24/24 out_done=24/24 cap_reused=22 eos_ev=1 matched=24 mismatches=0 elapsed=229ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 2] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 2] decoded=24/24 out_done=24/24 cap_reused=22 eos_ev=1 matched=24 mismatches=0 elapsed=228ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 3] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 3] decoded=24/24 out_done=24/24 cap_reused=22 eos_ev=1 matched=24 mismatches=0 elapsed=232ms
+PASS codec=vp9 res=320x256 mode=ip frames=24/24 passes=3/3 sha256_match=72/72 pts_mono=ok
+RC=
+TEST=vp9_altref_320
+IVF 320x256 records=60 superframes=0 sef=0 hidden=0 mode=ip
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=514ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 2] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 2] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=514ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 3] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=516ms
+PASS codec=vp9 res=320x256 mode=ip frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+TEST_END=vp9_altref_320
+TEST=vp9_altref_640
+IVF 640x360 records=60 superframes=0 sef=0 hidden=0 mode=ip
+[pass 1] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=525ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 2] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 2] decoded=60/60 out_done=60/60 cap_reused=57 eos_ev=1 matched=60 mismatches=0 elapsed=532ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 3] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=56 eos_ev=1 matched=60 mismatches=0 elapsed=586ms
+PASS codec=vp9 res=640x360 mode=ip frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+TEST_END=vp9_altref_640
+REGENERATE=altref_two_pass_required
+-rw-r--r-- 1 root root 125K Dec 28 01:35 /tmp/m14-vp9/clip_320x256_altref.ivf
+-rw-r--r-- 1 root root 7.1M Dec 28 01:35 /tmp/m14-vp9/clip_320x256_altref.ref.nv12
+-rw-r--r-- 1 root root 215K Dec 28 01:35 /tmp/m14-vp9/clip_640x360_altref.ivf
+-rw-r--r-- 1 root root  20M Dec 28 01:35 /tmp/m14-vp9/clip_640x360_altref.ref.nv12
+-rw-r--r-- 1 root root 215K Dec 28 01:35 /tmp/m14-vp9/clip_640x360_altref.webm
+TEST=vp9_altref_320_two_pass
+IVF 320x256 records=60 superframes=6 sef=0 hidden=0 mode=altref
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=563ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 2] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 2] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=560ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 3] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=566ms
+PASS codec=vp9 res=320x256 mode=altref frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+TEST_END=vp9_altref_320_two_pass
+TEST=vp9_altref_640_two_pass
+IVF 640x360 records=60 superframes=6 sef=0 hidden=0 mode=altref
+[pass 1] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=566ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 2] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 2] decoded=60/60 out_done=60/60 cap_reused=57 eos_ev=1 matched=60 mismatches=0 elapsed=575ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 3] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=56 eos_ev=1 matched=60 mismatches=0 elapsed=612ms
+PASS codec=vp9 res=640x360 mode=altref frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+TEST_END=vp9_altref_640_two_pass
+TEST=vp9_p2_reject_and_p0_recovery
+IVF 320x256 records=2 superframes=0 sef=0 hidden=0 mode=ip
+PASS codec=vp9_p2_reject expected_err=1 stage=PSC_POLLERR errno=5 vp9_profile_max=0
+P2_DONE
+IVF 320x256 records=24 superframes=0 sef=0 hidden=0 mode=ip
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 1] decoded=24/24 out_done=24/24 cap_reused=22 eos_ev=1 matched=24 mismatches=0 elapsed=224ms
+PASS codec=vp9 res=320x256 mode=ip frames=24/24 passes=1/1 sha256_match=24/24 pts_mono=ok
+P0_RECOVERY_DONE
+TRACE=
+[  461.028322] qcom-venus aa00000.video-codec: venus gen2 VP9 unsupported sid=40000010 prof=1 bd=0xa000a
+[  461.028366] qcom-venus aa00000.video-codec: T2r5 reply sid=40000010 failed -95
+[  461.028388] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+TEST=h264_regression
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 1] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 1] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=171ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 2] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 2] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=168ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 3] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 3] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=173ms
+PASS multiframe 24 frames x3 runs differing bytes=0
+MULTIFRAME_DONE
+=== Generating synthetic H.264 8-bit baseline clips in /tmp/m14-h264 ===
+--- Testing /tmp/m14-h264/test_640x360.mp4 via ffmpeg h264_v4l2m2m ---
+PASS ffmpeg h264_v4l2m2m bit-exact: /tmp/m14-h264/test_640x360.mp4 (60 frames)
+--- Testing /tmp/m14-h264/test_640x360.mp4 via GStreamer v4l2h264dec ---
+PASS gst v4l2h264dec: /tmp/m14-h264/test_640x360.mp4 (raw NV12 dumped to /tmp/m14-h264/test_640x360.gst.nv12)
+--- Testing /tmp/m14-h264/test_1280x720.mp4 via ffmpeg h264_v4l2m2m ---
+PASS ffmpeg h264_v4l2m2m bit-exact: /tmp/m14-h264/test_1280x720.mp4 (60 frames)
+--- Testing /tmp/m14-h264/test_1280x720.mp4 via GStreamer v4l2h264dec ---
+PASS gst v4l2h264dec: /tmp/m14-h264/test_1280x720.mp4 (raw NV12 dumped to /tmp/m14-h264/test_1280x720.gst.nv12)
+=== All T3 H.264 8-bit CLI checks passed ===
+H264_SCRIPT_DONE
+N
+TEST=final_probe
+Linux sky 7.3.0-sky #90 SMP PREEMPT Mon Dec 28 10:26:27 JST 2026 aarch64 GNU/Linux
+N
+ioctl: VIDIOC_ENUM_FMT
+	Type: Video Output Multiplanar
+
+	[0]: 'H264' (H.264, compressed, dyn-resolution)
+	[1]: 'VP90' (VP9, compressed, dyn-resolution)
+                    vp9_profile 0x00990b00 (menu)   : min=0 max=0 default=0 value=0 (0) flags=volatile, has-min-max
+				0: 0
+                      vp9_level 0x00990b01 (menu)   : min=0 max=8 default=0 value=0 (1) flags=volatile, has-min-max
+				0: 1
+				1: 1.1
+				2: 2
+				3: 2.1
+				4: 3
+				5: 3.1
+				6: 4
+V4L2_SPLANE
+FALSE
+V4L2_MPLANE
+TRUE
+V4L2_CAPTURE_FMTS
+ NV12
+V4L2_OUTPUT_FMTS
+ H264 VP90
+V4L2_SUPPORTED
+TRUE
+TEST=trace_altref_320_one_pass
+IVF 320x256 records=60 superframes=6 sef=0 hidden=0 mode=altref
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=576ms
+PASS codec=vp9 res=320x256 mode=altref frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+TRACE_LOG
+[  775.449749] qcom-venus aa00000.video-codec: T2r5 OPEN sid=4000001b VP9 320x256
+[  775.457744] qcom-venus aa00000.video-codec: T2r5 PSC sid=4000001b coded=320x256 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[  775.459921] qcom-venus aa00000.video-codec: T2r5 DPB count=11 bytes=352256

@@ -160,34 +160,20 @@ wsl.exe -d debian-trixie -- bash -c 'ssh-keygen -f /root/.ssh/known_hosts_sky -R
 - **HEVC**：设计留档（`docs/m14-video/HEVC8-DESIGN.md`），固件有 SKU fuse 检查串（`HEVC is not supported in this core`，未实测），上限 1080p；**AV1 固件不支持**；VP9/HEVC 10-bit 均不做。
 - **Firefox 卡顿经验**：1.1 GB 内存 + zram 会 swap 风暴；3.3 GB 恢复后流畅；Firefox GL/WebRender 曾报 `Couldn't sanitize GL_RENDERER "FD613"`（Mesa 26.3.3 后较好）；排查看 `free -m`/`vmstat 1 3`/`top`/`xsession-errors`；Firefox 占用 `/dev/video1` 说明在硬解（`runtime_status=active`、`T2r5` 行，需 trace_probe 或观察 `/proc/<pid>/fd`）。
 
-## 9. 当前进度（2026-12-28 10:1x）
+## 9. 当前进度（2026-12-28 10:3x）
 ### 已完成并验收
-- M1–M13（启动/显示/触摸/USB/供电/ADSP/WiFi/BT/音频/GPU/挂起等，见 `README.md` 与 `docs/…-handoff`）。
-- **M14 视频（Venus / HFI Gen2，SM4450 AR50-Lite，固件 `qcom/venus-7.0/venus.mbn`，`video-firmware.2.6-466e8c…`）**：
-  - 补丁 `0018..0028`：probe（`codecs=5`、`dec=0x6002 enc=0x2002`）、H.264 8-bit 全链路（单帧/24 帧多帧/3-pass 热复用+冷唤醒 位精确）、trace_probe 静音、
-    多会话与恢复；VCODEC0 电源绑定；G_FMT 等 PSC 兼容。
-  - 用户态（rootfs T3 + T4-rpi）：Debian `ffmpeg 7.1.6`（`h264_v4l2m2m` 位精确 60 帧 640×360/1280×720、`mpv --hwdec=v4l2m2m-copy`、GStreamer `v4l2h264dec` 位精确）、
-    `/opt/ffmpeg-venus`（rpi-ffmpeg 7.1.6，`h264/vp9_v4l2m2m`+DRM_PRIME）、Firefox 包装脚本；**Firefox 已用 venus 硬解 H.264 8-bit**（截图确认、RDD ~8% CPU）；
-    autostart 默认音频 `Speaker`；`MemTotal 3.3 GB` + zram 3.3 GB。
-  - **VP9 设计**通过（`VP9-DESIGN.md`）；**VP9 阶段 1（0028）通过**：`v4l2test` 见 `H264 VP90`、`vp9_profile` 仅 0、
-    单帧 320×256 `PASS codec=vp9 res=320x256 frames=1/1 pass=1/1 sha256_match=1/1`（`T2r5 OPEN VP9`、
-    `SCRATCH_VP9 persist=9268992 bin=5652480 line=80128`、`PSC … min=11 prof=0 lvl=8 bd=0x80008`、`DPB count=11`、0 error）、trace off 0 条 T2r、
-    H.264 回归全 PASS。
-- 备份：`backup/m14/{20261227-preT3,20261227-T3,20261227-T3/boot-0027,20261228-rpi-ffmpeg,20261228-vp9-s1}`（各含 SHA256SUMS）。
+- M1–M13（启动/显示/触摸/USB/供电/ADSP/WiFi/BT/音频/GPU/挂起等，见 `README.md` 与各 handoff）。
+- **M14 H.264 8-bit**：Venus Gen2 单帧/多帧/多会话热复用+冷唤醒位精确；Debian ffmpeg、mpv、GStreamer、Firefox（rpi-ffmpeg + DRM_PRIME）均已验收；3.3 GB RAM + zram。
+- **VP9 阶段 1（0028）**：Profile 0 单帧 320×256 位精确，`VP90` 枚举、profile menu 仅 0、PERSIST/BIN/LINE 配方与 PSC min=11 已实测。
+- **VP9 阶段 2（0029）部分通过**：I+P 320×256 24 帧 3-pass、Alt-Ref superframe 320×256 与 640×360 各 60 帧 3-pass 均位精确；P2 10-bit 受控拒绝，随后 P0 恢复；H.264 multiframe / ffmpeg / GStreamer 回归全 PASS。详细结果见 `docs/workflow/reviews/M14-T5-vp9-s2-review.md` 和 `docs/m14-video/logs/20261228-1030-t5-vp9-s2-verify.txt`。
+- 素材生成教训：设备 FFmpeg 7.1.6 `libvpx-vp9 -auto-alt-ref` 需两遍编码；单遍命令未产生 alt-ref/superframe。两遍后每个 alt-ref clip 报告 6 个 superframe。子帧解析见 6 hidden / 60 shown / 0 `show_existing_frame`，故 show-existing 与单 ETB 多可见 FBD 仍未验收；真 DRC 按设计返回 `-ERANGE`。
+- 构建 0029 的 boot SHA-256：`e33cbf5a2f6799b5806dcf6a416d6997d7caffdcb680d4c5cff0f6478abfa710`；备份 `backup/m14/20261228-vp9-s2/`。
 
-### 下一步（待做/可交接）
-1. **VP9 阶段 2（补丁 0029，给 Gemini）**：多帧 I+P（24 帧）、alt-ref + superframe + show_existing_frame（60 帧）、640×360 非 16 倍数高、
-   热复用+冷唤醒 3-pass、Profile 2 10-bit 拒绝（控件 + PSC 双拦截，忽略后不挂死）、superframe 多包 FBD 的 `PROP_PICTURE` 绑定、
-   DPB/min 行为确认（阶段 1 已见首次 min=11）、工具扩展（`--frames/--passes`、superframe 输入为 IVF 每帧原样传）。
-   验收 PASS 行见 `VP9-DESIGN.md` §3 阶段 2（如 `PASS codec=vp9 res=320x256 mode=ip frames=24/24 passes=3/3 sha256_match=72/72 pts_mono=ok`）。
-2. **VP9 阶段 3（0030 或免改核）**：720p/1080p（`stage=1/2`、1080p DPB ~70 MiB 总 ~91 MiB）、stock ffmpeg `vp9_v4l2m2m`、rpi-ffmpeg、mpv、
-   **Firefox 端到端 VP9（本地 WebM 页面 + v4l2test=VP90 + V4L2 FFmpeg init + V4L2 Got one frame output + 截图）**；GStreamer `v4l2vp9dec` trixie 无，跳过；
-   Profile 2 在 Firefox 里自动回退软解。
-3. 可选项：驱动兼容「PSC > 初始 OUTPUT S_FMT（动态重分配 scratch/DPB）」（让 rpi-ffmpeg CLI 等任意 app 可用；也是 YouTube 流内 DRC 的前置）；
-   Firefox 网页 VP9 在线测试；HEVC 8-bit（设计已留档，需先 E1 验证 SKU fuse）；编码 H.264/HEVC；1080p/seek/功耗测试。
-- 当前设备状态：运行 **0028 内核 + T4-rpi rootfs**（3.3 GB 内存），`trace_probe=N`，rootfs 已含 rpi-ffmpeg + Firefox 包装 + Speaker autostart；
-  设备上有上次测试文件 `/tmp/m14-h264`、`/tmp/m14-vp9`；重启后 /tmp 清空、需重新生成素材。**无遗留后台 Firefox 会话**（本轮测试未启动 Firefox；`venus-vp9` 已退出）。
-
+### 当前设备与下一步
+- 设备当前运行 0029 内核（`Linux sky 7.3.0-sky #90`）+ T4-rpi rootfs；启动方式为 `fastboot boot`，没有刷写 boot；`trace_probe=N`。上机确认 `H264 VP90`、`vp9_profile max=0`、Firefox `v4l2test` 支持 VP9。
+- `/tmp/m14-vp9` 内有阶段 2 IVF / WebM / reference；`/tmp/venus-vp9`、`/tmp/venus-multiframe`、`/tmp/m14-play-h264.sh` 已部署。没有遗留 Firefox 或测试进程。
+- 下一步：让 Gemini 补充可复现的含 `show_existing_frame` VP9 输入，修正工具对 superframe 内各子帧的识别，并实测可能的多 FBD / `PROP_PICTURE` 关联；Operator 收到交付后补验收。之后进入阶段 3（720p/1080p、FFmpeg/mpv/rpi-ffmpeg、Firefox VP9 端到端）。
+- 可选后续仍包括：VP9 DRC（PSC coded 尺寸超初始 S_FMT 的动态重分配）、HEVC 8-bit SKU fuse 实测、编码、seek/功耗测试。
 ## 10. 关键路径索引
 | 内容 | 路径 |
 |---|---|
