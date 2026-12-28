@@ -12,7 +12,10 @@
  *
  * Usage:
  *   venus-vp9 <dev> <clip.ivf> <ref.nv12> <w> <h> \
- *             [--frames N] [--passes N] [--mode ip|altref] [--expect-reject]
+ *             [--frames N] [--passes N] [--mode ip|altref|sef|multi_fbd] \
+ *             [--expect-reject] [--require-sef] [--require-multi-shown] \
+ *             [--inspect-only]
+ *   venus-vp9 --inspect-only <clip.ivf> [--require-sef] [--require-multi-shown]
  *
  * Cross-compile (self-contained, static ARM64):
  *   aarch64-linux-gnu-gcc -O2 -static -Wall -Wextra -Werror \
@@ -48,9 +51,14 @@ struct ivf_clip {
 	uint16_t height;
 	struct ivf_frame *frames;
 	unsigned int count;
-	unsigned int superframes;
-	unsigned int sef_frames;
+	unsigned int coded_frames;
+	unsigned int shown_frames;
 	unsigned int hidden_frames;
+	unsigned int sef_frames;
+	unsigned int sef_in_superframe;
+	unsigned int superframes;
+	unsigned int multi_shown_superframes;
+	unsigned int max_subframes;
 };
 
 struct mapping {
@@ -241,12 +249,51 @@ static uint64_t le64(const uint8_t *p)
 }
 
 /*
+ * Parse one VP9 uncompressed frame header (VP9 Bitstream Spec §6.2) to classify
+ * shown, hidden (show_frame=0), and show_existing_frame (SEF) subframes.
+ */
+static void inspect_vp9_subframe(const uint8_t *buf, uint32_t sz,
+				 struct ivf_clip *clip, int in_superframe,
+				 unsigned int *rec_shown)
+{
+	unsigned int profile, shift, sef;
+
+	if (sz == 0)
+		return;
+	clip->coded_frames++;
+	if ((buf[0] >> 6) != 2U)
+		return;
+
+	profile = ((buf[0] >> 5) & 1U) | (((buf[0] >> 4) & 1U) << 1);
+	shift = (profile == 3U) ? 1U : 0U;
+	sef = (buf[0] >> (3U - shift)) & 1U;
+	if (sef) {
+		clip->sef_frames++;
+		if (in_superframe)
+			clip->sef_in_superframe++;
+		clip->shown_frames++;
+		(*rec_shown)++;
+	} else {
+		unsigned int show_frame = (buf[0] >> (1U - shift)) & 1U;
+
+		if (show_frame) {
+			clip->shown_frames++;
+			(*rec_shown)++;
+		} else {
+			clip->hidden_frames++;
+		}
+	}
+}
+
+/*
  * Read-only VP9 record classifier (does not split superframes):
- * inspects trailing Annex-B superframe index and uncompressed header bits
- * to detect alt-ref / superframe / show_existing_frame usage.
+ * inspects trailing Annex-B superframe index and every subframe's uncompressed
+ * header so coded/shown/hidden/sef/multi-shown counts cover both standalone
+ * frames and superframe subframes accurately.
  */
 static void inspect_vp9_record(const uint8_t *buf, uint32_t sz, struct ivf_clip *clip)
 {
+	unsigned int rec_shown = 0;
 	uint8_t marker;
 
 	if (sz == 0)
@@ -258,42 +305,60 @@ static void inspect_vp9_record(const uint8_t *buf, uint32_t sz, struct ivf_clip 
 		uint32_t index_sz = 2U + nframes * bytes_per_sz;
 
 		if (index_sz <= sz && buf[sz - index_sz] == marker) {
+			uint32_t sizes[8] = {};
 			uint64_t sum = 0;
 			const uint8_t *p = buf + (sz - index_sz) + 1;
+			int valid = 1;
 
 			for (unsigned int i = 0; i < nframes; i++) {
 				uint32_t fsz = 0;
 
 				for (unsigned int b = 0; b < bytes_per_sz; b++)
 					fsz |= (uint32_t)p[b] << (b * 8U);
+				if (fsz == 0) {
+					valid = 0;
+					break;
+				}
+				sizes[i] = fsz;
 				sum += fsz;
 				p += bytes_per_sz;
 			}
-			if (sum <= sz - index_sz) {
+			if (valid && sum == (uint64_t)(sz - index_sz)) {
+				uint32_t off = 0;
+
+				for (unsigned int i = 0; i < nframes; i++) {
+					if ((buf[off] >> 6) != 2U) {
+						valid = 0;
+						break;
+					}
+					off += sizes[i];
+				}
+			} else {
+				valid = 0;
+			}
+			if (valid) {
+				uint32_t off = 0;
+
 				clip->superframes++;
+				if (nframes > clip->max_subframes)
+					clip->max_subframes = nframes;
+				for (unsigned int i = 0; i < nframes; i++) {
+					inspect_vp9_subframe(buf + off, sizes[i], clip,
+							     1, &rec_shown);
+					off += sizes[i];
+				}
+				if (rec_shown >= 2U)
+					clip->multi_shown_superframes++;
 				return;
 			}
 		}
 	}
 
-	/* Single VP9 uncompressed header (byte 0): frame_marker == 2 (0b10). */
-	if ((buf[0] >> 6) == 2U) {
-		unsigned int profile = ((buf[0] >> 5) & 1U) | (((buf[0] >> 4) & 1U) << 1);
-		unsigned int shift = (profile == 3U) ? 1U : 0U;
-		unsigned int sef = (buf[0] >> (3U - shift)) & 1U;
-
-		if (sef) {
-			clip->sef_frames++;
-		} else {
-			unsigned int show_frame = (buf[0] >> (1U - shift)) & 1U;
-
-			if (!show_frame)
-				clip->hidden_frames++;
-		}
-	}
+	inspect_vp9_subframe(buf, sz, clip, 0, &rec_shown);
 }
 
-static void load_ivf(const char *path, unsigned int max_frames, struct ivf_clip *clip)
+static void load_ivf(const char *path, unsigned int max_frames,
+		     int count_by_records, struct ivf_clip *clip)
 {
 	uint8_t hdr[32];
 	struct stat st;
@@ -335,8 +400,12 @@ static void load_ivf(const char *path, unsigned int max_frames, struct ivf_clip 
 		uint32_t sz;
 		uint8_t *buf;
 
-		if (max_frames && clip->count >= max_frames)
-			break;
+		if (max_frames) {
+			if (count_by_records && clip->count >= max_frames)
+				break;
+			if (!count_by_records && clip->shown_frames >= max_frames)
+				break;
+		}
 		if (file_rem == 0)
 			break;
 		check(file_rem >= sizeof(fhdr), "truncated trailing bytes in IVF");
@@ -366,10 +435,17 @@ static void load_ivf(const char *path, unsigned int max_frames, struct ivf_clip 
 	}
 	fclose(fp);
 	check(clip->count > 0, "IVF has 0 frames");
-	if (max_frames && clip->count < max_frames) {
-		fprintf(stderr, "FAIL stage=load_ivf IVF has only %u frames, --frames requires %u\n",
-			clip->count, max_frames);
-		exit(EXIT_FAILURE);
+	if (max_frames) {
+		if (count_by_records && clip->count < max_frames) {
+			fprintf(stderr, "FAIL stage=load_ivf IVF has only %u records, --frames requires %u\n",
+				clip->count, max_frames);
+			exit(EXIT_FAILURE);
+		}
+		if (!count_by_records && clip->shown_frames != max_frames) {
+			fprintf(stderr, "FAIL stage=load_ivf IVF yielded %u shown frames, --frames requires %u\n",
+				clip->shown_frames, max_frames);
+			exit(EXIT_FAILURE);
+		}
 	}
 }
 
@@ -740,7 +816,7 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 	unsigned int cap_use[VIDEO_MAX_FRAME] = {};
 	unsigned int out = OUT, cap = CAP, ns, nd, want_cap = 12;
 	unsigned int next_in = 0, out_done = 0, cap_got = 0, matched = 0, mismatches = 0;
-	unsigned int cap_reused = 0, src_changes = 0, stride, scanlines;
+	unsigned int cap_reused = 0, src_changes = 0, dup_ts = 0, stride, scanlines;
 	unsigned int crop_x = 0, crop_y = 0;
 	int drain_sent = 0, got_last = 0, got_eos_ev = 0;
 	uint64_t last_ts = 0;
@@ -938,10 +1014,14 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 					check(cap_got < expected_out, "extra unexpected frame");
 					if (++cap_use[cb.index] > 1)
 						cap_reused++;
-					if (cap_got > 0)
+					if (cap_got > 0) {
 						check(ts_us >= last_ts, "CAPTURE PTS went backwards");
-					if (cap_got > 0 && clip->superframes == 0)
-						check(ts_us > last_ts, "CAPTURE PTS not strictly monotonic");
+						if (ts_us == last_ts)
+							dup_ts++;
+						if (clip->multi_shown_superframes == 0)
+							check(ts_us > last_ts,
+							      "CAPTURE PTS not strictly monotonic");
+					}
 					last_ts = ts_us;
 					hash_nv12_visible(dst[cb.index].data + cp.data_offset,
 							  cp.bytesused - cp.data_offset,
@@ -1013,9 +1093,12 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 		out_done++;
 	}
 
-	printf("[pass %u] decoded=%u/%u out_done=%u/%u cap_reused=%u eos_ev=%d matched=%u mismatches=%u elapsed=%lldms\n",
+	printf("[pass %u] decoded=%u/%u out_done=%u/%u cap_reused=%u eos_ev=%d matched=%u mismatches=%u",
 	       pass, cap_got, expected_out, out_done, clip->count, cap_reused,
-	       got_eos_ev, matched, mismatches, now_ms() - t0);
+	       got_eos_ev, matched, mismatches);
+	if (dup_ts)
+		printf(" dup_ts=%u", dup_ts);
+	printf(" elapsed=%lldms\n", now_ms() - t0);
 
 	IO(fd, VIDIOC_STREAMOFF, &cap);
 	IO(fd, VIDIOC_STREAMOFF, &out);
@@ -1034,31 +1117,43 @@ static unsigned int run_decode_pass(const char *dev, const struct ivf_clip *clip
 static void usage(const char *prog)
 {
 	fprintf(stderr,
-		"Usage: %s <dev> <clip.ivf> <ref.nv12> <w> <h> [--frames N] [--passes N] [--mode ip|altref] [--expect-reject]\n",
-		prog);
+		"Usage:\n"
+		"  %s <dev> <clip.ivf> <ref.nv12> <w> <h> [--frames N] [--passes N]\n"
+		"     [--mode ip|altref|sef|multi_fbd] [--expect-reject]\n"
+		"     [--require-sef] [--require-multi-shown] [--inspect-only]\n"
+		"  %s --inspect-only <clip.ivf> [--frames N] [--require-sef] [--require-multi-shown]\n",
+		prog, prog);
 	exit(EXIT_FAILURE);
 }
 
 int main(int argc, char **argv)
 {
-	const char *dev, *ivf_path, *ref_path, *mode = NULL;
-	unsigned int vis_w, vis_h, max_frames = 0, passes = 1;
+	const char *dev = NULL, *ivf_path = NULL, *ref_path = NULL, *mode = NULL;
+	unsigned int vis_w = 0, vis_h = 0, max_frames = 0, passes = 1;
 	unsigned int expected_out = 0, total_matched = 0;
-	int expect_reject = 0;
+	int expect_reject = 0, inspect_only = 0;
+	int require_sef = 0, require_multi_shown = 0;
+	int arg_start = 6;
 	struct ivf_clip clip;
 	uint8_t (*ref_hashes)[32] = NULL;
 
-	if (argc < 6)
-		usage(argv[0]);
-	dev = argv[1];
-	ivf_path = argv[2];
-	ref_path = argv[3];
-	vis_w = (unsigned int)strtoul(argv[4], NULL, 10);
-	vis_h = (unsigned int)strtoul(argv[5], NULL, 10);
-	check(vis_w >= 128 && vis_h >= 128 && (vis_w & 1) == 0 && (vis_h & 1) == 0,
-	      "invalid WxH");
+	if (argc >= 3 && strcmp(argv[1], "--inspect-only") == 0) {
+		inspect_only = 1;
+		ivf_path = argv[2];
+		arg_start = 3;
+	} else {
+		if (argc < 6)
+			usage(argv[0]);
+		dev = argv[1];
+		ivf_path = argv[2];
+		ref_path = argv[3];
+		vis_w = (unsigned int)strtoul(argv[4], NULL, 10);
+		vis_h = (unsigned int)strtoul(argv[5], NULL, 10);
+		check(vis_w >= 128 && vis_h >= 128 && (vis_w & 1) == 0 && (vis_h & 1) == 0,
+		      "invalid WxH");
+	}
 
-	for (int i = 6; i < argc; i++) {
+	for (int i = arg_start; i < argc; i++) {
 		if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
 			max_frames = (unsigned int)strtoul(argv[++i], NULL, 10);
 			check(max_frames > 0, "--frames must be >= 1");
@@ -1068,6 +1163,12 @@ int main(int argc, char **argv)
 			mode = argv[++i];
 		} else if (strcmp(argv[i], "--expect-reject") == 0) {
 			expect_reject = 1;
+		} else if (strcmp(argv[i], "--inspect-only") == 0) {
+			inspect_only = 1;
+		} else if (strcmp(argv[i], "--require-sef") == 0) {
+			require_sef = 1;
+		} else if (strcmp(argv[i], "--require-multi-shown") == 0) {
+			require_multi_shown = 1;
 		} else {
 			usage(argv[0]);
 		}
@@ -1075,17 +1176,40 @@ int main(int argc, char **argv)
 	check(passes >= 1, "--passes must be >= 1");
 
 	setbuf(stdout, NULL);
-	load_ivf(ivf_path, max_frames, &clip);
-	if (clip.width != vis_w || clip.height != vis_h)
+	load_ivf(ivf_path, max_frames, expect_reject, &clip);
+	if (!inspect_only && (clip.width != vis_w || clip.height != vis_h))
 		fprintf(stderr, "WARN IVF header %ux%u != CLI %ux%u (using CLI)\n",
 			clip.width, clip.height, vis_w, vis_h);
 
-	if (!mode)
-		mode = (clip.superframes || clip.sef_frames || clip.hidden_frames) ?
-		       "altref" : "ip";
-	printf("IVF %ux%u records=%u superframes=%u sef=%u hidden=%u mode=%s\n",
-	       clip.width, clip.height, clip.count, clip.superframes,
-	       clip.sef_frames, clip.hidden_frames, mode);
+	if (!mode) {
+		if (clip.multi_shown_superframes)
+			mode = "multi_fbd";
+		else if (clip.sef_frames)
+			mode = "sef";
+		else if (clip.superframes || clip.hidden_frames)
+			mode = "altref";
+		else
+			mode = "ip";
+	}
+	printf("IVF %ux%u records=%u coded=%u shown=%u hidden=%u sef=%u(in_sf=%u) superframes=%u(max_sub=%u,multi_shown=%u) mode=%s\n",
+	       clip.width, clip.height, clip.count, clip.coded_frames, clip.shown_frames,
+	       clip.hidden_frames, clip.sef_frames, clip.sef_in_superframe,
+	       clip.superframes, clip.max_subframes, clip.multi_shown_superframes, mode);
+
+	if (require_sef && clip.sef_frames == 0) {
+		fprintf(stderr, "FAIL stage=require_sef clip has 0 show_existing_frame subframes\n");
+		free_ivf(&clip);
+		return EXIT_FAILURE;
+	}
+	if (require_multi_shown && clip.multi_shown_superframes == 0) {
+		fprintf(stderr, "FAIL stage=require_multi_shown clip has 0 multi-shown superframes\n");
+		free_ivf(&clip);
+		return EXIT_FAILURE;
+	}
+	if (inspect_only) {
+		free_ivf(&clip);
+		return EXIT_SUCCESS;
+	}
 
 	if (expect_reject) {
 		run_expect_reject(dev, &clip, vis_w, vis_h);
@@ -1094,6 +1218,14 @@ int main(int argc, char **argv)
 	}
 
 	ref_hashes = load_ref_hashes(ref_path, vis_w, vis_h, max_frames, &expected_out);
+	if (clip.shown_frames && clip.shown_frames != expected_out) {
+		fprintf(stderr,
+			"FAIL stage=load_ref IVF shown_frames=%u != ref.nv12 frames=%u\n",
+			clip.shown_frames, expected_out);
+		free(ref_hashes);
+		free_ivf(&clip);
+		return EXIT_FAILURE;
+	}
 	for (unsigned int p = 1; p <= passes; p++) {
 		if (p == 2) {
 			probe_only_open_close(dev);

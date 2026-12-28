@@ -331,25 +331,25 @@ ffmpeg -y -f lavfi -i testsrc2=size=320x256:rate=24:duration=1 \
   -b:v 500k -auto-alt-ref 0 -lag-in-frames 0 \
   -f ivf clip_320x256_ip.ivf
 
-# 3) 阶段 2b：320x256 常规 Alt-Ref + Superframe（60 帧 / 2 GOP；两遍编码）
+# 3) 阶段 2b：320x256 多层 Alt-Ref + 真 show_existing_frame（60 帧 / 2 GOP；两遍编码）
 ffmpeg -y -f lavfi -i testsrc2=size=320x256:rate=30:duration=2 \
   -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
-  -b:v 600k -auto-alt-ref 1 -lag-in-frames 25 -pass 1 \
+  -b:v 0 -crf 30 -cpu-used 2 -auto-alt-ref 6 -lag-in-frames 25 -pass 1 \
   -passlogfile /tmp/m14-vp9/vp9-320-altref -f null /dev/null
 ffmpeg -y -f lavfi -i testsrc2=size=320x256:rate=30:duration=2 \
   -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
-  -b:v 600k -auto-alt-ref 1 -lag-in-frames 25 -pass 2 \
+  -b:v 0 -crf 30 -cpu-used 2 -auto-alt-ref 6 -lag-in-frames 25 -pass 2 \
   -passlogfile /tmp/m14-vp9/vp9-320-altref \
   -f ivf clip_320x256_altref.ivf
 
-# 4) 阶段 2c：640x360 非 16 倍数高 + Alt-Ref（60 帧 / 2 GOP，两遍编码）
+# 4) 阶段 2c：640x360 非 16 倍数高 + 多层 Alt-Ref / SEF（60 帧 / 2 GOP，两遍编码）
 ffmpeg -y -f lavfi -i testsrc2=size=640x360:rate=30:duration=2 \
   -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
-  -b:v 1M -auto-alt-ref 1 -lag-in-frames 25 -pass 1 \
+  -b:v 0 -crf 30 -cpu-used 4 -auto-alt-ref 6 -lag-in-frames 25 -pass 1 \
   -passlogfile /tmp/m14-vp9/vp9-640-altref -f null /dev/null
 ffmpeg -y -f lavfi -i testsrc2=size=640x360:rate=30:duration=2 \
   -frames:v 60 -pix_fmt yuv420p -c:v libvpx-vp9 -profile:v 0 -g 30 -keyint_min 30 \
-  -b:v 1M -auto-alt-ref 1 -lag-in-frames 25 -pass 2 \
+  -b:v 0 -crf 30 -cpu-used 4 -auto-alt-ref 6 -lag-in-frames 25 -pass 2 \
   -passlogfile /tmp/m14-vp9/vp9-640-altref \
   clip_640x360_altref.webm
 ffmpeg -y -i clip_640x360_altref.webm -c:v copy -f ivf clip_640x360_altref.ivf
@@ -392,6 +392,16 @@ ffmpeg -y -i clip_320x256_p2_10bit.webm -c:v copy -f ivf clip_320x256_p2_10bit.i
 for f in clip_320x256_kf1 clip_320x256_ip clip_320x256_altref clip_640x360_altref; do
   ffmpeg -y -c:v vp9 -i "${f}.ivf" -pix_fmt nv12 -f rawvideo "${f}.ref.nv12"
 done
+
+# `auto-alt-ref 6` streams must contain real one-byte show_existing_frame subframes.
+# The extra Annex-B packer makes a synthetic 2-visible-subframe superframe so one ETB
+# can exercise multiple FBDs; this is a driver/firmware probe, not a normal WebM packet.
+./venus-vp9 --inspect-only clip_320x256_altref.ivf --require-sef
+python3 /tmp/m14-t5/m14-vp9-pack-superframe.py \
+  clip_320x256_altref.ivf clip_320x256_multi_fbd.ivf
+./venus-vp9 --inspect-only clip_320x256_multi_fbd.ivf --require-sef --require-multi-shown
+./venus-vp9 /dev/video1 clip_320x256_multi_fbd.ivf clip_320x256_altref.ref.nv12 \
+  320 256 --passes 1 --require-sef --require-multi-shown
 ```
 
 - 裸测工具 `venus-vp9` 沿用 `m14-venus-multiframe.c` 逻辑：对 CAPTURE NV12（`bytesperline = ALIGN(W, 128)`、`scanlines = ALIGN(H, 32)`、UV 偏移 `bytesperline * scanlines`）按 `crop.width × crop.height` 去 padding 后计算逐帧 SHA-256，与 `.ref.nv12` 逐帧比对（VP9 规范同样为完全确定性整数反变换与环路滤波，8-bit 硬解与 `ffmpeg -c:v vp9` 软解**必须 100% bit-exact**）。
@@ -408,7 +418,7 @@ done
 | **R1** | **Ravelin 2.6 对 VP9 内部缓冲集合与黄金尺寸的实际校验**（是否如 Iris 一样仅需 `PERSIST + BIN + LINE`，不需要 `COMV / NON_COMV`） | 若固件意外要求 `BUF_NON_COMV` 或更大 `PERSIST/LINE`，阶段 1 `START` 会返回错误 | 实验 E1 开启 `trace_probe=1` 抓 `T2r5` 与 `FWDBG`（`Total Internal Persist/Bin/Scratch Buffer size requested`）日志直接核实 |
 | **R2** | **VP9 `BUF_DPB` 数量（9 vs 11）与 alt-ref 动态上调**（`venus.mbn` `0x10e9f0` `"FW min output count increased to Max(11)"`） | 若首帧 PSC 返回 `9` 而后续 alt-ref 帧需要 `11`，可能导致 DPB 不足或触发二次 PSC | 实验 E1/E2 观察首次 PSC 的 `min=%u` 以及 alt-ref 流中是否出现二次 PSC；必要时直接按 `max(dec->count, 11)` 分配 `BUF_DPB` |
 | **R3** | **非 16 倍数尺寸（`640×360`、`854×480`）的 PSC `coded` 与 `crop` 上报语义** | 若固件回报的 `coded` 与 `setup_raw` / `settings_change` 上界不匹配会报 `-EINVAL` / `-ERANGE` | 实验 E2 用 `640×360` 实测 `T2r5 PSC` 与 `setup_raw` |
-| **R4** | **Superframe 批量回包时序与 `PROP_PICTURE` 绑定** | 若单次 `ETB` 含 superframe 且驱动假设 1:1 `ETB:FBD` 会卡死（内核已解耦，但测试工具需异步收发，不要写死 1 发 1 收） | `venus-vp9` 使用非阻塞/双线程或 `poll()` 独立驱动 OUTPUT/CAPTURE；实验 E2 实测 `-auto-alt-ref 1` superframe 流 |
+| **R4** | **Superframe 批量回包时序与 `PROP_PICTURE` 绑定** | 若单次 `ETB` 含 superframe 且驱动假设 1:1 `ETB:FBD` 会卡死（内核已解耦，但测试工具需异步收发，不要写死 1 发 1 收） | `venus-vp9` 使用 `poll()` 独立驱动 OUTPUT/CAPTURE；阶段 2 已用 Annex-B 双可见子帧合成流验证单 ETB → 多 FBD，日志见 `20261228-1125-t5-vp9-s2-sef-supplement.txt` |
 | **R5** | **Firefox + YouTube 10-bit Profile 2 HDR 误进硬解** | 若 `vdec_ctrls.c` 仍放行 `VP9_PROFILE_2`，`rpi-ffmpeg` `check_profile()` 会放行 10-bit 流导致失败后二次回退 | **阶段 1 即收紧 `vdec_ctrls.c` Gen2 下仅暴露 `VP9_PROFILE_0`** + `settings_change()` 纵深拦截 `bit_depth != BIT_DEPTH_8`（实验 E3） |
 | **R6** | **同流动态换分辨率（VP9 DRC，如 YouTube 自适应码率切分辨率）** | 当前 `settings_change()` 拒绝第二次 PSC（`dec->changed == true -> -ERANGE`），触发错误后 Firefox 会回退软解或重建解码器 | 本轮明确先支持固定分辨率（含 `rpi-ffmpeg-sky-dims.patch` 初始尺寸）；VP9 流内 DRC + `S_FMT(0x0)` 放宽留作后续独立补丁 |
 | **R7** | **`gstreamer1.0-plugins-good` 的 `v4l2vp9dec` 可用性** | 依赖内核放行 `V4L2_PIX_FMT_VP9` 后 GStreamer 动态探测注册，且 Debian 1.26 插件对 `v4l2vp9dec` 支持度待确认 | 实验 E0（当前）与阶段 1 后分别 `gst-inspect-1.0 v4l2vp9dec` 核实；Firefox 走 `rpi-ffmpeg` `vp9_v4l2m2m`，不依赖 GStreamer |

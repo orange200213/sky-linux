@@ -19,7 +19,7 @@
   - brief：`docs/workflow/briefs/M14-<轮次>-<slug>.md`；review：`docs/workflow/reviews/M14-<轮次>-review.md`
   - 日志：`docs/m14-video/logs/<YYYYMMDD-HHMM>-<tag>.txt`
   - 补丁：`kernel/patches-build/extra/NNNN-media-venus-...patch`（当前到 **0028**，下一个 **0029**）
-  - 工具：`tools/`（m14-venus-first-frame.c / m14-venus-multiframe.c / m14-venus-vp9.c / m14-play-h264.sh /
+  - 工具：`tools/`（m14-venus-first-frame.c / m14-venus-multiframe.c / m14-venus-vp9.c / m14-vp9-pack-superframe.py / m14-play-h264.sh /
     build-sky-debian.sh / build-rpi-ffmpeg.sh / rpi-ffmpeg-sky-dims.patch）；预编译产物 `out/tmp/m14-*/`
   - 备份：`backup/m14/<日期-标签>/`（`backup/` 与 `out/` 被 .gitignore，不入库）
 
@@ -160,19 +160,19 @@ wsl.exe -d debian-trixie -- bash -c 'ssh-keygen -f /root/.ssh/known_hosts_sky -R
 - **HEVC**：设计留档（`docs/m14-video/HEVC8-DESIGN.md`），固件有 SKU fuse 检查串（`HEVC is not supported in this core`，未实测），上限 1080p；**AV1 固件不支持**；VP9/HEVC 10-bit 均不做。
 - **Firefox 卡顿经验**：1.1 GB 内存 + zram 会 swap 风暴；3.3 GB 恢复后流畅；Firefox GL/WebRender 曾报 `Couldn't sanitize GL_RENDERER "FD613"`（Mesa 26.3.3 后较好）；排查看 `free -m`/`vmstat 1 3`/`top`/`xsession-errors`；Firefox 占用 `/dev/video1` 说明在硬解（`runtime_status=active`、`T2r5` 行，需 trace_probe 或观察 `/proc/<pid>/fd`）。
 
-## 9. 当前进度（2026-12-28 10:3x）
+## 9. 当前进度（2026-12-28 11:25）
 ### 已完成并验收
 - M1–M13（启动/显示/触摸/USB/供电/ADSP/WiFi/BT/音频/GPU/挂起等，见 `README.md` 与各 handoff）。
 - **M14 H.264 8-bit**：Venus Gen2 单帧/多帧/多会话热复用+冷唤醒位精确；Debian ffmpeg、mpv、GStreamer、Firefox（rpi-ffmpeg + DRM_PRIME）均已验收；3.3 GB RAM + zram。
 - **VP9 阶段 1（0028）**：Profile 0 单帧 320×256 位精确，`VP90` 枚举、profile menu 仅 0、PERSIST/BIN/LINE 配方与 PSC min=11 已实测。
-- **VP9 阶段 2（0029）部分通过**：I+P 320×256 24 帧 3-pass、Alt-Ref superframe 320×256 与 640×360 各 60 帧 3-pass 均位精确；P2 10-bit 受控拒绝，随后 P0 恢复；H.264 multiframe / ffmpeg / GStreamer 回归全 PASS。详细结果见 `docs/workflow/reviews/M14-T5-vp9-s2-review.md` 和 `docs/m14-video/logs/20261228-1030-t5-vp9-s2-verify.txt`。
-- 素材生成教训：设备 FFmpeg 7.1.6 `libvpx-vp9 -auto-alt-ref` 需两遍编码；单遍命令未产生 alt-ref/superframe。两遍后每个 alt-ref clip 报告 6 个 superframe。子帧解析见 6 hidden / 60 shown / 0 `show_existing_frame`，故 show-existing 与单 ETB 多可见 FBD 仍未验收；真 DRC 按设计返回 `-ERANGE`。
+- **VP9 阶段 2（0029）通过**：I+P 320×256 24 帧×3；320×256 与 640×360 两种含真实 `show_existing_frame` 的多层 Alt-Ref 素材各 60 帧×3 均位精确；Annex-B 合成双可见子帧流单 ETB→多 FBD 实测 `44 ETB / 60 shown / dup_ts=16` 且 60/60 哈希通过。P2 10-bit 受控拒绝后 P0 恢复，H.264 multiframe / FFmpeg / GStreamer 回归全 PASS。详见 `docs/workflow/reviews/M14-T5-vp9-s2-review.md` 与两份 VP9 阶段 2 日志。
+- 素材生成教训：设备 FFmpeg 7.1.6 `libvpx-vp9 -auto-alt-ref` 需两遍编码；`auto-alt-ref 6` 产生真实 SEF，旧 `auto-alt-ref 1` 只产隐藏 alt-ref。真 DRC 仍按设计返回 `-ERANGE`，列为后续独立工作。
 - 构建 0029 的 boot SHA-256：`e33cbf5a2f6799b5806dcf6a416d6997d7caffdcb680d4c5cff0f6478abfa710`；备份 `backup/m14/20261228-vp9-s2/`。
 
 ### 当前设备与下一步
 - 设备当前运行 0029 内核（`Linux sky 7.3.0-sky #90`）+ T4-rpi rootfs；启动方式为 `fastboot boot`，没有刷写 boot；`trace_probe=N`。上机确认 `H264 VP90`、`vp9_profile max=0`、Firefox `v4l2test` 支持 VP9。
 - `/tmp/m14-vp9` 内有阶段 2 IVF / WebM / reference；`/tmp/venus-vp9`、`/tmp/venus-multiframe`、`/tmp/m14-play-h264.sh` 已部署。没有遗留 Firefox 或测试进程。
-- 下一步：让 Gemini 补充可复现的含 `show_existing_frame` VP9 输入，修正工具对 superframe 内各子帧的识别，并实测可能的多 FBD / `PROP_PICTURE` 关联；Operator 收到交付后补验收。之后进入阶段 3（720p/1080p、FFmpeg/mpv/rpi-ffmpeg、Firefox VP9 端到端）。
+- 下一步：VP9 阶段 3（720p/1080p、FFmpeg/mpv/rpi-ffmpeg、Firefox VP9 端到端）。
 - 可选后续仍包括：VP9 DRC（PSC coded 尺寸超初始 S_FMT 的动态重分配）、HEVC 8-bit SKU fuse 实测、编码、seek/功耗测试。
 ## 10. 关键路径索引
 | 内容 | 路径 |
@@ -184,7 +184,7 @@ wsl.exe -d debian-trixie -- bash -c 'ssh-keygen -f /root/.ssh/known_hosts_sky -R
 | 设计/验收报告 | `docs/workflow/reviews/M14-T*-review.md` |
 | 本轮（T5-VP9-S1）| `docs/workflow/reviews/M14-T5-vp9-s1-review.md`、`docs/workflow/briefs/M14-T5-vp9-s1.md`、日志 `docs/m14-video/logs/20261228-1000-t5-vp9-s1-verify.txt` |
 | 驱动补丁 | `kernel/patches-build/extra/0018..0028-*.patch` |
-| 工具 | `tools/m14-venus-{first-frame,multiframe,vp9}.c`、`tools/m14-play-h264.sh`、`tools/build-{sky,sky-debian,rpi-ffmpeg}.sh`、`tools/rpi-ffmpeg-sky-dims.patch` |
+| 工具 | `tools/m14-venus-{first-frame,multiframe,vp9}.c`、`tools/m14-vp9-pack-superframe.py`、`tools/m14-play-h264.sh`、`tools/build-{sky,sky-debian,rpi-ffmpeg}.sh`、`tools/rpi-ffmpeg-sky-dims.patch` |
 | rootfs 覆盖文件 | `rootfs/debian/**`（含 `usr/local/bin/{firefox-venus,sky-audio-speaker}`、`etc/xdg/autostart/sky-audio-speaker.desktop`、UCM/WirePlumber 配置） |
 | 临时脚本（WSL 侧）| `out/tmp/*.sh`（例如 `deploy-rootfs-wifi.sh`、`m11-wait-ssh.sh`、`m14-*-run.sh`、`m14-backup-*.sh`） |
 | 备份 | `backup/m14/<日期-标签>/`（boot img、rootfs tar、Image、dtb、patch、SHA256SUMS） |

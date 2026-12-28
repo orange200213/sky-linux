@@ -1,0 +1,58 @@
+TEST=generate_sef_fixtures
+total 28M
+-rw-r--r-- 1 root root 106K Dec 28 02:23 clip_320x256_sef.ivf
+-rw-r--r-- 1 root root 234K Dec 28 02:23 clip_640x360_sef.ivf
+-rw-r--r-- 1 root root 7.1M Dec 28 02:23 ref_320x256_sef.nv12
+-rw-r--r-- 1 root root  20M Dec 28 02:23 ref_640x360_sef.nv12
+IVF 320x256 records=60 coded=85 shown=60 hidden=25 sef=24(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+IVF 640x360 records=60 coded=85 shown=60 hidden=25 sef=25(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+TEST=hardware_sef_320
+IVF 320x256 records=60 coded=85 shown=60 hidden=25 sef=24(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=722ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 2] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 2] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=721ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 3] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=58 eos_ev=1 matched=60 mismatches=0 elapsed=727ms
+PASS codec=vp9 res=320x256 mode=sef frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+TEST=hardware_sef_640
+IVF 640x360 records=60 coded=85 shown=60 hidden=25 sef=25(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+[pass 1] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=60/60 cap_reused=57 eos_ev=1 matched=60 mismatches=0 elapsed=769ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 2] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 2] decoded=60/60 out_done=60/60 cap_reused=57 eos_ev=1 matched=60 mismatches=0 elapsed=809ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 640x384 stride=640 scanlines=384 crop=0,0 vis=640x360
+[pass 3] OUTPUT=4 bufs CAPTURE=12 bufs (368640 B each, min_cap=11)
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=56 eos_ev=1 matched=60 mismatches=0 elapsed=808ms
+PASS codec=vp9 res=640x360 mode=sef frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+TRACE_OFF=N
+TEST=pack_two_visible_superframes
+OK in_records=60 out_records=44 packed_2shown_sf=16 out=/tmp/m14-vp9-s2-sef/clip_320x256_multi_fbd.ivf
+IVF 320x256 records=44 coded=85 shown=60 hidden=25 sef=24(in_sf=16) superframes=27(max_sub=5,multi_shown=16) mode=multi_fbd
+-rw-r--r-- 1 root root 106K Dec 28 02:24 /tmp/m14-vp9-s2-sef/clip_320x256_multi_fbd.ivf
+PASS software_pack_reference_byte_exact
+7372800 /tmp/m14-vp9-s2-sef/ref_multi_decoded.nv12
+IVF 320x256 records=44 coded=85 shown=60 hidden=25 sef=24(in_sf=16) superframes=27(max_sub=5,multi_shown=16) mode=multi_fbd
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 crop=0,0 vis=320x256
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each, min_cap=11)
+[pass 1] decoded=60/60 out_done=44/44 cap_reused=58 eos_ev=1 matched=60 mismatches=0 dup_ts=16 elapsed=726ms
+PASS codec=vp9 res=320x256 mode=multi_fbd frames=60/60 passes=1/1 sha256_match=60/60 pts_mono=ok
+TEST=inspect_gates_and_final_dmesg
+IVF 320x256 records=60 coded=66 shown=60 hidden=6 sef=0(in_sf=0) superframes=6(max_sub=2,multi_shown=0) mode=altref
+PASS_require_sef_rejected_old_altref1
+FAIL stage=require_sef clip has 0 show_existing_frame subframes
+IVF 320x256 records=60 coded=85 shown=60 hidden=25 sef=24(in_sf=0) superframes=11(max_sub=5,multi_shown=0) mode=sef
+FAIL stage=require_multi_shown clip has 0 multi-shown superframes
+PASS_require_multi_shown_rejected_single_shown_clip
+TRACE_PROBE
+N
+DMESG_ERRORS
