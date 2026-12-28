@@ -1,0 +1,107 @@
+-rw-r--r-- 1 root root    239 Dec 28 00:03 /tmp/m14-h264/test.html
+-rw-r--r-- 1 root root 217844 Dec 27 23:59 /tmp/m14-h264/test_640x360.mp4
+=== firefox procs ===
+   2279 sky      63.0 13.1 444268 firefox-esr
+=== venus trace (dmesg key lines) ===
+T2r lines: 1222
+[  823.363217] qcom-venus aa00000.video-codec: T2r6 gen2_release exit
+[  823.363228] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=10
+[  823.363283] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=9 gen2=0
+[  823.363296] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=9
+[  823.364334] qcom-venus aa00000.video-codec: T2r6 pm_get ret=0 dec_active=1 core_active=1
+[  823.364375] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000006 AVC 640x368
+[  823.365769] qcom-venus aa00000.video-codec: T2r5 START sid=40000006 port=1 scratch=5
+[  823.373368] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000006 coded=640x368 crop=0,0,0,8 min=5
+[  823.373420] qcom-venus aa00000.video-codec: T2r6 PSC done sid=40000006 ret=0
+[  823.374985] qcom-venus aa00000.video-codec: T2r5 START sid=40000006 port=2 scratch=5
+[  823.376658] qcom-venus aa00000.video-codec: T2r5 DPB count=5 bytes=819200
+[  823.390796] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000006 type=1 index=0 used=0 flags=0x0
+[  823.391438] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000006 type=2 index=0 used=368640 flags=0x0
+[  823.396397] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000006 type=1 index=1 used=0 flags=0x0
+[  823.396974] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000006 type=2 index=1 used=368640 flags=0x0
+[  823.401640] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000006 type=1 index=2 used=0 flags=0x0
+[  823.402240] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000006 type=2 index=2 used=368640 flags=0x0
+[  823.407235] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000006 type=1 index=3 used=0 flags=0x0
+[  823.407921] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000006 type=2 index=10 used=368640 flags=0x0
+[  823.413108] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000006 type=1 index=4 used=0 flags=0x0
+[  825.220509] qcom-venus aa00000.video-codec: T2r5 DRAIN sid=40000006
+[  825.352909] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=10 gen2=1
+[  825.352967] qcom-venus aa00000.video-codec: T2r6 gen2_release enter sid=40000006 out=1 cap=1
+[  825.352997] qcom-venus aa00000.video-codec: T2r6 close enter sid=40000006 started=0x6 allocated=10
+[  825.353030] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000006 hdr=697 id=706 op=0x1000006 port=1
+[  825.353066] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000006 id=706 op=0x1000006 ret=0
+[  825.354395] qcom-venus aa00000.video-codec: T2r5 STOP sid=40000006 port=1 ret=0
+[  825.354418] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000006 hdr=698 id=707 op=0x1000006 port=2
+[  825.354433] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000006 id=707 op=0x1000006 ret=0
+[  825.361861] qcom-venus aa00000.video-codec: T2r5 STOP sid=40000006 port=2 ret=0
+[  825.361898] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000006 hdr=699 id=708 op=0x1000004 port=0
+[  825.361915] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000006 id=708 op=0x1000004 ret=0
+[  825.363276] qcom-venus aa00000.video-codec: T2r5 CLOSE sid=40000006 port=0 ret=0
+[  825.363313] qcom-venus aa00000.video-codec: T2r6 close after sync_irq ret=0 sys_err=0
+[  825.365796] qcom-venus aa00000.video-codec: T2r6 close exit
+[  825.366097] qcom-venus aa00000.video-codec: T2r6 pm_put auto=1 ret=0 dec_active=1 core_active=1
+[  825.366119] qcom-venus aa00000.video-codec: T2r6 gen2_release exit
+[  825.366131] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=10
+[  825.366196] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=9 gen2=0
+[  825.366211] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=9
+[  825.367912] qcom-venus aa00000.video-codec: T2r6 pm_get ret=0 dec_active=1 core_active=1
+[  825.367956] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000007 AVC 640x368
+[  825.369424] qcom-venus aa00000.video-codec: T2r5 START sid=40000007 port=1 scratch=5
+[  825.376913] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000007 coded=640x368 crop=0,0,0,8 min=5
+[  825.376964] qcom-venus aa00000.video-codec: T2r6 PSC done sid=40000007 ret=0
+[  825.379097] qcom-venus aa00000.video-codec: T2r5 START sid=40000007 port=2 scratch=5
+[  825.381101] qcom-venus aa00000.video-codec: T2r5 DPB count=5 bytes=819200
+[  825.395232] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000007 type=1 index=0 used=0 flags=0x0
+[  825.396110] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000007 type=2 index=4 used=368640 flags=0x0
+[  825.401001] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000007 type=1 index=1 used=0 flags=0x0
+--- venus counts ---
+QBUF type1: 74  QBUF type2: 136  DONE type1: 35  DONE type2: 28  PSC: 7  START cap: 7
+active
+=== who has /dev/video1 open ===
+lrwx------ 1 sky              sky              64 Dec 28 00:04 /proc/2387/fd/28 -> /dev/video1
+=== firefox stderr ===
+	Using the fallback 'C' locale.: 'glib warning', file toolkit/xre/nsSigHandlers.cpp:200
+--- MOZ_LOG file ---
+## /tmp/fflog.txt.child-1.moz_log
+[RDD 2387: Main Thread]: D/PlatformDecoderModule PDMInitializer, Init PDMs in RDD process
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFMPEG: version: 0x100, macro: 61, micro: 101, isFFMpeg: yes
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFMPEG: version: 0x200, macro: 62, micro: 101, isFFMpeg: yes
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFVPX: Link result: Success
+[RDD 2387: Main Thread]: D/PlatformDecoderModule PDMInitializer, RDD PDM order:
+[RDD 2387: Main Thread]: D/PlatformDecoderModule PDMInitializer, 0: FFmpeg(FFVPX)
+[RDD 2387: Main Thread]: D/PlatformDecoderModule PDMInitializer, 1: FFmpeg(OS library)
+[RDD 2387: Main Thread]: D/PlatformDecoderModule PDMInitializer, 2: Agnostic
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder rejects requested type 'video/avc'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec h264
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/avc'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec h264
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/avc'
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder rejects requested type 'video/vp9'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/vp9'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec vp9
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/vp9'
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder rejects requested type 'video/vp8'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec vp8
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/vp8'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec vp8
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/vp8'
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder rejects requested type 'video/av1'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec av1
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/av1'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec av1
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/av1'
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder rejects requested type 'video/hevc'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec hevc
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/hevc'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec hevc
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'video/hevc'
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder rejects requested type 'audio/mp4a-latm'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec aac
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'audio/mp4a-latm'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFMPEG: Using preferred software codec aac
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'audio/mp4a-latm'
+[RDD 2387: Main Thread]: D/FFmpegVideo FFVPX: Using preferred software codec mp3
+[RDD 2387: Main Thread]: D/PlatformDecoderModule FFmpeg decoder supports requested type 'audio/mpeg'
+## /tmp/fflog.txt.moz_log
+=== profile prefs ===

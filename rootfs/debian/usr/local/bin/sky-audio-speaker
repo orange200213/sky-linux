@@ -1,0 +1,8 @@
+#!/bin/sh
+# Default the sm4450-sky sound card to the Speaker UCM verb (the HiFi verb,
+# which is the higher-priority default, routes to the 3.5 mm headphones).
+for i in $(seq 1 30); do
+    pactl info >/dev/null 2>&1 && break
+    sleep 0.5
+done
+pactl set-card-profile alsa_card.platform-sound Speaker 2>/dev/null || true

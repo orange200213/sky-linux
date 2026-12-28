@@ -41,12 +41,13 @@
 | **T3** | （Operator 执行：rootfs 加 `v4l-utils ffmpeg libavcodec-extra61 mpv gstreamer1.0-tools/plugins-base/plugins-good/plugins-bad`） | Operator | rootfs T3（22:08）+ `tools/m14-play-h264.sh`（小修） | `reviews/M14-T3-review.md` | ⚠️ 部分通过：rootfs/包/部署 ✅；**GStreamer `v4l2h264dec` 硬解 H.264 8-bit 位精确 PASS（60/60 帧）**；❌ Debian 官方 `ffmpeg h264_v4l2m2m` / `mpv --hwdec=v4l2m2m-copy` 稳定 0 帧（FFmpeg 7.1 v4l2_m2m 对 `G_FMT=-EINVAL`（PSC 前）处理竞态；strace 放慢可完整解码；根因已定位） |
 | **T3-r1** | `briefs/M14-T3-r1-ffmpeg-mpv-h264-compat.md` | **Gemini** | `0027` | `reviews/M14-T3-r1-review.md` | ✅ 通过：`G_FMT(CAPTURE)` 等 PSC（≤250 ms）+ capture `STREAMON` 防御等待；**官方 ffmpeg 7.1.6 `h264_v4l2m2m` 位精确 60 帧（640×360 / 1280×720）**、**`mpv --hwdec=v4l2m2m-copy` 正常硬解**、GStreamer 位精确、multiframe 3 pass 回归 OK；trace 默认静音、无挂死 |
 | **T4-design** | `briefs/M14-T4-hevc8-design.md` | **Gemini（并行会话，只读设计）** | —（只写 `docs/m14-video/HEVC8-DESIGN.md`） | 待写 | ⏳ 已交接：HEVC 8-bit 解码读码设计（不碰 VP9/AV1/10-bit/编码；AV1 固件不支持已确认） |
+| **T4-rpi-ffmpeg** | （Operator 执行：rpi-ffmpeg 7.1.6 交叉编译 + Firefox 包装/desktop + 烘焙 rootfs） | Operator | `tools/rpi-ffmpeg-sky-dims.patch`、`tools/build-rpi-ffmpeg.sh`、`rootfs/debian/usr/local/bin/{firefox-venus,sky-audio-speaker}`、`tools/build-sky-debian.sh`（rootfs 709 MB / boot 49a06e07） | `reviews/M14-T4-rpi-ffmpeg-review.md` | ✅ 通过：**Firefox 经 V4L2-M2M/DRM_PRIME 使用 venus 硬解 H.264 8-bit**（`V4L2 Got one frame output`、截图画面正确、RDD CPU ~8%），rootfs 已烘焙并上机验证；顺带默认音频输出自动切 Speaker |
 
 （提交记录：每轮验收+/补丁 都在 `git log` 里；例如 T2-r4 = `71c7b23`，T2-r5 = `dd5898e`。）
 
 ## 当前进展一句话
 venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；**H.264 8-bit 硬解首帧已通过**（Gemini 0024：修 VCODEC0 被提前断电/挂死根因，320×256 解码 `PASS NV12 differing bytes=0`，清理退出不挂死）。
-**H.264 8-bit 硬解已稳定**（单帧/24 帧多帧/多会话 热复用+冷唤醒 位精确，0026）。T3 用户态：**GStreamer `v4l2h264dec` 硬解位精确 PASS（60/60 帧）**；官方 `ffmpeg h264_v4l2m2m`/`mpv` 因 FFmpeg v4l2_m2m 与 venus `G_FMT=-EINVAL`（PSC 前）的时序问题失败。**T3-r1 ✅ 通过（0027）**：官方 `ffmpeg h264_v4l2m2m`（640×360/1280×720 位精确 60 帧）与 `mpv --hwdec=v4l2m2m-copy` 直接可用；GStreamer 位精确、multiframe 3 pass 回归 OK。**当前待办**：T4-design（Gemini 只读：HEVC 8-bit 解码设计，已交接）；AV1 固件不支持已放弃，VP9/编码/10-bit 本轮不做。
+**H.264 8-bit 硬解已稳定**（单帧/24 帧多帧/多会话 热复用+冷唤醒 位精确，0026）。T3 用户态：**GStreamer `v4l2h264dec` 硬解位精确 PASS（60/60 帧）**；官方 `ffmpeg h264_v4l2m2m`/`mpv` 因 FFmpeg v4l2_m2m 与 venus `G_FMT=-EINVAL`（PSC 前）的时序问题失败。**M14 视频**：H.264 8-bit 驱动 + 用户态全链路可用（GStreamer / 官方 ffmpeg / mpv / **Firefox 经 rpi-ffmpeg V4L2-M2M+DRM_PRIME 硬解**，已烘焙 rootfs；DTS 4 GB 五段内存已恢复 3.3 GB；默认音频 Speaker）。**当前待办**：T4-design（Gemini 只读：HEVC 8-bit 解码设计）；驱动 0028（支持 PSC 大于初始 S_FMT，让 rpi-ffmpeg CLI 等也通用）；AV1 固件不支持已放弃，VP9/编码/10-bit 本轮不做。
 
 ## 把任务交给新的编码 agent（每次照做）
 1. 看 `docs/workflow/README.md`（本文件台账）+ `docs/m14-video/HANDOFF.md` 了解状态；

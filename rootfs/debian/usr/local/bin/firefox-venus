@@ -1,0 +1,10 @@
+#!/bin/sh
+# M14 T4: launch Firefox with the rpi-ffmpeg (V4L2 M2M + DRM_PRIME) libraries
+# from /opt/ffmpeg-venus ahead of the system FFmpeg.  The RDD process inherits
+# LD_LIBRARY_PATH and dlopens libavcodec.so.61 from there; Firefox's
+# InitV4L2Decoder() then uses h264_v4l2m2m with DRM_PRIME on /dev/video1.
+if [ -d /opt/ffmpeg-venus/lib ]; then
+    LD_LIBRARY_PATH=/opt/ffmpeg-venus/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+    export LD_LIBRARY_PATH
+fi
+exec /usr/lib/firefox-esr/firefox-esr "$@"

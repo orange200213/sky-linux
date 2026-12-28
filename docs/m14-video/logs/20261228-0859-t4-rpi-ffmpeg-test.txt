@@ -1,0 +1,68 @@
+=== upload ffmpeg-venus tarball ===
+-rw-r--r-- 1 root root 10570935 Dec 27 23:59 /tmp/ffmpeg-venus-arm64.tar.gz
+libavcodec.so
+libavcodec.so.61
+libavcodec.so.61.19.101
+libavdevice.so
+libavdevice.so.61
+libavdevice.so.61.3.100
+libavfilter.so
+libavfilter.so.10
+libavfilter.so.10.5.100
+libavformat.so
+=== rpi ffmpeg version / decoders ===
+ffmpeg version pi/7.1.6/rpi_31 Copyright (c) 2000-2026 the FFmpeg developers
+built with gcc 14 (Debian 14.2.0-19)
+ V..... h263_v4l2m2m         V4L2 mem2mem H.263 decoder wrapper (codec h263)
+ V..... h264_v4l2m2m         V4L2 mem2mem H.264 decoder wrapper (codec h264)
+ V..... hevc_v4l2m2m         V4L2 mem2mem HEVC decoder wrapper (codec hevc)
+ V..... mpeg1_v4l2m2m        V4L2 mem2mem MPEG1 decoder wrapper (codec mpeg1video)
+ V..... mpeg2_v4l2m2m        V4L2 mem2mem MPEG2 decoder wrapper (codec mpeg2video)
+ V..... mpeg4_v4l2m2m        V4L2 mem2mem MPEG4 decoder wrapper (codec mpeg4)
+ V..... vc1_v4l2m2m          V4L2 mem2mem VC1 decoder wrapper (codec vc1)
+ V..... vp8_v4l2m2m          V4L2 mem2mem VP8 decoder wrapper (codec vp8)
+ V..... vp9_v4l2m2m          V4L2 mem2mem VP9 decoder wrapper (codec vp9)
+=== prepare test clip (system ffmpeg sw) ===
+[vost#0:0 @ 0xaaaae977ce40] Unknown encoder 'libx264'
+[vost#0:0 @ 0xaaaae977ce40] Error selecting an encoder
+Error opening output file test_640x360.mp4.
+Error opening output files: Encoder not found
+[in#0 @ 0xaaab12de0630] Error opening input: No such file or directory
+Error opening input file test_640x360.mp4.
+Error opening input files: No such file or directory
+ls: cannot access 'test_640x360.mp4': No such file or directory
+grep: test_640x360.sw.md5: No such file or directory
+clip:  bytes; sw md5 frames=
+=== rpi-ffmpeg v4l2m2m decode (nv12 -> framemd5), compare with sw ===
+[in#0 @ 0xaaaab658a630] Error opening input: No such file or directory
+Error opening input file test_640x360.mp4.
+Error opening input files: No such file or directory
+rpi hw rc=254
+rpi hw frames=
+RPI_FFMPEG_NV12_DIFF
+diff: test_640x360.sw.md5: No such file or directory
+diff: rpi.hw.md5: No such file or directory
+=== rpi-ffmpeg h264_v4l2m2m with DRM_PRIME ===
+[in#0 @ 0xaaaae66aa710] Error opening input: No such file or directory
+Error opening input file test_640x360.mp4.
+Error opening input files: No such file or directory
+drm rc=0
+drm frames=
+=== hwaccels & decoder help ===
+Hardware acceleration methods:
+drm
+
+Decoder h264_v4l2m2m [V4L2 mem2mem H.264 decoder wrapper]:
+    General capabilities: delay avoidprobe hardware 
+    Threading capabilities: none
+    Supported hardware devices: 
+    Supported pixel formats: drm_prime nv12 yuv420p
+h264_v4l2m2m_decoder AVOptions:
+  -num_output_buffers <int>        .D.V....... Number of buffers in the output context (from 2 to INT_MAX) (default 16)
+  -num_capture_buffers <int>        .D.V....... Number of buffers in the capture context (from 2 to INT_MAX) (default 20)
+  -pixel_format      <pix_fmt>    .D.V....... Pixel format to be used by the decoder (default none)
+  -dmabuf_alloc      <string>     .D.V....... Dmabuf alloc method
+
+=== dmesg venus after ===
+T2r lines: 0
+suspended

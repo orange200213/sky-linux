@@ -1,0 +1,40 @@
+=== clip via system ffmpeg (no LD_LIBRARY_PATH) ===
+clip bytes=217844
+sw frames=60
+=== rpi-ffmpeg v4l2m2m nv12 framemd5 ===
+[h264_v4l2m2m @ 0xaaaaf3af6d80] Packet dequeue failure: draining=0, cap.done=0, err=-1313558101
+[vist#0:0/h264 @ 0xaaaaf3ada390] [dec:h264_v4l2m2m @ 0xaaaaf3ad55b0] Error submitting packet to decoder: Unknown error occurred
+[h264_v4l2m2m @ 0xaaaaf3af6d80] Packet dequeue failure: draining=0, cap.done=0, err=-1313558101
+[vist#0:0/h264 @ 0xaaaaf3ada390] [dec:h264_v4l2m2m @ 0xaaaaf3ad55b0] Error submitting packet to decoder: Unknown error occurred
+[vist#0:0/h264 @ 0xaaaaf3ada390] [dec:h264_v4l2m2m @ 0xaaaaf3ad55b0] A decoder returned an unexpected error code. This is a bug, please report it.
+[vist#0:0/h264 @ 0xaaaaf3ada390] [dec:h264_v4l2m2m @ 0xaaaaf3ad55b0] Error processing packet in decoder: Internal bug, should not have happened
+[vist#0:0/h264 @ 0xaaaaf3ada390] [dec:h264_v4l2m2m @ 0xaaaaf3ad55b0] Task finished with error code: -558323010 (Internal bug, should not have happened)
+[vist#0:0/h264 @ 0xaaaaf3ada390] [dec:h264_v4l2m2m @ 0xaaaaf3ad55b0] Terminating thread with return code -558323010 (Internal bug, should not have happened)
+[vost#0:0/rawvideo @ 0xaaaaf3adb670] Could not open encoder before EOF
+[vost#0:0/rawvideo @ 0xaaaaf3adb670] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/rawvideo @ 0xaaaaf3adb670] Terminating thread with return code -22 (Invalid argument)
+[out#0/framemd5 @ 0xaaaaf3af7af0] Nothing was written into output file, because at least one of its streams received no packets.
+rpi hw rc=190
+rpi hw frames=0
+RPI_FFMPEG_NV12_DIFF
+--- test_640x360.sw.md5	2026-12-27 23:59:54.405280012 +0000
++++ rpi.hw.md5	2026-12-27 23:59:54.453280860 +0000
+@@ -1,70 +0,0 @@
+-#format: frame checksums
+-#version: 2
+-#hash: MD5
+-#software: Lavf61.7.103
+-#tb 0: 1/30
+-#media_type 0: video
+-#codec_id 0: rawvideo
+=== rpi-ffmpeg h264_v4l2m2m DRM_PRIME output ===
+[h264 @ 0xaaaacd55c900] Reinit context to 640x368, pix_fmt: yuv420p
+[h264_v4l2m2m @ 0xaaaacd57ee80] Could not find a valid device
+[h264_v4l2m2m @ 0xaaaacd57ee80] can't configure decoder
+[vist#0:0/h264 @ 0xaaaacd562540] [dec:h264_v4l2m2m @ 0xaaaacd55d750] Error while opening decoder: Invalid argument
+Error opening output file rpi.drm.md5.
+Error opening output files: Invalid argument
+drm md5 frames=
+=== dmesg venus (trace_probe off) ===
+T2r lines: 1
+active

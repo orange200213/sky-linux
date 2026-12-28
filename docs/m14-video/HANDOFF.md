@@ -1,5 +1,8 @@
 # M14 视频硬件解码（Venus / HFI Gen2）现状交接
 
+> **2026-12-28 09:1x 更新（T4-rpi-ffmpeg）**：**Firefox 已可用 venus 硬解 H.264 8-bit**——交叉编译 jc-kynesim/rpi-ffmpeg 7.1.6（`/opt/ffmpeg-venus`，`libavcodec.so.61.19.101` 与 Debian 同 ABI；`--enable-libdrm --enable-v4l2-m2m`），补丁 `tools/rpi-ffmpeg-sky-dims.patch`（把 avctx 宽高传给 OUTPUT S_FMT，绕开 Gen2 的 PSC≤初始 S_FMT 范围保护）；rootfs 烘焙：`/usr/bin/firefox-esr` 换成包装脚本（`LD_LIBRARY_PATH=/opt/ffmpeg-venus/lib`，RDD 经 FSBroker 继承并 dlopen）、desktop Exec 更新、`sky-audio-speaker` 登录自动切 Speaker。实测：Firefox 日志 `Initialising V4L2-DRM` → `Requesting pixel format DRM PRIME` → `V4L2 FFmpeg init successful` → `V4L2 Got one frame output`；dmesg `PSC/START cap/DPB/DONE type1/2` 循环；截图画面正确；RDD CPU ~8%（软解 26%）。另：DTS 4 GB 五段内存已恢复（`MemTotal 3,386,968 kB`，`SwapTotal 3.3 GB`），修复了 12-26 `b7d08d9` 丢 hunk / `1fc507b` 迁移 full DTS 时把低内存占位带回来的回归。限制：驱动仅 H.264 8-bit（网页 VP9/AV1/HEVC 仍软解）；Gen2 仍要求初始 OUTPUT S_FMT ≥ coded（待 Gemini 0028 支持 PSC 越界重分配）。详见 `docs/workflow/reviews/M14-T4-rpi-ffmpeg-review.md`。
+
+
 > **2026-12-27 22:4x 更新（T3-r1，0027）**：**官方 Debian `ffmpeg h264_v4l2m2m` 与 `mpv --hwdec=v4l2m2m-copy` 直接硬解 H.264 8-bit 已打通**——640×360 与 1280×720 位精确 60 帧（`m14-play-h264.sh test` 全 PASS；ffmpeg 连跑 5×/3× 稳定 60 帧、tb=1/30）；mpv 日志 `Using hardware decoding (v4l2m2m-copy)`、`VO: [null] 640x360 nv12`/`1280x720 nv12`；GStreamer 位精确 60/60；`venus-multiframe` 3 pass 回归 PASS；trace 默认静音、无错误/无挂死。0027 做法：Gen2 的 `vdec_check_src_change()` 在已 STREAMON(OUTPUT) 且已入队首包时等 `inst->reconf_wait` ≤250 ms（拿到真实后-PSC 格式），capture `STREAMON` 防御性同样等待；保持 `pix_mp.height = ALIGN(h,32)` + COMPOSE crop（FFmpeg 用 `capture->width/height` 作可见框、UV 偏移按 `bytesperline*pix_mp.height`，所以不能把 pix_mp.height 改成可见高度，否则 FFmpeg/GStreamer UV 错位）。rpi-ffmpeg 仅在后续零拷贝（`mpv --hwdec=v4l2m2m` / Firefox DRM_PRIME）才需要。
 
 

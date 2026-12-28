@@ -1,0 +1,76 @@
+--- last T2r/system lines ---
+[  580.196343] qcom-venus aa00000.video-codec: T2r5 reply sid=40000001 failed -34
+[  580.196364] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[vist#0:0/h264 @ 0xaaab01f16390] [dec:h264_v4l2m2m @ 0xaaab01f115b0] Terminating thread with return code -558323010 (Internal bug, should not have happened)
+[vost#0:0/wrapped_avframe @ 0xaaab01f17670] Could not open encoder before EOF
+[vost#0:0/wrapped_avframe @ 0xaaab01f17670] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/wrapped_avframe @ 0xaaab01f17670] Terminating thread with return code -22 (Invalid argument)
+[out#0/null @ 0xaaab01f33af0] Nothing was written into output file, because at least one of its streams received no packets.
+--- dmesg trace (key lines) ---
+[  588.852782] qcom-venus-decoder aa00000.video-codec:video-decoder: open by ffmpeg[1409]
+[  588.852871] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[  588.852920] qcom-venus aa00000.video-codec: T2r6 vdec_close exit
+[  588.852971] qcom-venus-decoder aa00000.video-codec:video-decoder: open by ffmpeg[1409]
+[  588.858090] qcom-venus aa00000.video-codec: T2r6 vcodec0 ON hwmode=0 pwr_stat=0x3 pwr_ctrl=0x0 clk_cfg=0x3
+[  588.858435] qcom-venus aa00000.video-codec: T2r6 preset 0xb0080 0x3 -> 0x0
+[  588.860516] qcom-venus aa00000.video-codec: T2r6 resume gen2 dbg=0 pwr=0
+[  588.860544] qcom-venus aa00000.video-codec: T2r6 pm_get ret=0 dec_active=1 core_active=1
+[  588.860559] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000001:00> HFI_CMD_POWER_COLLAPSE
+[  588.860575] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000002 AVC 128x128
+[  588.861182] qcom-venus aa00000.video-codec: T2r5 START sid=40000002 port=1 scratch=5
+[  588.861225] qcom-venus aa00000.video-codec: T2r5 rx sid=40000002 op=0x1000003 port=0 flags=0x1
+[  588.861241] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000001:00> HFI_PROP_DEBUG_CONFIG: 0
+[  588.861254] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000001:00> HFI_PROP_DEBUG_LOG_LEVEL: 3
+[  588.861268] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000001:00> HFI_PROP_INTRA_FRAME_POWER_COLLAPSE: 0
+[  588.861281] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000001:00> HFI_CMD_OPEN: 40000002
+[  588.861294] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000001:00> used byte before CreateSession 0x11ad4
+[  588.866540] qcom-venus aa00000.video-codec: T2r5 rx sid=40000002 op=0x100000b port=1 flags=0x1
+[  588.866560] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:HostDr:264d:40000001:00> used byte after CreateSession 0x5fbf1
+[  588.866574] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:CmdDec:264d:40000002:00> HFI_PROP_SECURE: 0
+[  588.866587] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:CmdDec:264d:40000002:00> HFI_PROP_DEC_DEFAULT_HEADER: 0
+[  588.866600] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+               <VFW_L:CmdDec:264d:40000002:00> HFI_PROP_STAGE: 1
+[  588.866823] qcom-venus aa00000.video-codec: T2r5 rx sid=40000002 op=0x100000b port=1 flags=0x1
+[  588.868757] qcom-venus aa00000.video-codec: T2r5 rx sid=40000002 op=0x1000005 port=1 flags=0x1
+[  588.870784] qcom-venus aa00000.video-codec: T2r5 rx sid=40000002 op=0x100000c port=1 flags=0x0
+[  588.870894] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000002 coded=640x368 crop=0,0,0,8 min=5
+[  588.870907] qcom-venus aa00000.video-codec: venus gen2 PSC out of range sid=40000002 changed=0 coded=640x368 out=128x128 min=5
+[  588.870919] qcom-venus aa00000.video-codec: T2r5 reply sid=40000002 failed -34
+[  588.870940] qcom-venus-decoder aa00000.video-codec:video-decoder: dec: event session error 1001
+[  589.359182] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=10 gen2=1
+[  589.359205] qcom-venus aa00000.video-codec: T2r6 gen2_release enter sid=40000002 out=1 cap=0
+[  589.359212] qcom-venus aa00000.video-codec: T2r6 close enter sid=40000002 started=0x2 allocated=5
+[  589.359220] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000002 hdr=98 id=104 op=0x1000006 port=1
+[  589.359229] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000002 id=104 op=0x1000006 ret=0
+[  589.361664] qcom-venus aa00000.video-codec: T2r5 STOP sid=40000002 port=1 ret=0
+[  589.361671] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000002 hdr=99 id=105 op=0x1000004 port=0
+[  589.361679] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000002 id=105 op=0x1000004 ret=0
+[  589.363414] qcom-venus aa00000.video-codec: T2r5 CLOSE sid=40000002 port=0 ret=0
+[  589.363443] qcom-venus aa00000.video-codec: T2r6 close after sync_irq ret=0 sys_err=0
+[  589.363685] qcom-venus aa00000.video-codec: T2r6 close exit
+[  589.363958] qcom-venus aa00000.video-codec: T2r6 pm_put auto=1 ret=0 dec_active=1 core_active=1
+[  589.363977] qcom-venus aa00000.video-codec: T2r6 gen2_release exit
+[  589.363991] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=10
+[  589.367045] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[  589.367109] qcom-venus aa00000.video-codec: T2r6 vdec_close exit
+--- v4l2-ctl device info ---
+Driver Info:
+	Driver name      : qcom-venus
+	Card type        : Qualcomm Venus video decoder
+	Driver version   : 7.3.0
+		Device Capabilities
+	Device Caps      : 0x04204000
+--- /dev/dri ---
+total 0
+drwxr-xr-x  2 root root         80 Dec 27 13:49 by-path
+crw-rw----+ 1 root video  226,   1 Dec 27 13:49 card1
+crw-rw----+ 1 root render 226, 128 Dec 27 13:49 renderD128

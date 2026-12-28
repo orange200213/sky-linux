@@ -1,0 +1,54 @@
+== baked files ==
+-rw-r--r-- 1 root root      202 Dec 28  2026 /etc/xdg/autostart/sky-audio-speaker.desktop
+-rwxr-xr-x 1 root root 12657744 Dec 28  2026 /opt/ffmpeg-venus/lib/libavcodec.so.61.19.101
+-rwxr-xr-x 1 root root      500 Dec 28  2026 /usr/bin/firefox-esr
+-rwxr-xr-x 1 root root      500 Dec 28  2026 /usr/local/bin/firefox-venus
+Exec=/usr/bin/firefox-esr %u
+MemTotal:        3386968 kB
+SwapTotal:       3386364 kB
+== audio default profile after autologin ==
+	Active Profile: Speaker
+== launch Firefox via /usr/bin/firefox-esr wrapper (no LD_LIBRARY_PATH in caller env) ==
+== firefox procs ==
+   1063  118 426180 firefox-esr
+== venus ==
+T2r lines: 1223
+PSC: 7  START cap: 7  DONE type2: 28  DONE type1: 35
+[   40.103280] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000002 AVC 640x368
+[   40.105173] qcom-venus aa00000.video-codec: T2r5 START sid=40000002 port=1 scratch=5
+[   40.112630] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000002 coded=640x368 crop=0,0,0,8 min=5
+[   40.116102] qcom-venus aa00000.video-codec: T2r5 START sid=40000002 port=2 scratch=5
+[   40.118306] qcom-venus aa00000.video-codec: T2r5 DPB count=5 bytes=819200
+[   42.107584] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000003 AVC 640x368
+[   42.109406] qcom-venus aa00000.video-codec: T2r5 START sid=40000003 port=1 scratch=5
+[   42.116432] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000003 coded=640x368 crop=0,0,0,8 min=5
+[   42.118249] qcom-venus aa00000.video-codec: T2r5 START sid=40000003 port=2 scratch=5
+[   42.120802] qcom-venus aa00000.video-codec: T2r5 DPB count=5 bytes=819200
+[   44.103642] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000004 AVC 640x368
+[   44.105021] qcom-venus aa00000.video-codec: T2r5 START sid=40000004 port=1 scratch=5
+[   44.112223] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000004 coded=640x368 crop=0,0,0,8 min=5
+[   44.121398] qcom-venus aa00000.video-codec: T2r5 START sid=40000004 port=2 scratch=5
+[   44.123366] qcom-venus aa00000.video-codec: T2r5 DPB count=5 bytes=819200
+[   46.100685] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000005 AVC 640x368
+runtime_status: active
+
+lrwx------ 1 sky              sky              64 Dec 28 00:11 /proc/1251/fd/28 -> /dev/video1
+== firefox log V4L2 lines ==
+      8 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=400000 dts=400000 duration=33333
+      8 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=333333 dts=333333 duration=33333
+      8 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=300000 dts=300000 duration=33333
+      7 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=500000 dts=500000 duration=33333
+      7 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=366666 dts=366666 duration=33333
+      6 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=800000 dts=800000 duration=33333
+      6 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=700000 dts=700000 duration=33333
+      6 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=600000 dts=600000 duration=33333
+      6 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=566666 dts=566666 duration=33333
+      6 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=533333 dts=533333 duration=33333
+      6 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=466666 dts=466666 duration=33333
+      6 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=433333 dts=433333 duration=33333
+      6 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=266666 dts=266666 duration=33333
+      6 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #1]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=1500000 dts=1500000 duration=33333
+      5 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #2]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=33333 dts=33333 duration=33333
+      5 /tmp/fflog2.txt.child-2.moz_log:MediaPDecoder #2]: D/FFmpegVideo FFMPEG: V4L2 Got one frame output with pts=200000 dts=200000 duration=33333
+== dmesg real errors ==
+== done ==

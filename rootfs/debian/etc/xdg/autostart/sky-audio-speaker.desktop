@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sky default audio output (speaker)
+Exec=/usr/local/bin/sky-audio-speaker
+Terminal=false
+Hidden=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=XFCE;

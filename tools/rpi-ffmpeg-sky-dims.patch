@@ -1,0 +1,24 @@
+diff --git a/libavcodec/v4l2_m2m_dec.c b/libavcodec/v4l2_m2m_dec.c
+index 147c8b3..bddb35f 100644
+--- a/libavcodec/v4l2_m2m_dec.c
++++ b/libavcodec/v4l2_m2m_dec.c
+@@ -1283,10 +1283,15 @@ FF_ENABLE_DEPRECATION_WARNINGS
+      * by the v4l2 driver; this event will trigger a full pipeline reconfig and
+      * the proper values will be retrieved from the kernel driver.
+      */
+-//    output->height = capture->height = avctx->coded_height;
+-//    output->width = capture->width = avctx->coded_width;
+-    output->height = capture->height = 0;
+-    output->width = capture->width = 0;
++    // sky patch: pass avctx dimensions to OUTPUT S_FMT (the Venus Gen2
++    // driver sizes its scratch/DPB from the initial S_FMT hint).
++    output->height = capture->height =
++        avctx->coded_height ? avctx->coded_height : avctx->height;
++    output->width = capture->width =
++        avctx->coded_width ? avctx->coded_width : avctx->width;
++    av_log(avctx, AV_LOG_INFO, "sky-v4l2: avctx %dx%d coded %dx%d -> S_FMT %dx%d\n",
++           avctx->width, avctx->height, avctx->coded_width, avctx->coded_height,
++           output->width, output->height);
+ 
+     output->av_codec_id = avctx->codec_id;
+     output->av_pix_fmt  = AV_PIX_FMT_NONE;

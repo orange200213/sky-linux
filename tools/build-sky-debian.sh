@@ -192,6 +192,7 @@ chmod 0755 "$root/usr/local/sbin/sky-adsp" "$root/usr/local/sbin/sky-wifi-load.s
     "$root/usr/local/sbin/sky-reboot-android" \
     "$root/usr/local/sbin/sky-reboot-fastboot" \
     "$root/usr/local/sbin/sky-display-setup" \
+    "$root/usr/local/bin/firefox-venus" "$root/usr/local/bin/sky-audio-speaker" \
     "$root/usr/local/libexec/sky/udhcpc.script" \
     "$root/usr/lib/systemd/system-sleep/sky-usb-gadget"
 chmod 0600 "$root/etc/wpa_supplicant/wpa_supplicant.conf"
@@ -271,6 +272,26 @@ if [[ -s $mesa_overlay ]]; then
 else
     printf 'WARN: %s missing - rootfs will keep Mesa 25.0.7 (no Adreno 613 GL)\n' \
         "$mesa_overlay" >&2
+fi
+
+# M14 T4: rpi-ffmpeg 7.1.6 (jc-kynesim, V4L2 M2M + DRM_PRIME) in
+# /opt/ffmpeg-venus + the Firefox launcher wrapper so Firefox's RDD process
+# dlopens the rpi libavcodec and uses h264_v4l2m2m (see tools/build-rpi-ffmpeg.sh).
+rpi_ffmpeg=$repo/out/rpi-ffmpeg/ffmpeg-venus-arm64.tar.gz
+if [[ -s $rpi_ffmpeg ]]; then
+    install -d -m 0755 "$root/opt"
+    tar --no-same-owner -xzpf "$rpi_ffmpeg" -C "$root/opt"
+    rm -f "$root/usr/bin/firefox-esr"
+    install -m 0755 "$root/usr/local/bin/firefox-venus" "$root/usr/bin/firefox-esr"
+    if [[ -f "$root/usr/share/applications/firefox-esr.desktop" ]]; then
+        sed -i 's#^Exec=/usr/lib/firefox-esr/firefox-esr#Exec=/usr/bin/firefox-esr#' \
+            "$root/usr/share/applications/firefox-esr.desktop"
+    fi
+    printf 'Installed rpi-ffmpeg overlay %s (%s)\n' \
+        "$(basename -- "$rpi_ffmpeg")" "$(sha256sum "$rpi_ffmpeg" | cut -c1-12)"
+else
+    printf 'WARN: %s missing - Firefox will use software decoding\n' \
+        "$rpi_ffmpeg" >&2
 fi
 
 tar --numeric-owner --xattrs --acls -C "$staging" -cpf - skyroot |
