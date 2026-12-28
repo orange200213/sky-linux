@@ -74,6 +74,13 @@ static bool is_single_segment(const char *s)
     return true;
 }
 
+static bool is_rw_file_kind(enum m15_vfs_path_kind kind)
+{
+    return kind == M15_VFS_RW_VERSION_FILE ||
+           kind == M15_VFS_RW_TEMP_FILE ||
+           kind == M15_VFS_RW_GROUP_FILE;
+}
+
 static bool path_is_safe_volatile_prefix(const char *p)
 {
     if (!p || p[0] != '/')
@@ -217,7 +224,13 @@ enum m15_vfs_path_kind m15_vfs_classify_path(const char *norm_path,
         if (strcmp(rest, "sns_reg_version") == 0) {
             if (rel_name_out)
                 *rel_name_out = "sns_reg_version";
-            return M15_VFS_RW_FILE;
+            return M15_VFS_RW_VERSION_FILE;
+        }
+        /* R4 narrow expansion: exact temp.json staging file under volatile root only */
+        if (strcmp(rest, "temp.json") == 0) {
+            if (rel_name_out)
+                *rel_name_out = "temp.json";
+            return M15_VFS_RW_TEMP_FILE;
         }
         if (strcmp(rest, "registry") == 0) {
             if (rel_name_out)
@@ -233,7 +246,7 @@ enum m15_vfs_path_kind m15_vfs_classify_path(const char *norm_path,
                     *rel_name_out = fname;
                 if (in_reg_subdir_out)
                     *in_reg_subdir_out = true;
-                return M15_VFS_RW_FILE;
+                return M15_VFS_RW_GROUP_FILE;
             }
         }
     }
@@ -474,6 +487,8 @@ static int alloc_file_slot(struct m15_vfs *vfs, uint32_t *handle_out)
             return 0;
         }
     }
+    vfs->last_err_class = M15_ERR_SANDBOX_DENY;
+    vfs->stats.denials_total++;
     return M15_AEE_ENOMEMORY;
 }
 
@@ -497,9 +512,12 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
                           const char *path, const char *mode,
                           char *norm_out, size_t norm_sz)
 {
+    vfs->last_err_class = M15_ERR_NONE;
+
     char norm[M15_VFS_PATH_MAX];
     int nrc = m15_vfs_normalize_path(path, norm, sizeof(norm));
     if (nrc != 0) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.opens_denied++;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
@@ -510,6 +528,7 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
     int oflags = 0;
     bool writable = false, append = false, create = false;
     if (!parse_fopen_mode(mode, &oflags, &writable, &append, &create)) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.opens_denied++;
         vfs->stats.denials_total++;
         return M15_AEE_EINVAL;
@@ -522,6 +541,7 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
     enum m15_vfs_path_kind kind = m15_vfs_classify_path(norm, &virt_idx, &rel, &in_sub);
 
     if (kind == M15_VFS_DENY) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.opens_denied++;
         vfs->stats.denials_total++;
         return M15_AEE_ENOSUCH;
@@ -529,6 +549,7 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
 
     if (kind == M15_VFS_VIRT_RO_FILE) {
         if (writable) {
+            vfs->last_err_class = M15_ERR_SANDBOX_DENY;
             vfs->stats.opens_denied++;
             vfs->stats.denials_total++;
             return M15_AEE_EACCES;
@@ -550,18 +571,34 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
 
     if (kind == M15_VFS_RO_FILE || kind == M15_VFS_RO_DIR) {
         if (writable) {
+            vfs->last_err_class = M15_ERR_SANDBOX_DENY;
             vfs->stats.opens_denied++;
             vfs->stats.denials_total++;
             return M15_AEE_EACCES;
         }
         int base_fd = (kind == M15_VFS_RO_DIR || in_sub) ? vfs->ro_cfg_dirfd : vfs->ro_dirfd;
         int fd = openat(base_fd, rel, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-        if (fd < 0)
-            return errno;
+        if (fd < 0) {
+            int e = errno;
+            if (e == ELOOP) {
+                vfs->last_err_class = M15_ERR_SANDBOX_DENY;
+                vfs->stats.opens_denied++;
+                vfs->stats.denials_total++;
+                return M15_AEE_EACCES;
+            }
+            if (e == ENOENT) {
+                vfs->last_err_class = M15_ERR_ALLOWLIST_ENOENT;
+                vfs->stats.allowlisted_enoent_total++;
+            } else {
+                vfs->last_err_class = M15_ERR_OS_ERR;
+            }
+            return e;
+        }
         struct stat st;
         if (fstat(fd, &st) != 0) {
             int e = errno;
             close(fd);
+            vfs->last_err_class = M15_ERR_OS_ERR;
             return e;
         }
         if (S_ISDIR(st.st_mode)) {
@@ -574,6 +611,7 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
         }
         if (!S_ISREG(st.st_mode)) {
             close(fd);
+            vfs->last_err_class = M15_ERR_SANDBOX_DENY;
             vfs->stats.opens_denied++;
             vfs->stats.denials_total++;
             return M15_AEE_EACCES;
@@ -582,6 +620,7 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
         if (!fp) {
             int e = errno;
             close(fd);
+            vfs->last_err_class = M15_ERR_OS_ERR;
             return e;
         }
         slot->in_use = true;
@@ -594,6 +633,7 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
 
     /* RW paths (volatile sandbox only) */
     if (!vfs->rw_enabled) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.opens_denied++;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
@@ -602,13 +642,16 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
     int base_fd = in_sub ? vfs->vol_reg_dirfd : vfs->vol_dirfd;
     if (kind == M15_VFS_RW_DIR) {
         if (writable) {
+            vfs->last_err_class = M15_ERR_SANDBOX_DENY;
             vfs->stats.opens_denied++;
             vfs->stats.denials_total++;
             return M15_AEE_EACCES;
         }
         int fd = openat(base_fd, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-        if (fd < 0)
+        if (fd < 0) {
+            vfs->last_err_class = M15_ERR_OS_ERR;
             return errno;
+        }
         slot->in_use = true;
         slot->is_dir_fd = true;
         slot->dir_fd = fd;
@@ -617,29 +660,46 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
         return 0;
     }
 
-    /* M15_VFS_RW_FILE */
+    /* RW files: M15_VFS_RW_VERSION_FILE, M15_VFS_RW_TEMP_FILE, M15_VFS_RW_GROUP_FILE */
     bool existed = false;
     struct stat pre_st;
     if (fstatat(base_fd, rel, &pre_st, AT_SYMLINK_NOFOLLOW) == 0) {
-        if (S_ISLNK(pre_st.st_mode)) {
+        if (S_ISLNK(pre_st.st_mode) || !S_ISREG(pre_st.st_mode)) {
+            vfs->last_err_class = M15_ERR_SANDBOX_DENY;
             vfs->stats.opens_denied++;
             vfs->stats.denials_total++;
             return M15_AEE_EACCES;
         }
         existed = true;
     } else if (create && vfs->stats.files_created >= vfs->max_created_files) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.opens_denied++;
         vfs->stats.denials_total++;
         return M15_AEE_ENOSPC;
     }
 
     int fd = openat(base_fd, rel, oflags, 0600);
-    if (fd < 0)
-        return errno;
+    if (fd < 0) {
+        int e = errno;
+        if (e == ELOOP) {
+            vfs->last_err_class = M15_ERR_SANDBOX_DENY;
+            vfs->stats.opens_denied++;
+            vfs->stats.denials_total++;
+            return M15_AEE_EACCES;
+        }
+        if (e == ENOENT) {
+            vfs->last_err_class = M15_ERR_ALLOWLIST_ENOENT;
+            vfs->stats.allowlisted_enoent_total++;
+        } else {
+            vfs->last_err_class = M15_ERR_OS_ERR;
+        }
+        return e;
+    }
 
     struct stat st;
     if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
         close(fd);
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.opens_denied++;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
@@ -649,6 +709,7 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
     if (!fp) {
         int e = errno;
         close(fd);
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return e;
     }
 
@@ -662,6 +723,12 @@ static int open_into_slot(struct m15_vfs *vfs, struct m15_vfs_file_slot *slot,
     slot->written_bytes = (st.st_size > 0) ? (size_t)st.st_size : 0;
     vfs->stats.opens_ok++;
     vfs->stats.opens_rw++;
+    if (kind == M15_VFS_RW_VERSION_FILE)
+        vfs->stats.opens_rw_version++;
+    else if (kind == M15_VFS_RW_TEMP_FILE)
+        vfs->stats.opens_rw_temp++;
+    else if (kind == M15_VFS_RW_GROUP_FILE)
+        vfs->stats.opens_rw_group++;
     return 0;
 }
 
@@ -671,6 +738,7 @@ int m15_vfs_fopen(struct m15_vfs *vfs, const char *path, const char *mode,
     if (!vfs || !path || !mode || !handle_out)
         return M15_AEE_EBADPARM;
 
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     uint32_t h = 0;
     int rc = alloc_file_slot(vfs, &h);
@@ -693,10 +761,14 @@ int m15_vfs_freopen(struct m15_vfs *vfs, uint32_t sin, const char *path,
     if (!vfs || !path || !mode || !sout_out)
         return M15_AEE_EBADPARM;
 
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
+        vfs->stats.denials_total++;
         return M15_AEE_EBADF;
+    }
 
     free_file_slot(slot);
     int rc = open_into_slot(vfs, slot, path, mode, norm_out, norm_sz);
@@ -710,10 +782,13 @@ int m15_vfs_fclose(struct m15_vfs *vfs, uint32_t sin)
 {
     if (!vfs)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
     free_file_slot(slot);
     return 0;
 }
@@ -722,14 +797,19 @@ int m15_vfs_fflush(struct m15_vfs *vfs, uint32_t sin)
 {
     if (!vfs)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
     if (slot->is_virt || slot->is_dir_fd)
         return 0;
-    if (fflush(slot->fp) != 0)
+    if (fflush(slot->fp) != 0) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return errno ? errno : M15_AEE_EFAILED;
+    }
     return 0;
 }
 
@@ -738,10 +818,13 @@ int m15_vfs_fread(struct m15_vfs *vfs, uint32_t sin, uint8_t *buf, uint32_t len,
 {
     if (!vfs || !bytes_read_out || !beof_out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
 
     *bytes_read_out = 0;
     *beof_out = 0;
@@ -749,8 +832,10 @@ int m15_vfs_fread(struct m15_vfs *vfs, uint32_t sin, uint8_t *buf, uint32_t len,
         return 0;
     if (!buf)
         return M15_AEE_EBADPARM;
-    if (slot->is_dir_fd)
+    if (slot->is_dir_fd) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return EISDIR;
+    }
 
     if (slot->is_virt) {
         size_t avail = (slot->vpos < slot->vlen) ? (slot->vlen - slot->vpos) : 0;
@@ -775,6 +860,7 @@ int m15_vfs_fread(struct m15_vfs *vfs, uint32_t sin, uint8_t *buf, uint32_t len,
             *beof_out = 1;
             clearerr(slot->fp);
         } else if (ferror(slot->fp)) {
+            vfs->last_err_class = M15_ERR_OS_ERR;
             return errno ? errno : M15_AEE_EFAILED;
         }
     }
@@ -789,11 +875,15 @@ int m15_vfs_fwrite(struct m15_vfs *vfs, uint32_t sin, const uint8_t *buf,
 {
     if (!vfs || !bytes_written_out || !beof_out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
     if (!slot->is_writable || slot->is_virt || slot->is_dir_fd || !slot->fp) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -808,13 +898,16 @@ int m15_vfs_fwrite(struct m15_vfs *vfs, uint32_t sin, const uint8_t *buf,
     if (len > vfs->max_file_write ||
         slot->written_bytes > vfs->max_file_write - len ||
         vfs->stats.bytes_written > vfs->max_total_write - len) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_ENOSPC;
     }
 
     size_t n = fwrite(buf, 1, len, slot->fp);
-    if (n < len && ferror(slot->fp))
+    if (n < len && ferror(slot->fp)) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return errno ? errno : M15_AEE_EFAILED;
+    }
 
     slot->written_bytes += n;
     vfs->stats.writes++;
@@ -829,14 +922,19 @@ int m15_vfs_fgets(struct m15_vfs *vfs, uint32_t sin, char *buf, uint32_t len,
 {
     if (!vfs || !beof_out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
     if (!buf || len == 0)
         return M15_AEE_EBADPARM;
-    if (slot->is_dir_fd)
+    if (slot->is_dir_fd) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return EISDIR;
+    }
 
     *beof_out = 0;
     buf[0] = '\0';
@@ -861,8 +959,10 @@ int m15_vfs_fgets(struct m15_vfs *vfs, uint32_t sin, char *buf, uint32_t len,
     }
 
     if (!fgets(buf, (int)len, slot->fp)) {
-        if (ferror(slot->fp))
+        if (ferror(slot->fp)) {
+            vfs->last_err_class = M15_ERR_OS_ERR;
             return errno ? errno : M15_AEE_EFAILED;
+        }
         *beof_out = 1;
         buf[0] = '\0';
         return 0;
@@ -876,12 +976,17 @@ int m15_vfs_fseek(struct m15_vfs *vfs, uint32_t sin, int32_t offset, uint32_t wh
 {
     if (!vfs)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
-    if (slot->is_dir_fd)
+    }
+    if (slot->is_dir_fd) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return EISDIR;
+    }
 
     int std_whence;
     if (whence == 0)
@@ -907,8 +1012,10 @@ int m15_vfs_fseek(struct m15_vfs *vfs, uint32_t sin, int32_t offset, uint32_t wh
         return 0;
     }
 
-    if (fseek(slot->fp, (long)offset, std_whence) != 0)
+    if (fseek(slot->fp, (long)offset, std_whence) != 0) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return errno ? errno : M15_AEE_EFAILED;
+    }
     return 0;
 }
 
@@ -916,10 +1023,13 @@ int m15_vfs_ftell(struct m15_vfs *vfs, uint32_t sin, int32_t *pos_out)
 {
     if (!vfs || !pos_out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
     if (slot->is_dir_fd)
         return EISDIR;
 
@@ -929,8 +1039,10 @@ int m15_vfs_ftell(struct m15_vfs *vfs, uint32_t sin, int32_t *pos_out)
     }
 
     long pos = ftell(slot->fp);
-    if (pos < 0)
+    if (pos < 0) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return errno ? errno : M15_AEE_EFAILED;
+    }
     *pos_out = (int32_t)pos;
     return 0;
 }
@@ -939,10 +1051,13 @@ int m15_vfs_flen(struct m15_vfs *vfs, uint32_t sin, uint64_t *len_out)
 {
     if (!vfs || !len_out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
 
     if (slot->is_virt) {
         *len_out = (uint64_t)slot->vlen;
@@ -953,8 +1068,10 @@ int m15_vfs_flen(struct m15_vfs *vfs, uint32_t sin, uint64_t *len_out)
     if (slot->fp && slot->is_writable)
         fflush(slot->fp);
     struct stat st;
-    if (fstat(fd, &st) != 0)
+    if (fstat(fd, &st) != 0) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return errno ? errno : M15_AEE_EFAILED;
+    }
     *len_out = (st.st_size >= 0) ? (uint64_t)st.st_size : 0;
     return 0;
 }
@@ -964,10 +1081,13 @@ int m15_vfs_fgetpos(struct m15_vfs *vfs, uint32_t sin, uint8_t *pos_buf,
 {
     if (!vfs || !pos_buf || !pos_len_out || pos_cap < 8)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
     if (slot->is_dir_fd)
         return EISDIR;
 
@@ -990,10 +1110,13 @@ int m15_vfs_fsetpos(struct m15_vfs *vfs, uint32_t sin, const uint8_t *pos_buf,
 {
     if (!vfs || !pos_buf || pos_len < 8)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
     if (slot->is_dir_fd)
         return EISDIR;
 
@@ -1017,6 +1140,7 @@ int m15_vfs_rewind(struct m15_vfs *vfs, uint32_t sin)
 {
     if (!vfs)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
     if (!slot)
@@ -1037,6 +1161,7 @@ int m15_vfs_feof(struct m15_vfs *vfs, uint32_t sin, int32_t *beof_out)
 {
     if (!vfs || !beof_out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
     if (!slot)
@@ -1057,6 +1182,7 @@ int m15_vfs_ferror(struct m15_vfs *vfs, uint32_t sin, int32_t *err_out)
 {
     if (!vfs || !err_out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
     if (!slot)
@@ -1077,6 +1203,7 @@ int m15_vfs_clearerr(struct m15_vfs *vfs, uint32_t sin)
 {
     if (!vfs)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
     if (!slot)
@@ -1095,21 +1222,28 @@ int m15_vfs_ftrunc(struct m15_vfs *vfs, uint32_t sin, int32_t offset)
 {
     if (!vfs)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_file_slot *slot = get_file_slot(vfs, sin);
-    if (!slot)
+    if (!slot) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return M15_AEE_EBADF;
+    }
     if (!slot->is_writable || slot->is_virt || slot->is_dir_fd || !slot->fp) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
     if (offset < 0 || (size_t)offset > vfs->max_file_write) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EINVAL;
     }
     fflush(slot->fp);
-    if (ftruncate(fileno(slot->fp), (off_t)offset) != 0)
+    if (ftruncate(fileno(slot->fp), (off_t)offset) != 0) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return errno ? errno : M15_AEE_EFAILED;
+    }
     return 0;
 }
 
@@ -1138,10 +1272,12 @@ int m15_vfs_stat(struct m15_vfs *vfs, const char *path,
 {
     if (!vfs || !path || !st_out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
 
     char norm[M15_VFS_PATH_MAX];
     if (m15_vfs_normalize_path(path, norm, sizeof(norm)) != 0) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -1154,6 +1290,7 @@ int m15_vfs_stat(struct m15_vfs *vfs, const char *path,
     enum m15_vfs_path_kind kind = m15_vfs_classify_path(norm, &virt_idx, &rel, &in_sub);
 
     if (kind == M15_VFS_DENY) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_ENOSUCH;
     }
@@ -1174,6 +1311,7 @@ int m15_vfs_stat(struct m15_vfs *vfs, const char *path,
         base_fd = (kind == M15_VFS_RO_DIR || in_sub) ? vfs->ro_cfg_dirfd : vfs->ro_dirfd;
     } else {
         if (!vfs->rw_enabled) {
+            vfs->last_err_class = M15_ERR_SANDBOX_DENY;
             vfs->stats.denials_total++;
             return M15_AEE_EACCES;
         }
@@ -1181,9 +1319,18 @@ int m15_vfs_stat(struct m15_vfs *vfs, const char *path,
     }
 
     struct stat st;
-    if (fstatat(base_fd, rel, &st, AT_SYMLINK_NOFOLLOW) != 0)
-        return errno ? errno : M15_AEE_ENOSUCH;
+    if (fstatat(base_fd, rel, &st, AT_SYMLINK_NOFOLLOW) != 0) {
+        int e = errno;
+        if (e == ENOENT) {
+            vfs->last_err_class = M15_ERR_ALLOWLIST_ENOENT;
+            vfs->stats.allowlisted_enoent_total++;
+        } else {
+            vfs->last_err_class = M15_ERR_OS_ERR;
+        }
+        return e ? e : M15_AEE_ENOSUCH;
+    }
     if (S_ISLNK(st.st_mode)) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -1209,10 +1356,12 @@ int m15_vfs_fremove(struct m15_vfs *vfs, const char *path,
 {
     if (!vfs || !path)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
 
     char norm[M15_VFS_PATH_MAX];
     if (m15_vfs_normalize_path(path, norm, sizeof(norm)) != 0) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -1222,21 +1371,33 @@ int m15_vfs_fremove(struct m15_vfs *vfs, const char *path,
     const char *rel = NULL;
     bool in_sub = false;
     enum m15_vfs_path_kind kind = m15_vfs_classify_path(norm, NULL, &rel, &in_sub);
-    if (kind != M15_VFS_RW_FILE || !vfs->rw_enabled) {
+    if (!is_rw_file_kind(kind) || !vfs->rw_enabled) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
 
     int base_fd = in_sub ? vfs->vol_reg_dirfd : vfs->vol_dirfd;
     struct stat st;
-    if (fstatat(base_fd, rel, &st, AT_SYMLINK_NOFOLLOW) != 0)
-        return errno;
-    if (S_ISLNK(st.st_mode)) {
+    if (fstatat(base_fd, rel, &st, AT_SYMLINK_NOFOLLOW) != 0) {
+        int e = errno;
+        if (e == ENOENT) {
+            vfs->last_err_class = M15_ERR_ALLOWLIST_ENOENT;
+            vfs->stats.allowlisted_enoent_total++;
+        } else {
+            vfs->last_err_class = M15_ERR_OS_ERR;
+        }
+        return e;
+    }
+    if (S_ISLNK(st.st_mode) || !S_ISREG(st.st_mode)) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
-    if (unlinkat(base_fd, rel, 0) != 0)
+    if (unlinkat(base_fd, rel, 0) != 0) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return errno;
+    }
     vfs->stats.removes_ok++;
     return 0;
 }
@@ -1246,12 +1407,14 @@ int m15_vfs_frename(struct m15_vfs *vfs, const char *oldpath, const char *newpat
 {
     if (!vfs || !oldpath || !newpath)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
 
     char nold[M15_VFS_PATH_MAX];
     char nnew[M15_VFS_PATH_MAX];
     if (m15_vfs_normalize_path(oldpath, nold, sizeof(nold)) != 0 ||
         m15_vfs_normalize_path(newpath, nnew, sizeof(nnew)) != 0) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -1265,8 +1428,20 @@ int m15_vfs_frename(struct m15_vfs *vfs, const char *oldpath, const char *newpat
     enum m15_vfs_path_kind kold = m15_vfs_classify_path(nold, NULL, &old_rel, &old_sub);
     enum m15_vfs_path_kind knew = m15_vfs_classify_path(nnew, NULL, &new_rel, &new_sub);
 
-    /* Both source and destination MUST be RW files inside the volatile sandbox */
-    if (!vfs->rw_enabled || kold != M15_VFS_RW_FILE || knew != M15_VFS_RW_FILE) {
+    /*
+     * Strict R4 rename policy:
+     *   - Allowed: temp.json -> registry/<group> (atomic commit)
+     *   - Allowed: registry/<g1> -> registry/<g2> (in-subdir group update)
+     *   - Denied : reverse rename (registry/<g> -> temp.json), any rename
+     *              involving sns_reg_version, temp.json -> temp.json, RO files,
+     *              or anything outside the volatile sandbox.
+     */
+    bool allowed_pair =
+        (kold == M15_VFS_RW_TEMP_FILE && knew == M15_VFS_RW_GROUP_FILE) ||
+        (kold == M15_VFS_RW_GROUP_FILE && knew == M15_VFS_RW_GROUP_FILE);
+
+    if (!vfs->rw_enabled || !allowed_pair) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -1275,20 +1450,36 @@ int m15_vfs_frename(struct m15_vfs *vfs, const char *oldpath, const char *newpat
     int new_base = new_sub ? vfs->vol_reg_dirfd : vfs->vol_dirfd;
 
     struct stat st;
-    if (fstatat(old_base, old_rel, &st, AT_SYMLINK_NOFOLLOW) != 0)
-        return errno;
-    if (S_ISLNK(st.st_mode)) {
+    if (fstatat(old_base, old_rel, &st, AT_SYMLINK_NOFOLLOW) != 0) {
+        int e = errno;
+        if (e == ENOENT) {
+            vfs->last_err_class = M15_ERR_ALLOWLIST_ENOENT;
+            vfs->stats.allowlisted_enoent_total++;
+        } else {
+            vfs->last_err_class = M15_ERR_OS_ERR;
+        }
+        return e;
+    }
+    if (S_ISLNK(st.st_mode) || !S_ISREG(st.st_mode)) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
-    if (fstatat(new_base, new_rel, &st, AT_SYMLINK_NOFOLLOW) == 0 && S_ISLNK(st.st_mode)) {
-        vfs->stats.denials_total++;
-        return M15_AEE_EACCES;
+    if (fstatat(new_base, new_rel, &st, AT_SYMLINK_NOFOLLOW) == 0) {
+        if (S_ISLNK(st.st_mode) || !S_ISREG(st.st_mode)) {
+            vfs->last_err_class = M15_ERR_SANDBOX_DENY;
+            vfs->stats.denials_total++;
+            return M15_AEE_EACCES;
+        }
     }
 
-    if (renameat(old_base, old_rel, new_base, new_rel) != 0)
+    if (renameat(old_base, old_rel, new_base, new_rel) != 0) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return errno;
+    }
     vfs->stats.renames_ok++;
+    if (kold == M15_VFS_RW_TEMP_FILE && knew == M15_VFS_RW_GROUP_FILE)
+        vfs->stats.temp_to_group_renames++;
     return 0;
 }
 
@@ -1298,10 +1489,12 @@ int m15_vfs_mkdir(struct m15_vfs *vfs, const char *path, uint32_t mode,
     (void)mode;
     if (!vfs || !path)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
 
     char norm[M15_VFS_PATH_MAX];
     if (m15_vfs_normalize_path(path, norm, sizeof(norm)) != 0) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -1311,10 +1504,12 @@ int m15_vfs_mkdir(struct m15_vfs *vfs, const char *path, uint32_t mode,
     bool in_sub = false;
     enum m15_vfs_path_kind kind = m15_vfs_classify_path(norm, NULL, NULL, &in_sub);
     if (!vfs->rw_enabled || kind != M15_VFS_RW_DIR) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
     /* Both allowed RW dirs already exist inside volatile_dir */
+    vfs->last_err_class = M15_ERR_OS_ERR;
     return EEXIST;
 }
 
@@ -1323,10 +1518,12 @@ int m15_vfs_rmdir(struct m15_vfs *vfs, const char *path,
 {
     if (!vfs || !path)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
 
     char norm[M15_VFS_PATH_MAX];
     if (m15_vfs_normalize_path(path, norm, sizeof(norm)) != 0) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -1334,6 +1531,7 @@ int m15_vfs_rmdir(struct m15_vfs *vfs, const char *path,
         snprintf(norm_out, norm_sz, "%s", norm);
 
     /* Never allow removing root/registry directories themselves */
+    vfs->last_err_class = M15_ERR_SANDBOX_DENY;
     vfs->stats.denials_total++;
     return M15_AEE_EACCES;
 }
@@ -1343,10 +1541,12 @@ int m15_vfs_opendir(struct m15_vfs *vfs, const char *path, uint64_t *dir_out,
 {
     if (!vfs || !path || !dir_out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
 
     char norm[M15_VFS_PATH_MAX];
     if (m15_vfs_normalize_path(path, norm, sizeof(norm)) != 0) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -1360,11 +1560,13 @@ int m15_vfs_opendir(struct m15_vfs *vfs, const char *path, uint64_t *dir_out,
         base_fd = vfs->ro_cfg_dirfd;
     } else if (kind == M15_VFS_RW_DIR) {
         if (!vfs->rw_enabled) {
+            vfs->last_err_class = M15_ERR_SANDBOX_DENY;
             vfs->stats.denials_total++;
             return M15_AEE_EACCES;
         }
         base_fd = in_sub ? vfs->vol_reg_dirfd : vfs->vol_dirfd;
     } else {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
         vfs->stats.denials_total++;
         return M15_AEE_EACCES;
     }
@@ -1376,16 +1578,22 @@ int m15_vfs_opendir(struct m15_vfs *vfs, const char *path, uint64_t *dir_out,
             break;
         }
     }
-    if (idx == M15_VFS_MAX_OPEN_DIRS)
+    if (idx == M15_VFS_MAX_OPEN_DIRS) {
+        vfs->last_err_class = M15_ERR_SANDBOX_DENY;
+        vfs->stats.denials_total++;
         return M15_AEE_ENOMEMORY;
+    }
 
     int dfd = openat(base_fd, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-    if (dfd < 0)
+    if (dfd < 0) {
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return errno;
+    }
     DIR *dp = fdopendir(dfd);
     if (!dp) {
         int e = errno;
         close(dfd);
+        vfs->last_err_class = M15_ERR_OS_ERR;
         return e;
     }
 
@@ -1411,6 +1619,7 @@ int m15_vfs_closedir(struct m15_vfs *vfs, uint64_t dir_handle)
 {
     if (!vfs)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_dir_slot *slot = get_dir_slot(vfs, dir_handle);
     if (!slot)
@@ -1425,6 +1634,7 @@ int m15_vfs_readdir(struct m15_vfs *vfs, uint64_t dir_handle,
 {
     if (!vfs || !out)
         return M15_AEE_EBADPARM;
+    vfs->last_err_class = M15_ERR_NONE;
     vfs->stats.ops_total++;
     struct m15_vfs_dir_slot *slot = get_dir_slot(vfs, dir_handle);
     if (!slot)
@@ -1453,6 +1663,113 @@ int m15_vfs_readdir(struct m15_vfs *vfs, uint64_t dir_handle,
         out->beof = 0;
         return 0;
     }
+}
+
+/* Confined dirfd inspection for Outcome 4 (never opens or reads file content) */
+int m15_vfs_inspect_final_state(const struct m15_vfs *vfs,
+                                struct m15_vfs_final_state *out)
+{
+    if (!vfs || !out)
+        return -EINVAL;
+    memset(out, 0, sizeof(*out));
+    out->key_groups_total = 8U;
+
+    if (!vfs->rw_enabled || vfs->vol_dirfd < 0 || vfs->vol_reg_dirfd < 0)
+        return -EINVAL;
+
+    struct stat st;
+    if (fstatat(vfs->vol_dirfd, "sns_reg_version", &st, AT_SYMLINK_NOFOLLOW) == 0 &&
+        S_ISREG(st.st_mode)) {
+        out->version_present = true;
+        out->version_size = (st.st_size > 0) ? (uint64_t)st.st_size : 0;
+    }
+
+    if (fstatat(vfs->vol_dirfd, "temp.json", &st, AT_SYMLINK_NOFOLLOW) == 0 &&
+        S_ISREG(st.st_mode)) {
+        out->temp_present = true;
+        out->temp_size = (st.st_size > 0) ? (uint64_t)st.st_size : 0;
+    }
+
+    int dfd = openat(vfs->vol_reg_dirfd, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (dfd < 0)
+        return -errno;
+    DIR *dp = fdopendir(dfd);
+    if (!dp) {
+        int e = errno;
+        close(dfd);
+        return -e;
+    }
+
+    for (;;) {
+        errno = 0;
+        struct dirent *ent = readdir(dp);
+        if (!ent)
+            break;
+        if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0)
+            continue;
+        if (fstatat(vfs->vol_reg_dirfd, ent->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0)
+            continue;
+        if (S_ISLNK(st.st_mode)) {
+            out->final_symlink_skipped++;
+            continue;
+        }
+        if (!S_ISREG(st.st_mode))
+            continue;
+
+        if (st.st_size > 0) {
+            out->final_nonempty_group_files++;
+            out->final_group_bytes_total += (uint64_t)st.st_size;
+
+            if (strcmp(ent->d_name, "bma4_0_platform.config") == 0)
+                out->has_bma4_platform_cfg = true;
+            else if (strcmp(ent->d_name, "bma4_0.accel.config") == 0)
+                out->has_bma4_accel_cfg = true;
+            else if (strcmp(ent->d_name, "lis2hh12_0_platform.config") == 0)
+                out->has_lis2hh12_platform_cfg = true;
+            else if (strcmp(ent->d_name, "bu27030_0_platform.config") == 0)
+                out->has_bu27030_platform_cfg = true;
+            else if (strcmp(ent->d_name, "qmc630x_0_platform.config") == 0)
+                out->has_qmc630x_platform_cfg = true;
+            else if (strcmp(ent->d_name, "mmc56x3x_0_platform.config") == 0)
+                out->has_mmc56x3x_platform_cfg = true;
+            else if (strcmp(ent->d_name, "default_sensors.accel") == 0)
+                out->has_default_accel = true;
+            else if (strcmp(ent->d_name, "sensors_registry") == 0)
+                out->has_sensors_registry = true;
+        } else {
+            out->final_empty_group_files++;
+        }
+    }
+    closedir(dp);
+
+    out->key_groups_present =
+        (uint32_t)out->has_bma4_platform_cfg +
+        (uint32_t)out->has_bma4_accel_cfg +
+        (uint32_t)out->has_lis2hh12_platform_cfg +
+        (uint32_t)out->has_bu27030_platform_cfg +
+        (uint32_t)out->has_qmc630x_platform_cfg +
+        (uint32_t)out->has_mmc56x3x_platform_cfg +
+        (uint32_t)out->has_default_accel +
+        (uint32_t)out->has_sensors_registry;
+
+    /*
+     * Strict Outcome 4 rule:
+     *   - Only PASS if actual non-empty final regular group files exist in registry/.
+     *   - Version file alone, residual temp.json, empty files, or deleted writes -> FAIL.
+     */
+    out->outcome4_groups_pass = (out->final_nonempty_group_files > 0);
+
+    if (out->has_bma4_platform_cfg && out->has_bma4_accel_cfg &&
+        out->key_groups_present >= 3U) {
+        out->key_groups_status = 2; /* PASS */
+    } else if (out->key_groups_present > 0) {
+        out->key_groups_status = 1; /* PARTIAL */
+    } else {
+        out->key_groups_status = 0; /* NONE */
+    }
+
+    out->inspected_ok = true;
+    return 0;
 }
 
 /* Helper for offline dry-run verification: read small RO text file via VFS */

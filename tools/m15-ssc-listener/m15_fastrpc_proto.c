@@ -8,8 +8,8 @@
 #include <sys/ioctl.h>
 #include <time.h>
 
-#define M15_MAX_LOG_LINES          512U
-#define M15_MAX_ROUTINE_LOG_LINES   64U
+#define M15_MAX_OK_LOG_LINES        384U
+#define M15_MAX_ROUTINE_LOG_LINES    64U
 
 uint64_t m15_now_ns(void)
 {
@@ -26,34 +26,205 @@ static double elapsed_ms(uint64_t start_ns, uint64_t end_ns)
     return (double)(end_ns - start_ns) / 1000000.0;
 }
 
-static void log_event(struct m15_listener_ctx *lctx, bool high_prio,
-                      const char *op, const char *path,
-                      uint64_t len, int rc, double op_ms)
+const char *m15_err_class_str(enum m15_vfs_err_class c)
 {
-    if (!lctx || !lctx->log_fp)
-        return;
+    switch (c) {
+    case M15_ERR_NONE:             return "OK";
+    case M15_ERR_ALLOWLIST_ENOENT: return "ALLOWLIST_ENOENT";
+    case M15_ERR_SANDBOX_DENY:     return "SANDBOX_DENY";
+    case M15_ERR_OS_ERR:           return "OS_ERR";
+    default:                       return "UNKNOWN";
+    }
+}
 
-    if (!high_prio && !lctx->verbose &&
-        lctx->metrics.log_lines_emitted >= M15_MAX_ROUTINE_LOG_LINES) {
-        lctx->metrics.log_lines_suppressed++;
+/* Sanitize fopen mode to at most 4 standard ASCII mode chars (never content) */
+static void sanitize_mode(const char *raw, char out[8])
+{
+    if (!raw || raw[0] == '\0') {
+        out[0] = '-';
+        out[1] = '\0';
         return;
     }
-    if (lctx->metrics.log_lines_emitted >= M15_MAX_LOG_LINES) {
-        lctx->metrics.log_lines_suppressed++;
+    size_t j = 0;
+    for (size_t i = 0; raw[i] != '\0' && j < 4; i++) {
+        char c = raw[i];
+        if (c == 'r' || c == 'w' || c == 'a' || c == 'b' ||
+            c == '+' || c == 'e' || c == 'x') {
+            out[j++] = c;
+        } else {
+            out[0] = '?';
+            out[1] = '\0';
+            return;
+        }
+    }
+    if (j == 0 || raw[j] != '\0') {
+        out[0] = '?';
+        out[1] = '\0';
         return;
     }
+    out[j] = '\0';
+}
 
+static void record_op_result(struct m15_listener_ctx *lctx,
+                             bool high_prio_ok,
+                             const char *op,
+                             const char *path,
+                             const char *raw_mode,
+                             uint64_t len,
+                             int rc,
+                             enum m15_vfs_err_class err_class,
+                             double op_ms)
+{
+    if (!lctx)
+        return;
+
+    char mode_s[8];
+    sanitize_mode(raw_mode, mode_s);
+    const char *op_s = op ? op : "-";
+    const char *path_s = (path && path[0]) ? path : "-";
     double t_ms = elapsed_ms(lctx->start_ns, m15_now_ns());
-    fprintf(lctx->log_fp,
-            "[%8.3f ms] op=%-18s path=%s len=%llu rc=%d dt=%.3fms\n",
-            t_ms,
-            op ? op : "-",
-            (path && path[0]) ? path : "-",
-            (unsigned long long)len,
-            rc,
-            op_ms);
-    fflush(lctx->log_fp);
-    lctx->metrics.log_lines_emitted++;
+
+    if (rc == 0) {
+        if (!lctx->log_fp)
+            return;
+        if (!high_prio_ok && !lctx->verbose &&
+            lctx->metrics.log_lines_emitted >= M15_MAX_ROUTINE_LOG_LINES) {
+            lctx->metrics.log_lines_suppressed++;
+            return;
+        }
+        if (lctx->metrics.log_lines_emitted >= M15_MAX_OK_LOG_LINES) {
+            lctx->metrics.log_lines_suppressed++;
+            return;
+        }
+        if (mode_s[0] != '-') {
+            fprintf(lctx->log_fp,
+                    "[%8.3f ms] op=%-18s path=%s mode=%s len=%llu rc=0 dt=%.3fms\n",
+                    t_ms, op_s, path_s, mode_s, (unsigned long long)len, op_ms);
+        } else {
+            fprintf(lctx->log_fp,
+                    "[%8.3f ms] op=%-18s path=%s len=%llu rc=0 dt=%.3fms\n",
+                    t_ms, op_s, path_s, (unsigned long long)len, op_ms);
+        }
+        fflush(lctx->log_fp);
+        lctx->metrics.log_lines_emitted++;
+        return;
+    }
+
+    /* Non-zero result: classify & deduplicate so repeated denials never drown new errors */
+    if (err_class == M15_ERR_NONE)
+        err_class = M15_ERR_OS_ERR;
+
+    if (err_class == M15_ERR_ALLOWLIST_ENOENT)
+        lctx->metrics.allowlist_enoent_total++;
+    else if (err_class == M15_ERR_SANDBOX_DENY)
+        lctx->metrics.policy_denials_total++;
+    else
+        lctx->metrics.os_errors_total++;
+
+    struct m15_err_entry *found = NULL;
+    for (uint32_t i = 0; i < lctx->err_table_used; i++) {
+        struct m15_err_entry *e = &lctx->err_table[i];
+        if (e->err_class == err_class &&
+            e->rc == rc &&
+            strcmp(e->op, op_s) == 0 &&
+            strcmp(e->path, path_s) == 0 &&
+            strcmp(e->mode, mode_s) == 0) {
+            found = e;
+            break;
+        }
+    }
+
+    uint64_t key_count = 1;
+    if (!found) {
+        if (lctx->err_table_used < M15_ERR_TABLE_CAP) {
+            struct m15_err_entry *e = &lctx->err_table[lctx->err_table_used++];
+            memset(e, 0, sizeof(*e));
+            e->in_use = true;
+            e->err_class = err_class;
+            snprintf(e->op, sizeof(e->op), "%s", op_s);
+            snprintf(e->path, sizeof(e->path), "%s", path_s);
+            snprintf(e->mode, sizeof(e->mode), "%s", mode_s);
+            e->rc = rc;
+            e->count = 1;
+            e->first_ms = t_ms;
+            e->last_ms = t_ms;
+            found = e;
+        } else {
+            lctx->err_table_overflow++;
+        }
+
+        /* Always emit first occurrence of any distinct error/denial */
+        if (lctx->log_fp) {
+            fprintf(lctx->log_fp,
+                    "[%8.3f ms] [FIRST] class=%-16s op=%-18s path=%s mode=%s rc=%d dt=%.3fms\n",
+                    t_ms, m15_err_class_str(err_class), op_s, path_s, mode_s, rc, op_ms);
+            fflush(lctx->log_fp);
+            lctx->metrics.log_lines_emitted++;
+        }
+    } else {
+        found->count++;
+        found->last_ms = t_ms;
+        key_count = found->count;
+        lctx->metrics.log_lines_suppressed++;
+    }
+
+    /* Bounded in-process denial storm guard (only on genuine SANDBOX_DENY) */
+    if (err_class == M15_ERR_SANDBOX_DENY) {
+        uint32_t lim_same = lctx->max_same_denial
+                            ? lctx->max_same_denial : M15_DEFAULT_MAX_SAME_DENIAL;
+        uint32_t lim_total = lctx->max_total_denials
+                             ? lctx->max_total_denials : M15_DEFAULT_MAX_TOTAL_DENIALS;
+
+        if ((key_count >= lim_same || lctx->metrics.policy_denials_total >= lim_total) &&
+            atomic_load(&lctx->abort_reason) == M15_ABORT_NONE) {
+            atomic_store(&lctx->abort_reason, M15_ABORT_DENIAL_STORM);
+            snprintf(lctx->storm_op, sizeof(lctx->storm_op), "%s", op_s);
+            snprintf(lctx->storm_path, sizeof(lctx->storm_path), "%s", path_s);
+            snprintf(lctx->storm_mode, sizeof(lctx->storm_mode), "%s", mode_s);
+            lctx->storm_rc = rc;
+            lctx->storm_key_count = key_count;
+            if (lctx->stop_flag)
+                atomic_store(lctx->stop_flag, true);
+            if (lctx->log_fp) {
+                fprintf(lctx->log_fp,
+                        "[%8.3f ms] [DENIAL_STORM_STOP] op=%s path=%s mode=%s rc=%d "
+                        "key_count=%llu/%u total_denials=%llu/%u\n",
+                        t_ms, op_s, path_s, mode_s, rc,
+                        (unsigned long long)key_count, lim_same,
+                        (unsigned long long)lctx->metrics.policy_denials_total, lim_total);
+                fflush(lctx->log_fp);
+                lctx->metrics.log_lines_emitted++;
+            }
+        }
+    }
+}
+
+void m15_listener_print_error_summary(const struct m15_listener_ctx *lctx, FILE *fp)
+{
+    if (!lctx || !fp)
+        return;
+
+    fprintf(fp, "=== ERROR AND DENIAL DEDUP SUMMARY (distinct=%u overflow=%llu) ===\n",
+            lctx->err_table_used, (unsigned long long)lctx->err_table_overflow);
+    if (lctx->err_table_used == 0) {
+        fprintf(fp, "  (none)\n");
+        return;
+    }
+    for (uint32_t i = 0; i < lctx->err_table_used; i++) {
+        const struct m15_err_entry *e = &lctx->err_table[i];
+        fprintf(fp,
+                "  [%2u] class=%-16s count=%-5llu first=%.3fms last=%.3fms "
+                "op=%-18s path=%s mode=%s rc=%d\n",
+                i + 1U,
+                m15_err_class_str(e->err_class),
+                (unsigned long long)e->count,
+                e->first_ms,
+                e->last_ms,
+                e->op,
+                e->path,
+                e->mode,
+                e->rc);
+    }
 }
 
 int m15_kernel_invoke(void *ctx,
@@ -319,7 +490,6 @@ static int handle_apps_remotectl(struct m15_listener_ctx *lctx,
     lctx->metrics.remotectl_calls++;
 
     if (method == 0) {
-        /* open(name, &handle, &dlerr, dlerrstr) */
         if (n_in + n_out < 4 || n_in < 2 || pra[0].len < 8 || pra[n_in].len < 8)
             return M15_AEE_EBADPARM;
 
@@ -335,6 +505,7 @@ static int handle_apps_remotectl(struct m15_listener_ctx *lctx,
         uint32_t out_handle = 0;
         int32_t dlerr = 0;
         int rc = M15_AEE_SUCCESS;
+        enum m15_vfs_err_class ecls = M15_ERR_NONE;
 
         if (strcmp(mod_name, "apps_std") == 0 || strstr(mod_name, "apps_std") != NULL) {
             out_handle = M15_HANDLE_APPS_STD;
@@ -344,6 +515,7 @@ static int handle_apps_remotectl(struct m15_listener_ctx *lctx,
             lctx->metrics.remotectl_unknown_modules++;
             dlerr = M15_AEE_EUNSUPPORTED;
             rc = M15_AEE_EUNSUPPORTED;
+            ecls = M15_ERR_SANDBOX_DENY;
             if (dlerr_max > 1 && pra[n_in + 1].pv) {
                 snprintf((char *)pra[n_in + 1].pv, dlerr_max, "sandbox: module refused");
             }
@@ -351,13 +523,12 @@ static int handle_apps_remotectl(struct m15_listener_ctx *lctx,
 
         memcpy(pra[n_in].pv, &out_handle, 4);
         memcpy(pra[n_in].pv + 4, &dlerr, 4);
-        log_event(lctx, true, "remotectl_open", mod_name, out_handle, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, true, "remotectl_open", mod_name, NULL,
+                         out_handle, rc, ecls, elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
 
     if (method == 1) {
-        /* close(handle, &dlerr, dlerrstr) */
         if (n_in + n_out < 3 || n_in < 1 || pra[0].len < 8 || pra[n_in].len < 4)
             return M15_AEE_EBADPARM;
         uint32_t h = 0;
@@ -366,8 +537,9 @@ static int handle_apps_remotectl(struct m15_listener_ctx *lctx,
         int rc = (h == M15_HANDLE_APPS_STD || h == M15_HANDLE_SNS_REGISTRY)
                  ? M15_AEE_SUCCESS : M15_AEE_EBADPARM;
         memcpy(pra[n_in].pv, &dlerr, 4);
-        log_event(lctx, true, "remotectl_close", NULL, h, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, true, "remotectl_close", NULL, NULL, h, rc,
+                         rc == 0 ? M15_ERR_NONE : M15_ERR_OS_ERR,
+                         elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
 
@@ -402,8 +574,8 @@ static int handle_sns_registry(struct m15_listener_ctx *lctx,
     const char *prop_name = (const char *)pra[1].pv;
     /* Verified unset on this device: return empty string "", never fabricate */
     memset(pra[n_in].pv, 0, val_max_len);
-    log_event(lctx, true, "sns_get_property", prop_name, 0, M15_AEE_SUCCESS,
-              elapsed_ms(t0, m15_now_ns()));
+    record_op_result(lctx, true, "sns_get_property", prop_name, NULL, 0,
+                     M15_AEE_SUCCESS, M15_ERR_NONE, elapsed_ms(t0, m15_now_ns()));
     return M15_AEE_SUCCESS;
 }
 
@@ -431,7 +603,7 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         memcpy(&ext_method, pra[0].pv, 4);
 
         if (ext_method == 31U) {
-            /* apps_std_stat: in[0]={ext, name_len}, in[1]=name, out[0]=96B STAT */
+            /* apps_std_stat */
             if (total < 3 || n_in < 2 || n_out < 1 || pra[0].len < 8 ||
                 pra[n_in].len < sizeof(struct m15_apps_std_stat))
                 return M15_AEE_EBADPARM;
@@ -444,14 +616,15 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
             int rc = m15_vfs_stat(vfs, path, &st, norm, sizeof(norm));
             if (rc == 0)
                 memcpy(pra[n_in].pv, &st, sizeof(st));
-            log_event(lctx, rc != 0, "apps_std_stat",
-                      norm[0] ? norm : path, rc == 0 ? st.size : 0, rc,
-                      elapsed_ms(t0, m15_now_ns()));
+            record_op_result(lctx, false, "apps_std_stat",
+                             norm[0] ? norm : path, NULL,
+                             rc == 0 ? st.size : 0, rc, vfs->last_err_class,
+                             elapsed_ms(t0, m15_now_ns()));
             return rc;
         }
 
         if (ext_method == 32U) {
-            /* apps_std_ftrunc: in[0]={ext, sin, offset} */
+            /* apps_std_ftrunc */
             if (total < 1 || pra[0].len < 12)
                 return M15_AEE_EBADPARM;
             uint32_t sin = 0;
@@ -459,14 +632,14 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
             memcpy(&sin, pra[0].pv + 4, 4);
             memcpy(&off, pra[0].pv + 8, 4);
             int rc = m15_vfs_ftrunc(vfs, sin, off);
-            log_event(lctx, rc != 0, "apps_std_ftrunc", NULL,
-                      off >= 0 ? (uint64_t)off : 0, rc,
-                      elapsed_ms(t0, m15_now_ns()));
+            record_op_result(lctx, false, "apps_std_ftrunc", NULL, NULL,
+                             off >= 0 ? (uint64_t)off : 0, rc, vfs->last_err_class,
+                             elapsed_ms(t0, m15_now_ns()));
             return rc;
         }
 
         if (ext_method == 33U) {
-            /* apps_std_frename: in[0]={ext, old_len, new_len}, in[1]=old, in[2]=new */
+            /* apps_std_frename */
             if (total < 3 || n_in < 3 || pra[0].len < 12)
                 return M15_AEE_EBADPARM;
             uint32_t old_len = 0, new_len = 0;
@@ -480,9 +653,10 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
                                      (const char *)pra[1].pv,
                                      (const char *)pra[2].pv,
                                      norm, sizeof(norm), n2, sizeof(n2));
-            log_event(lctx, true, "apps_std_frename",
-                      n2[0] ? n2 : (const char *)pra[2].pv, 0, rc,
-                      elapsed_ms(t0, m15_now_ns()));
+            record_op_result(lctx, true, "apps_std_frename",
+                             n2[0] ? n2 : (const char *)pra[2].pv, NULL,
+                             0, rc, vfs->last_err_class,
+                             elapsed_ms(t0, m15_now_ns()));
             return rc;
         }
 
@@ -498,14 +672,16 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         memcpy(&mode_len, pra[0].pv + 4, 4);
         if (!valid_cstr_arg(&pra[1], name_len) || !valid_cstr_arg(&pra[2], mode_len))
             return M15_AEE_EBADPARM;
+        const char *mode_s = (const char *)pra[2].pv;
         uint32_t sin = 0;
-        int rc = m15_vfs_fopen(vfs, (const char *)pra[1].pv, (const char *)pra[2].pv,
+        int rc = m15_vfs_fopen(vfs, (const char *)pra[1].pv, mode_s,
                                &sin, norm, sizeof(norm));
         if (rc == 0)
             memcpy(pra[n_in].pv, &sin, 4);
-        log_event(lctx, true, "apps_std_fopen",
-                  norm[0] ? norm : (const char *)pra[1].pv, sin, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, true, "apps_std_fopen",
+                         norm[0] ? norm : (const char *)pra[1].pv, mode_s,
+                         sin, rc, vfs->last_err_class,
+                         elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 1: { /* freopen */
@@ -517,14 +693,16 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         memcpy(&mode_len, pra[0].pv + 8, 4);
         if (!valid_cstr_arg(&pra[1], name_len) || !valid_cstr_arg(&pra[2], mode_len))
             return M15_AEE_EBADPARM;
+        const char *mode_s = (const char *)pra[2].pv;
         uint32_t sout = 0;
-        int rc = m15_vfs_freopen(vfs, sin, (const char *)pra[1].pv, (const char *)pra[2].pv,
+        int rc = m15_vfs_freopen(vfs, sin, (const char *)pra[1].pv, mode_s,
                                  &sout, norm, sizeof(norm));
         if (rc == 0)
             memcpy(pra[n_in].pv, &sout, 4);
-        log_event(lctx, true, "apps_std_freopen",
-                  norm[0] ? norm : (const char *)pra[1].pv, sout, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, true, "apps_std_freopen",
+                         norm[0] ? norm : (const char *)pra[1].pv, mode_s,
+                         sout, rc, vfs->last_err_class,
+                         elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 2: /* fflush */
@@ -534,8 +712,10 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         uint32_t sin = 0;
         memcpy(&sin, pra[0].pv, 4);
         int rc = m15_vfs_fflush(vfs, sin);
-        log_event(lctx, rc != 0, method == 2 ? "apps_std_fflush" : "apps_std_fsync",
-                  NULL, sin, rc, elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false,
+                         method == 2 ? "apps_std_fflush" : "apps_std_fsync",
+                         NULL, NULL, sin, rc, vfs->last_err_class,
+                         elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 3: { /* fclose */
@@ -544,8 +724,8 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         uint32_t sin = 0;
         memcpy(&sin, pra[0].pv, 4);
         int rc = m15_vfs_fclose(vfs, sin);
-        log_event(lctx, rc != 0, "apps_std_fclose", NULL, sin, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_fclose", NULL, NULL, sin, rc,
+                         vfs->last_err_class, elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 4: { /* fread */
@@ -562,8 +742,8 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
             memcpy(pra[n_in].pv, &bread, 4);
             memcpy(pra[n_in].pv + 4, &beof, 4);
         }
-        log_event(lctx, rc != 0, "apps_std_fread", NULL, bread, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_fread", NULL, NULL, bread, rc,
+                         vfs->last_err_class, elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 5: { /* fwrite */
@@ -580,8 +760,8 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
             memcpy(pra[n_in].pv, &bwritten, 4);
             memcpy(pra[n_in].pv + 4, &beof, 4);
         }
-        log_event(lctx, rc != 0, "apps_std_fwrite", NULL, bwritten, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_fwrite", NULL, NULL, bwritten, rc,
+                         vfs->last_err_class, elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 6: { /* fgetpos */
@@ -683,20 +863,22 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         memcpy(&slen, pra[0].pv, 4);
         if (!valid_cstr_arg(&pra[1], slen))
             return M15_AEE_EBADPARM;
-        log_event(lctx, false, "apps_std_puts", NULL, slen, 0,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_puts", NULL, NULL, slen, 0,
+                         M15_ERR_NONE, elapsed_ms(t0, m15_now_ns()));
         return M15_AEE_SUCCESS;
     }
     case 16: { /* getenv: refused to prevent host env leakage */
-        log_event(lctx, true, "apps_std_getenv", NULL, 0, M15_AEE_ENOSUCH,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_getenv", NULL, NULL, 0,
+                         M15_AEE_ENOSUCH, M15_ERR_SANDBOX_DENY,
+                         elapsed_ms(t0, m15_now_ns()));
         return M15_AEE_ENOSUCH;
     }
     case 17: /* setenv */
     case 18: /* unsetenv */
     case 21: { /* get_search_paths_with_env */
-        log_event(lctx, true, "apps_std_env_deny", NULL, method, M15_AEE_EUNSUPPORTED,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_env_deny", NULL, NULL, method,
+                         M15_AEE_EUNSUPPORTED, M15_ERR_SANDBOX_DENY,
+                         elapsed_ms(t0, m15_now_ns()));
         return M15_AEE_EUNSUPPORTED;
     }
     case 19: { /* fopen_with_env: only absolute allowlisted paths via sandbox */
@@ -712,14 +894,16 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
             !valid_cstr_arg(&pra[3], name_len) ||
             !valid_cstr_arg(&pra[4], mode_len))
             return M15_AEE_EBADPARM;
+        const char *mode_s = (const char *)pra[4].pv;
         uint32_t sin = 0;
-        int rc = m15_vfs_fopen(vfs, (const char *)pra[3].pv, (const char *)pra[4].pv,
+        int rc = m15_vfs_fopen(vfs, (const char *)pra[3].pv, mode_s,
                                &sin, norm, sizeof(norm));
         if (rc == 0)
             memcpy(pra[n_in].pv, &sin, 4);
-        log_event(lctx, true, "apps_std_fopen_env",
-                  norm[0] ? norm : (const char *)pra[3].pv, sin, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, true, "apps_std_fopen_env",
+                         norm[0] ? norm : (const char *)pra[3].pv, mode_s,
+                         sin, rc, vfs->last_err_class,
+                         elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 20: { /* fgets */
@@ -734,8 +918,8 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         int rc = m15_vfs_fgets(vfs, sin, (char *)pra[n_in + 1].pv, cap, &beof);
         if (rc == 0)
             memcpy(pra[n_in].pv, &beof, 4);
-        log_event(lctx, rc != 0, "apps_std_fgets", NULL, cap, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_fgets", NULL, NULL, cap, rc,
+                         vfs->last_err_class, elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 22: { /* fileExists */
@@ -750,9 +934,9 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
                                      norm, sizeof(norm));
         if (rc == 0)
             pra[n_in].pv[0] = exists;
-        log_event(lctx, false, "apps_std_exists",
-                  norm[0] ? norm : (const char *)pra[1].pv, exists, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_exists",
+                         norm[0] ? norm : (const char *)pra[1].pv, NULL,
+                         exists, rc, M15_ERR_NONE, elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 24: { /* fremove */
@@ -763,9 +947,10 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         if (!valid_cstr_arg(&pra[1], plen))
             return M15_AEE_EBADPARM;
         int rc = m15_vfs_fremove(vfs, (const char *)pra[1].pv, norm, sizeof(norm));
-        log_event(lctx, true, "apps_std_fremove",
-                  norm[0] ? norm : (const char *)pra[1].pv, 0, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, true, "apps_std_fremove",
+                         norm[0] ? norm : (const char *)pra[1].pv, NULL,
+                         0, rc, vfs->last_err_class,
+                         elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 25: { /* fstat_size (u32) */
@@ -792,9 +977,10 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         int rc = m15_vfs_opendir(vfs, (const char *)pra[1].pv, &dh, norm, sizeof(norm));
         if (rc == 0)
             memcpy(pra[n_in].pv, &dh, 8);
-        log_event(lctx, true, "apps_std_opendir",
-                  norm[0] ? norm : (const char *)pra[1].pv, dh, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, true, "apps_std_opendir",
+                         norm[0] ? norm : (const char *)pra[1].pv, NULL,
+                         dh, rc, vfs->last_err_class,
+                         elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 27: { /* closedir (u64 handle) */
@@ -803,8 +989,8 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         uint64_t dh = 0;
         memcpy(&dh, pra[0].pv, 8);
         int rc = m15_vfs_closedir(vfs, dh);
-        log_event(lctx, rc != 0, "apps_std_closedir", NULL, dh, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_closedir", NULL, NULL, dh, rc,
+                         vfs->last_err_class, elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 28: { /* readdir (264B dirent + bEOF) */
@@ -817,10 +1003,10 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         int rc = m15_vfs_readdir(vfs, dh, &ent);
         if (rc == 0)
             memcpy(pra[n_in].pv, &ent, sizeof(ent));
-        log_event(lctx, rc != 0, "apps_std_readdir",
-                  (rc == 0 && !ent.beof) ? ent.name : NULL,
-                  (rc == 0) ? (uint64_t)ent.beof : 0, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, false, "apps_std_readdir",
+                         (rc == 0 && !ent.beof) ? ent.name : NULL, NULL,
+                         (rc == 0) ? (uint64_t)ent.beof : 0, rc,
+                         vfs->last_err_class, elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 29: { /* mkdir */
@@ -832,9 +1018,10 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         if (!valid_cstr_arg(&pra[1], plen))
             return M15_AEE_EBADPARM;
         int rc = m15_vfs_mkdir(vfs, (const char *)pra[1].pv, mode, norm, sizeof(norm));
-        log_event(lctx, true, "apps_std_mkdir",
-                  norm[0] ? norm : (const char *)pra[1].pv, mode, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, true, "apps_std_mkdir",
+                         norm[0] ? norm : (const char *)pra[1].pv, NULL,
+                         mode, rc, vfs->last_err_class,
+                         elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     case 30: { /* rmdir */
@@ -845,9 +1032,10 @@ static int handle_apps_std(struct m15_listener_ctx *lctx,
         if (!valid_cstr_arg(&pra[1], plen))
             return M15_AEE_EBADPARM;
         int rc = m15_vfs_rmdir(vfs, (const char *)pra[1].pv, norm, sizeof(norm));
-        log_event(lctx, true, "apps_std_rmdir",
-                  norm[0] ? norm : (const char *)pra[1].pv, 0, rc,
-                  elapsed_ms(t0, m15_now_ns()));
+        record_op_result(lctx, true, "apps_std_rmdir",
+                         norm[0] ? norm : (const char *)pra[1].pv, NULL,
+                         0, rc, vfs->last_err_class,
+                         elapsed_ms(t0, m15_now_ns()));
         return rc;
     }
     default:
@@ -865,6 +1053,8 @@ int m15_dispatch_reverse_rpc(struct m15_listener_ctx *lctx,
 
     if (M15_SC_INHANDLES(sc) != 0 || M15_SC_OUTHANDLES(sc) != 0) {
         lctx->metrics.bad_requests++;
+        record_op_result(lctx, false, "bad_sc_handles", NULL, NULL, sc,
+                         M15_AEE_EBADPARM, M15_ERR_SANDBOX_DENY, 0.0);
         return M15_AEE_EBADPARM;
     }
 
@@ -876,7 +1066,8 @@ int m15_dispatch_reverse_rpc(struct m15_listener_ctx *lctx,
         return handle_sns_registry(lctx, sc, pra);
 
     lctx->metrics.unknown_handle_calls++;
-    log_event(lctx, true, "unknown_handle", NULL, handle, M15_AEE_EUNSUPPORTED, 0.0);
+    record_op_result(lctx, false, "unknown_handle", NULL, NULL, handle,
+                     M15_AEE_EUNSUPPORTED, M15_ERR_SANDBOX_DENY, 0.0);
     return M15_AEE_EUNSUPPORTED;
 }
 
@@ -912,7 +1103,7 @@ static int call_get_in_bufs2(struct m15_listener_ctx *lctx,
 int m15_listener_loop(struct m15_listener_ctx *lctx)
 {
     if (!lctx || !lctx->transport.invoke || !lctx->vfs)
-        return -1;
+        return M15_LOOP_IO_ERR;
 
     uint32_t in_cap = M15_INIT_RPC_BUF_SZ;
     uint32_t out_cap = M15_INIT_RPC_BUF_SZ;
@@ -922,17 +1113,21 @@ int m15_listener_loop(struct m15_listener_ctx *lctx)
         free(in_buf);
         free(out_buf);
         lctx->metrics.loop_exit_rc = M15_AEE_ENOMEMORY;
-        return -1;
+        return M15_LOOP_IO_ERR;
     }
 
     uint32_t prev_ctx = 0;
     int32_t prev_result = -1;
     uint32_t out_len = 0;
-    int exit_rc = 0;
+    int exit_rc = M15_LOOP_OK;
 
     for (;;) {
+        if (atomic_load(&lctx->abort_reason) == M15_ABORT_DENIAL_STORM) {
+            exit_rc = M15_LOOP_DENIAL_STORM;
+            break;
+        }
         if (lctx->stop_flag && atomic_load(lctx->stop_flag)) {
-            exit_rc = 0;
+            exit_rc = M15_LOOP_OK;
             break;
         }
 
@@ -968,23 +1163,26 @@ int m15_listener_loop(struct m15_listener_ctx *lctx)
         if (rc < 0) {
             lctx->metrics.loop_exit_rc = rc;
             lctx->metrics.loop_exit_errno = io_err;
-            if (io_err == EINTR && lctx->stop_flag && atomic_load(lctx->stop_flag)) {
-                log_event(lctx, true, "listener_wakeup", NULL, 0, EINTR, 0.0);
-                exit_rc = 0;
+            if (atomic_load(&lctx->abort_reason) == M15_ABORT_DENIAL_STORM) {
+                exit_rc = M15_LOOP_DENIAL_STORM;
+            } else if (io_err == EINTR && lctx->stop_flag && atomic_load(lctx->stop_flag)) {
+                record_op_result(lctx, true, "listener_wakeup", NULL, NULL, 0, 0,
+                                 M15_ERR_NONE, 0.0);
+                exit_rc = M15_LOOP_OK;
             } else {
-                log_event(lctx, true, "listener_next_err", NULL, 0, io_err, 0.0);
-                exit_rc = -1;
+                record_op_result(lctx, false, "listener_next_err", NULL, NULL, 0,
+                                 io_err ? io_err : -1, M15_ERR_OS_ERR, 0.0);
+                exit_rc = M15_LOOP_IO_ERR;
             }
             break;
         }
         if (rc == M15_AEE_EEXPIRED) {
-            /* Match libadsprpc.so 0x44e68: interrupted/expired next2 */
             lctx->metrics.expired_retries++;
             prev_ctx = 0;
             prev_result = -1;
             out_len = 0;
             if (lctx->stop_flag && atomic_load(lctx->stop_flag)) {
-                exit_rc = 0;
+                exit_rc = M15_LOOP_OK;
                 break;
             }
             continue;
@@ -992,8 +1190,9 @@ int m15_listener_loop(struct m15_listener_ctx *lctx)
         if (rc != 0) {
             lctx->metrics.loop_exit_rc = rc;
             lctx->metrics.loop_exit_errno = io_err;
-            log_event(lctx, true, "listener_next_aee", NULL, 0, rc, 0.0);
-            exit_rc = -1;
+            record_op_result(lctx, false, "listener_next_aee", NULL, NULL, 0,
+                             rc, M15_ERR_OS_ERR, 0.0);
+            exit_rc = M15_LOOP_IO_ERR;
             break;
         }
 
@@ -1005,6 +1204,8 @@ int m15_listener_loop(struct m15_listener_ctx *lctx)
 
         if (in_req > M15_MAX_RPC_BUF_SZ) {
             lctx->metrics.bad_requests++;
+            record_op_result(lctx, false, "rpc_oversize", NULL, NULL, in_req,
+                             M15_AEE_ENOMEMORY, M15_ERR_SANDBOX_DENY, 0.0);
             prev_ctx = ctx;
             prev_result = M15_AEE_ENOMEMORY;
             out_len = 0;
@@ -1025,8 +1226,8 @@ int m15_listener_loop(struct m15_listener_ctx *lctx)
             int grc = call_get_in_bufs2(lctx, ctx, in_cap, in_buf + in_cap, rem, &g_err);
             in_cap = in_req;
             if (grc != 0) {
-                log_event(lctx, true, "get_in_bufs2_err", NULL, in_req,
-                          grc < 0 ? g_err : grc, 0.0);
+                record_op_result(lctx, false, "get_in_bufs2_err", NULL, NULL, in_req,
+                                 grc < 0 ? g_err : grc, M15_ERR_OS_ERR, 0.0);
                 prev_ctx = ctx;
                 prev_result = (grc > 0) ? grc : M15_AEE_EFAILED;
                 out_len = 0;
@@ -1036,6 +1237,8 @@ int m15_listener_loop(struct m15_listener_ctx *lctx)
 
         if (M15_SC_INHANDLES(sc) != 0 || M15_SC_OUTHANDLES(sc) != 0) {
             lctx->metrics.bad_requests++;
+            record_op_result(lctx, false, "bad_sc_handles", NULL, NULL, sc,
+                             M15_AEE_EBADPARM, M15_ERR_SANDBOX_DENY, 0.0);
             prev_ctx = ctx;
             prev_result = M15_AEE_EBADPARM;
             out_len = 0;
@@ -1049,6 +1252,8 @@ int m15_listener_loop(struct m15_listener_ctx *lctx)
         int urc = m15_sbuf_unpack_in(in_buf, in_req, n_in, n_out, pra);
         if (urc != 0) {
             lctx->metrics.bad_requests++;
+            record_op_result(lctx, false, "bad_sbuf_in", NULL, NULL, in_req,
+                             urc, M15_ERR_SANDBOX_DENY, 0.0);
             prev_ctx = ctx;
             prev_result = urc;
             out_len = 0;

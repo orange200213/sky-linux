@@ -43,19 +43,22 @@ static void print_usage(const char *prog)
     fprintf(stderr,
             "Usage: %s [OPTIONS]\n"
             "\n"
-            "M15-T1-R3 strictly sandboxed FastRPC apps_std / SSC Registry listener.\n"
+            "M15-T1-R4 strictly sandboxed FastRPC apps_std / SSC Registry listener.\n"
             "Default mode is OFFLINE validation only (never opens /dev/fastrpc-adsp).\n"
             "\n"
             "Options:\n"
-            "  --ro-sensors-dir <dir>   Read-only staged sensors dir (contains sns_reg_config + config/)\n"
-            "  --volatile-dir <dir>     Private writable dir under /tmp/ or /run/ (required for --run-live)\n"
-            "  --run-live               Explicit opt-in to attach SENSORS_PD and serve reverse-RPC\n"
-            "  --device <path>          FastRPC char device (default: %s)\n"
-            "  --duration-s <sec>       Bounded live run duration, %d..%d s (default: %d)\n"
-            "  --verbose                Emit additional routine read/write event lines (capped)\n"
-            "  --help                   Show this help\n",
+            "  --ro-sensors-dir <dir>     Read-only staged sensors dir (sns_reg_config + config/)\n"
+            "  --volatile-dir <dir>       Private writable dir under /tmp/ or /run/ (required for --run-live)\n"
+            "  --run-live                 Explicit opt-in to attach SENSORS_PD and serve reverse-RPC\n"
+            "  --device <path>            FastRPC char device (default: %s)\n"
+            "  --duration-s <sec>         Bounded live run duration, %d..%d s (default: %d)\n"
+            "  --max-same-denial <N>      Stop after N repeats of the same sandbox denial (default: %u)\n"
+            "  --max-total-denials <N>    Stop after N total sandbox denials (default: %u)\n"
+            "  --verbose                  Emit additional routine read/write event lines (capped)\n"
+            "  --help                     Show this help\n",
             prog, M15_DEFAULT_DEVICE, M15_MIN_DURATION_S, M15_MAX_DURATION_S,
-            M15_DEFAULT_DURATION_S);
+            M15_DEFAULT_DURATION_S, M15_DEFAULT_MAX_SAME_DENIAL,
+            M15_DEFAULT_MAX_TOTAL_DENIALS);
 }
 
 struct worker_state {
@@ -104,6 +107,15 @@ static void sleep_ms(uint32_t ms)
     nanosleep(&ts, NULL);
 }
 
+static const char *key_groups_status_str(int s)
+{
+    if (s == 2)
+        return "PASS";
+    if (s == 1)
+        return "PARTIAL";
+    return "NONE";
+}
+
 static int run_offline_check(struct m15_vfs *vfs)
 {
     struct m15_dry_run_report rep;
@@ -123,10 +135,22 @@ static int run_offline_check(struct m15_vfs *vfs)
     printf("sky_qmc_no_nfc_mismatched=%d\n", rep.sky_qmc_no_nfc_mismatched ? 1 : 0);
     if (rc != 0) {
         fprintf(stderr, "OFFLINE_CHECK_FAILED: %s (rc=%d)\n", errbuf, rc);
-        return 1;
+        return M15_EXIT_RUNTIME_ERR;
     }
     printf("OFFLINE_CHECK_RESULT=PASS (device untouched; pass --run-live for hardware run)\n");
-    return 0;
+    return M15_EXIT_OK;
+}
+
+static bool parse_u32_range(const char *arg, uint32_t min_v, uint32_t max_v, uint32_t *out)
+{
+    char *endp = NULL;
+    unsigned long val = strtoul(arg, &endp, 10);
+    if (!arg || arg[0] == '\0' || arg[0] == '-' || !endp || *endp != '\0')
+        return false;
+    if (val < min_v || val > max_v)
+        return false;
+    *out = (uint32_t)val;
+    return true;
 }
 
 int main(int argc, char **argv)
@@ -136,21 +160,25 @@ int main(int argc, char **argv)
     const char *dev_path = M15_DEFAULT_DEVICE;
     bool run_live = false;
     bool verbose = false;
-    int duration_s = M15_DEFAULT_DURATION_S;
+    uint32_t duration_s = M15_DEFAULT_DURATION_S;
+    uint32_t max_same_denial = M15_DEFAULT_MAX_SAME_DENIAL;
+    uint32_t max_total_denials = M15_DEFAULT_MAX_TOTAL_DENIALS;
 
     static const struct option long_opts[] = {
-        { "ro-sensors-dir", required_argument, NULL, 'r' },
-        { "volatile-dir",   required_argument, NULL, 'v' },
-        { "device",         required_argument, NULL, 'd' },
-        { "duration-s",     required_argument, NULL, 't' },
-        { "run-live",       no_argument,       NULL, 'L' },
-        { "verbose",        no_argument,       NULL, 'V' },
-        { "help",           no_argument,       NULL, 'h' },
-        { NULL,             0,                 NULL,  0  }
+        { "ro-sensors-dir",    required_argument, NULL, 'r' },
+        { "volatile-dir",      required_argument, NULL, 'v' },
+        { "device",            required_argument, NULL, 'd' },
+        { "duration-s",        required_argument, NULL, 't' },
+        { "max-same-denial",   required_argument, NULL, 'S' },
+        { "max-total-denials", required_argument, NULL, 'T' },
+        { "run-live",          no_argument,       NULL, 'L' },
+        { "verbose",           no_argument,       NULL, 'V' },
+        { "help",              no_argument,       NULL, 'h' },
+        { NULL,                0,                 NULL,  0  }
     };
 
     int opt;
-    while ((opt = getopt_long(argc, argv, "r:v:d:t:LVh", long_opts, NULL)) != -1) {
+    while ((opt = getopt_long(argc, argv, "r:v:d:t:S:T:LVh", long_opts, NULL)) != -1) {
         switch (opt) {
         case 'r':
             ro_dir = optarg;
@@ -161,17 +189,25 @@ int main(int argc, char **argv)
         case 'd':
             dev_path = optarg;
             break;
-        case 't': {
-            char *endp = NULL;
-            long val = strtol(optarg, &endp, 10);
-            if (!endp || *endp != '\0' || val < M15_MIN_DURATION_S || val > M15_MAX_DURATION_S) {
+        case 't':
+            if (!parse_u32_range(optarg, M15_MIN_DURATION_S, M15_MAX_DURATION_S, &duration_s)) {
                 fprintf(stderr, "ERROR: --duration-s must be %d..%d\n",
                         M15_MIN_DURATION_S, M15_MAX_DURATION_S);
-                return 2;
+                return M15_EXIT_USAGE_OR_INIT;
             }
-            duration_s = (int)val;
             break;
-        }
+        case 'S':
+            if (!parse_u32_range(optarg, 1, 10000, &max_same_denial)) {
+                fprintf(stderr, "ERROR: --max-same-denial must be 1..10000\n");
+                return M15_EXIT_USAGE_OR_INIT;
+            }
+            break;
+        case 'T':
+            if (!parse_u32_range(optarg, 1, 100000, &max_total_denials)) {
+                fprintf(stderr, "ERROR: --max-total-denials must be 1..100000\n");
+                return M15_EXIT_USAGE_OR_INIT;
+            }
+            break;
         case 'L':
             run_live = true;
             break;
@@ -180,17 +216,17 @@ int main(int argc, char **argv)
             break;
         case 'h':
             print_usage(argv[0]);
-            return 0;
+            return M15_EXIT_OK;
         default:
             print_usage(argv[0]);
-            return 2;
+            return M15_EXIT_USAGE_OR_INIT;
         }
     }
 
     if (!ro_dir) {
         fprintf(stderr, "ERROR: --ro-sensors-dir is required\n");
         print_usage(argv[0]);
-        return 2;
+        return M15_EXIT_USAGE_OR_INIT;
     }
 
     struct m15_vfs vfs;
@@ -198,7 +234,7 @@ int main(int argc, char **argv)
     errbuf[0] = '\0';
     if (m15_vfs_init(&vfs, ro_dir, vol_dir, run_live, errbuf, sizeof(errbuf)) != 0) {
         fprintf(stderr, "SANDBOX_INIT_FAILED: %s\n", errbuf);
-        return 2;
+        return M15_EXIT_USAGE_OR_INIT;
     }
 
     /* Always run offline config & sandbox verification before touching hardware */
@@ -212,7 +248,7 @@ int main(int argc, char **argv)
     if (m15_vfs_dry_run_check(&vfs, &pre_rep, errbuf, sizeof(errbuf)) != 0) {
         fprintf(stderr, "PREFLIGHT_CHECK_FAILED: %s\n", errbuf);
         m15_vfs_destroy(&vfs);
-        return 2;
+        return M15_EXIT_USAGE_OR_INIT;
     }
     /* Reset VFS stats after preflight check so live counters reflect DSP traffic only */
     memset(&vfs.stats, 0, sizeof(vfs.stats));
@@ -220,12 +256,13 @@ int main(int argc, char **argv)
     if (install_signals() != 0) {
         fprintf(stderr, "ERROR: failed to install signal handlers\n");
         m15_vfs_destroy(&vfs);
-        return 1;
+        return M15_EXIT_RUNTIME_ERR;
     }
 
     uint64_t t_start = m15_now_ns();
-    printf("MODE=LIVE_SANDBOXED device=%s duration_s=%d ro_dir=%s volatile_dir=%s\n",
-           dev_path, duration_s, ro_dir, vol_dir);
+    printf("MODE=LIVE_SANDBOXED device=%s duration_s=%u ro_dir=%s volatile_dir=%s "
+           "max_same_denial=%u max_total_denials=%u\n",
+           dev_path, duration_s, ro_dir, vol_dir, max_same_denial, max_total_denials);
     printf("PREFLIGHT=PASS json_count=%u virt_identity=%u/%u\n",
            pre_rep.config_json_count, pre_rep.virt_identity_ok, pre_rep.virt_identity_total);
     fflush(stdout);
@@ -235,7 +272,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "STAGE_OPEN_FAILED: open(%s) errno=%d (%s)\n",
                 dev_path, errno, strerror(errno));
         m15_vfs_destroy(&vfs);
-        return 1;
+        return M15_EXIT_RUNTIME_ERR;
     }
 
     struct stat dev_st;
@@ -243,7 +280,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "STAGE_OPEN_FAILED: %s is not a character device\n", dev_path);
         close(fd);
         m15_vfs_destroy(&vfs);
-        return 1;
+        return M15_EXIT_RUNTIME_ERR;
     }
 
     /* Step 1: Single FASTRPC_IOCTL_INIT_ATTACH_SNS (no retries, no PD switch) */
@@ -257,7 +294,7 @@ int main(int argc, char **argv)
     if (att_rc != 0) {
         close(fd);
         m15_vfs_destroy(&vfs);
-        return 1;
+        return M15_EXIT_RUNTIME_ERR;
     }
 
     struct m15_listener_ctx lctx;
@@ -269,6 +306,9 @@ int main(int argc, char **argv)
     lctx.verbose = verbose;
     lctx.start_ns = t_start;
     lctx.stop_flag = &g_stop_requested;
+    lctx.max_same_denial = max_same_denial;
+    lctx.max_total_denials = max_total_denials;
+    atomic_init(&lctx.abort_reason, M15_ABORT_NONE);
 
     /* Step 2: adsp_listener_init2 (handle=3, sc=0x03000000) */
     int init2_err = 0;
@@ -281,7 +321,7 @@ int main(int argc, char **argv)
     if (init2_rc != 0) {
         close(fd);
         m15_vfs_destroy(&vfs);
-        return 1;
+        return M15_EXIT_RUNTIME_ERR;
     }
 
     /* Step 3: Start 1 listener worker thread BEFORE registering default listener */
@@ -297,11 +337,10 @@ int main(int argc, char **argv)
         fprintf(stderr, "STEP_THREAD_FAILED: pthread_create rc=%d\n", pt_rc);
         close(fd);
         m15_vfs_destroy(&vfs);
-        return 1;
+        return M15_EXIT_RUNTIME_ERR;
     }
     while (!atomic_load(&ws.started))
         sleep_ms(5);
-    /* Give worker a brief window to enter adsp_listener_next2 ioctl */
     sleep_ms(20);
 
     /* Step 4: remotectl_open("adsp_default_listener") + register() (no retry loop!) */
@@ -336,13 +375,13 @@ int main(int argc, char **argv)
             outcome1_attach_ok = true;
     }
 
-    /* Step 5: Wait bounded duration or signal / worker early exit */
+    /* Step 5: Wait bounded duration or signal / worker early exit (incl. denial storm) */
     if (outcome1_attach_ok) {
         uint64_t deadline_ns = m15_now_ns() + (uint64_t)duration_s * UINT64_C(1000000000);
         while (!atomic_load(&g_stop_requested) && !atomic_load(&ws.exited)) {
             if (m15_now_ns() >= deadline_ns)
                 break;
-            sleep_ms(100);
+            sleep_ms(50);
         }
     }
 
@@ -352,7 +391,6 @@ int main(int argc, char **argv)
         pthread_kill(worker_tid, SIGUSR1);
     }
 
-    /* Wait up to 3 seconds for worker wakeup before join */
     for (int i = 0; i < 30 && !atomic_load(&ws.exited); i++) {
         sleep_ms(100);
         if (i == 5 || i == 15)
@@ -382,16 +420,33 @@ int main(int argc, char **argv)
     printf("STEP_CLOSE_FD rc=%d errno=%d elapsed_ms=%.3f\n", close_rc, close_err, close_ms);
 
     if (!atomic_load(&ws.exited)) {
-        /* Now that fd is closed, join worker */
         pthread_kill(worker_tid, SIGUSR1);
         pthread_join(worker_tid, NULL);
     }
 
-    /* Print strict separated outcome summary (never equate alive/files with SUID!) */
-    printf("=== M15-T1-R3 LISTENER SUMMARY ===\n");
-    printf("stop_signal=%d\n", atomic_load(&g_stop_signal));
+    /* Inspect final volatile state via confined dirfds (content-free!) */
+    struct m15_vfs_final_state fstate;
+    m15_vfs_inspect_final_state(&vfs, &fstate);
+
+    /* Emit deduplicated error/denial table before outcome summary */
+    m15_listener_print_error_summary(&lctx, stdout);
+
+    int abort_r = atomic_load(&lctx.abort_reason);
+    int exit_code = M15_EXIT_OK;
+    if (abort_r == M15_ABORT_DENIAL_STORM) {
+        exit_code = M15_EXIT_DENIAL_STORM;
+    } else if (!outcome1_attach_ok || close_rc != 0) {
+        exit_code = M15_EXIT_RUNTIME_ERR;
+    }
+
+    printf("=== M15-T1-R4 LISTENER SUMMARY ===\n");
+    printf("stop_signal=%d abort_reason=%s exit_code=%d\n",
+           atomic_load(&g_stop_signal),
+           abort_r == M15_ABORT_DENIAL_STORM ? "DENIAL_STORM" : "NONE",
+           exit_code);
     printf("OUTCOME_1_ATTACH_AND_REGISTER=%s\n", outcome1_attach_ok ? "PASS" : "FAIL");
-    printf("OUTCOME_2_DSP_REQUESTS_RECEIVED=%s (total=%llu remotectl=%llu apps_std=%llu sns_registry=%llu unknown_mod=%llu)\n",
+    printf("OUTCOME_2_DSP_REQUESTS_RECEIVED=%s "
+           "(total=%llu remotectl=%llu apps_std=%llu sns_registry=%llu unknown_mod=%llu)\n",
            lctx.metrics.requests_total > 0 ? "PASS" : "NONE",
            (unsigned long long)lctx.metrics.requests_total,
            (unsigned long long)lctx.metrics.remotectl_calls,
@@ -403,21 +458,48 @@ int main(int argc, char **argv)
            (unsigned long long)vfs.stats.opens_ro_cfg,
            (unsigned long long)vfs.stats.opens_virt_id,
            (unsigned long long)vfs.stats.bytes_read);
-    printf("OUTCOME_4_VOLATILE_REGISTRY_WRITTEN=%s (rw_opens=%llu files_created=%llu writes=%llu bytes_written=%llu renames=%llu)\n",
-           (vfs.stats.writes > 0 && vfs.stats.bytes_written > 0) ? "PASS" : "NONE",
-           (unsigned long long)vfs.stats.opens_rw,
-           (unsigned long long)vfs.stats.files_created,
-           (unsigned long long)vfs.stats.writes,
-           (unsigned long long)vfs.stats.bytes_written,
-           (unsigned long long)vfs.stats.renames_ok);
+    printf("OUTCOME_4_REGISTRY_GROUPS=%s "
+           "(version_present=%d version_bytes=%llu temp_residual=%d temp_bytes=%llu "
+           "temp_to_group_renames=%llu renames_ok=%llu removes_ok=%llu "
+           "final_nonempty_groups=%u final_empty_groups=%u final_group_bytes=%llu)\n",
+           (fstate.inspected_ok && fstate.outcome4_groups_pass) ? "PASS" : "FAIL",
+           fstate.version_present ? 1 : 0,
+           (unsigned long long)fstate.version_size,
+           fstate.temp_present ? 1 : 0,
+           (unsigned long long)fstate.temp_size,
+           (unsigned long long)vfs.stats.temp_to_group_renames,
+           (unsigned long long)vfs.stats.renames_ok,
+           (unsigned long long)vfs.stats.removes_ok,
+           fstate.final_nonempty_group_files,
+           fstate.final_empty_group_files,
+           (unsigned long long)fstate.final_group_bytes_total);
+    printf("OUTCOME_4B_KEY_GROUPS_READY=%s "
+           "(present=%u/%u bma4_plat=%d bma4_accel=%d lis2hh12_plat=%d "
+           "bu27030_plat=%d qmc630x_plat=%d mmc56x3x_plat=%d default_accel=%d sensors_registry=%d; "
+           "NOT_HARDWARE_SUID)\n",
+           key_groups_status_str(fstate.key_groups_status),
+           fstate.key_groups_present,
+           fstate.key_groups_total,
+           fstate.has_bma4_platform_cfg ? 1 : 0,
+           fstate.has_bma4_accel_cfg ? 1 : 0,
+           fstate.has_lis2hh12_platform_cfg ? 1 : 0,
+           fstate.has_bu27030_platform_cfg ? 1 : 0,
+           fstate.has_qmc630x_platform_cfg ? 1 : 0,
+           fstate.has_mmc56x3x_platform_cfg ? 1 : 0,
+           fstate.has_default_accel ? 1 : 0,
+           fstate.has_sensors_registry ? 1 : 0);
     printf("OUTCOME_5_ACCEL_SUID=CHECK_SEPARATELY_VIA_M15_SSC_PROBE\n");
-    printf("SANDBOX_DENIALS=%llu bad_requests=%llu log_emitted=%llu log_suppressed=%llu\n",
-           (unsigned long long)vfs.stats.denials_total,
+    printf("ERRORS policy_denials=%llu allowlist_enoent=%llu os_errors=%llu "
+           "bad_requests=%llu distinct_errors=%u log_emitted=%llu log_suppressed=%llu\n",
+           (unsigned long long)lctx.metrics.policy_denials_total,
+           (unsigned long long)lctx.metrics.allowlist_enoent_total,
+           (unsigned long long)lctx.metrics.os_errors_total,
            (unsigned long long)lctx.metrics.bad_requests,
+           lctx.err_table_used,
            (unsigned long long)lctx.metrics.log_lines_emitted,
            (unsigned long long)lctx.metrics.log_lines_suppressed);
     fflush(stdout);
 
     m15_vfs_destroy(&vfs);
-    return (outcome1_attach_ok && close_rc == 0) ? 0 : 1;
+    return exit_code;
 }

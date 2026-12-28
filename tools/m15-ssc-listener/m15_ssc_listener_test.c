@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -82,6 +83,100 @@ static int call_rpc_sbuf(struct m15_listener_ctx *lctx,
     return rc;
 }
 
+static int rpc_fopen_env(struct m15_listener_ctx *lctx,
+                         const char *path, const char *mode,
+                         uint32_t *handle_out)
+{
+    const char *env = "ADSP_LIBRARY_PATH";
+    const char *delim = ";";
+    uint32_t in0[4] = {
+        (uint32_t)strlen(env) + 1U,
+        (uint32_t)strlen(delim) + 1U,
+        (uint32_t)strlen(path) + 1U,
+        (uint32_t)strlen(mode) + 1U
+    };
+    const void *in_p[5] = { in0, env, delim, path, mode };
+    uint32_t in_l[5] = { sizeof(in0), in0[0], in0[1], in0[2], in0[3] };
+    uint32_t out_l[1] = { 4 };
+    uint8_t *obuf = NULL;
+    struct m15_rpc_buf pra[M15_MAX_RPC_ARGS];
+    int rc = call_rpc_sbuf(lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(19, 5, 1),
+                           in_p, in_l, out_l, &obuf, pra);
+    if (rc == 0 && handle_out)
+        memcpy(handle_out, pra[5].pv, 4);
+    free(obuf);
+    return rc;
+}
+
+static int rpc_fwrite(struct m15_listener_ctx *lctx, uint32_t h,
+                      const void *data, uint32_t len)
+{
+    uint32_t in0[2] = { h, len };
+    const void *in_p[2] = { in0, data };
+    uint32_t in_l[2] = { sizeof(in0), len };
+    uint32_t out_l[1] = { 8 };
+    uint8_t *obuf = NULL;
+    struct m15_rpc_buf pra[M15_MAX_RPC_ARGS];
+    int rc = call_rpc_sbuf(lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(5, 2, 1),
+                           in_p, in_l, out_l, &obuf, pra);
+    if (rc == 0) {
+        uint32_t bw = 0;
+        memcpy(&bw, pra[2].pv, 4);
+        CHECK(bw == len);
+    }
+    free(obuf);
+    return rc;
+}
+
+static int rpc_fclose(struct m15_listener_ctx *lctx, uint32_t h)
+{
+    uint32_t in0[1] = { h };
+    const void *in_p[1] = { in0 };
+    uint32_t in_l[1] = { 4 };
+    return call_rpc_sbuf(lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(3, 1, 0),
+                         in_p, in_l, NULL, NULL, NULL);
+}
+
+static int rpc_frename(struct m15_listener_ctx *lctx,
+                       const char *oldp, const char *newp)
+{
+    uint32_t in0[3] = {
+        33U,
+        (uint32_t)strlen(oldp) + 1U,
+        (uint32_t)strlen(newp) + 1U
+    };
+    const void *in_p[3] = { in0, oldp, newp };
+    uint32_t in_l[3] = { sizeof(in0), in0[1], in0[2] };
+    return call_rpc_sbuf(lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(31, 3, 0),
+                         in_p, in_l, NULL, NULL, NULL);
+}
+
+static int rpc_fremove(struct m15_listener_ctx *lctx, const char *path)
+{
+    uint32_t in0[1] = { (uint32_t)strlen(path) + 1U };
+    const void *in_p[2] = { in0, path };
+    uint32_t in_l[2] = { 4, in0[0] };
+    return call_rpc_sbuf(lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(24, 2, 0),
+                         in_p, in_l, NULL, NULL, NULL);
+}
+
+static int rpc_stat(struct m15_listener_ctx *lctx, const char *path,
+                    struct m15_apps_std_stat *st_out)
+{
+    uint32_t in0[2] = { 31U, (uint32_t)strlen(path) + 1U };
+    const void *in_p[2] = { in0, path };
+    uint32_t in_l[2] = { sizeof(in0), in0[1] };
+    uint32_t out_l[1] = { sizeof(struct m15_apps_std_stat) };
+    uint8_t *obuf = NULL;
+    struct m15_rpc_buf pra[M15_MAX_RPC_ARGS];
+    int rc = call_rpc_sbuf(lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(31, 2, 1),
+                           in_p, in_l, out_l, &obuf, pra);
+    if (rc == 0 && st_out)
+        memcpy(st_out, pra[2].pv, sizeof(*st_out));
+    free(obuf);
+    return rc;
+}
+
 static void write_file_str(const char *path, const char *content)
 {
     FILE *fp = fopen(path, "wb");
@@ -94,11 +189,11 @@ static void write_file_str(const char *path, const char *content)
 static void test_real_config_and_dry_run(const char *real_sensors_dir)
 {
     g_tests_run++;
-    char vol_tmpl[] = "/tmp/m15-r3-test-vol-XXXXXX";
+    char vol_tmpl[] = "/tmp/m15-r4-test-vol-XXXXXX";
     char *vol_dir = mkdtemp(vol_tmpl);
     CHECK(vol_dir != NULL);
 
-    char ro_tmpl[] = "/tmp/m15-r3-test-ro-XXXXXX";
+    char ro_tmpl[] = "/tmp/m15-r4-test-ro-XXXXXX";
     char *ro_dir = NULL;
     const char *use_ro = real_sensors_dir;
 
@@ -186,8 +281,8 @@ static void test_real_config_and_dry_run(const char *real_sensors_dir)
 static void test_full_rpc_lifecycle(void)
 {
     g_tests_run++;
-    char ro_tmpl[] = "/tmp/m15-r3-life-ro-XXXXXX";
-    char vol_tmpl[] = "/tmp/m15-r3-life-vol-XXXXXX";
+    char ro_tmpl[] = "/tmp/m15-r4-life-ro-XXXXXX";
+    char vol_tmpl[] = "/tmp/m15-r4-life-vol-XXXXXX";
     char *ro_dir = mkdtemp(ro_tmpl);
     char *vol_dir = mkdtemp(vol_tmpl);
     CHECK(ro_dir && vol_dir);
@@ -246,39 +341,12 @@ static void test_full_rpc_lifecycle(void)
         free(obuf);
     }
 
-    /* 2c. fopen_with_env on ../sns_reg_version (normalized inside volatile root!) */
+    /* 2c. fopen_with_env on ../sns_reg_version -> fwrite -> ftrunc -> fgets -> stat -> fclose */
     uint32_t vh = 0;
-    {
-        const char *env = "ADSP_LIBRARY_PATH";
-        const char *delim = ";";
-        const char *path = "/mnt/vendor/persist/sensors/registry/registry/../sns_reg_version";
-        const char *mode = "w+";
-        uint32_t in0[4] = { (uint32_t)strlen(env) + 1U, (uint32_t)strlen(delim) + 1U,
-                            (uint32_t)strlen(path) + 1U, (uint32_t)strlen(mode) + 1U };
-        const void *in_p[5] = { in0, env, delim, path, mode };
-        uint32_t in_l[5] = { sizeof(in0), in0[0], in0[1], in0[2], in0[3] };
-        uint32_t out_l[1] = { 4 };
-        CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(19, 5, 1),
-                            in_p, in_l, out_l, &obuf, pra) == 0);
-        memcpy(&vh, pra[5].pv, 4);
-        CHECK(vh >= 1);
-        free(obuf);
-    }
-
-    /* 2d. fwrite + fflush + ftell + flen + fseek + fread + fgetpos/fsetpos + ftrunc + fgets + feof + ferror + clearerr + fclose */
-    {
-        const char *payload = "line1\nline2\n";
-        uint32_t in0[2] = { vh, (uint32_t)strlen(payload) };
-        const void *in_p[2] = { in0, payload };
-        uint32_t in_l[2] = { sizeof(in0), in0[1] };
-        uint32_t out_l[1] = { 8 };
-        CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(5, 2, 1),
-                            in_p, in_l, out_l, &obuf, pra) == 0);
-        uint32_t bw = 0, beof = 1;
-        memcpy(&bw, pra[2].pv, 4); memcpy(&beof, pra[2].pv + 4, 4);
-        CHECK(bw == 12 && beof == 0);
-        free(obuf);
-    }
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/registry/../sns_reg_version",
+                        "w+", &vh) == 0);
+    CHECK(vh >= 1);
+    CHECK(rpc_fwrite(&lctx, vh, "line1\nline2\n", 12) == 0);
     {
         uint32_t in0[1] = { vh };
         const void *in_p[1] = { in0 };
@@ -299,19 +367,13 @@ static void test_full_rpc_lifecycle(void)
         uint64_t flen = 0; memcpy(&flen, pra[1].pv, 8);
         CHECK(flen == 12);
         free(obuf);
-    }
-    /* ftrunc (method 31 ext 32) to 6 bytes ("line1\n"), rewind, fgets */
-    {
-        uint32_t in0[3] = { 32U, vh, 6U };
-        const void *in_p[1] = { in0 };
-        uint32_t in_l[1] = { sizeof(in0) };
+        uint32_t t0[3] = { 32U, vh, 6U };
+        const void *tp[1] = { t0 };
+        uint32_t tl[1] = { sizeof(t0) };
         CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(31, 1, 0),
-                            in_p, in_l, NULL, NULL, NULL) == 0);
-        uint32_t r0[1] = { vh };
-        const void *rp[1] = { r0 };
-        uint32_t rl[1] = { 4 };
+                            tp, tl, NULL, NULL, NULL) == 0);
         CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(11, 1, 0),
-                            rp, rl, NULL, NULL, NULL) == 0);
+                            in_p, in_l, NULL, NULL, NULL) == 0);
         uint32_t g0[2] = { vh, 32U };
         const void *gp[1] = { g0 };
         uint32_t gl[1] = { sizeof(g0) };
@@ -321,44 +383,25 @@ static void test_full_rpc_lifecycle(void)
         uint32_t beof = 1; memcpy(&beof, pra[1].pv, 4);
         CHECK(beof == 0 && strcmp((const char *)pra[2].pv, "line1\n") == 0);
         free(obuf);
-        /* fclose */
-        CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(3, 1, 0),
-                            rp, rl, NULL, NULL, NULL) == 0);
+        CHECK(rpc_fclose(&lctx, vh) == 0);
     }
 
-    /* 2e. stat (method 31 ext 31 -> 96-byte apps_std_STAT) */
-    {
-        const char *path = "/mnt/vendor/persist/sensors/registry/sns_reg_version";
-        uint32_t in0[2] = { 31U, (uint32_t)strlen(path) + 1U };
-        const void *in_p[2] = { in0, path };
-        uint32_t in_l[2] = { sizeof(in0), in0[1] };
-        uint32_t out_l[1] = { sizeof(struct m15_apps_std_stat) };
-        CHECK(sizeof(struct m15_apps_std_stat) == 96);
-        CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(31, 2, 1),
-                            in_p, in_l, out_l, &obuf, pra) == 0);
-        struct m15_apps_std_stat st;
-        memcpy(&st, pra[2].pv, sizeof(st));
-        CHECK(st.size == 6 && S_ISREG(st.mode));
-        free(obuf);
-    }
+    struct m15_apps_std_stat st;
+    CHECK(sizeof(st) == 96);
+    CHECK(rpc_stat(&lctx, "/mnt/vendor/persist/sensors/registry/sns_reg_version", &st) == 0);
+    CHECK(st.size == 6 && S_ISREG(st.mode));
 
-    /* 2f. frename (method 31 ext 33) + fileExists + opendir/readdir/closedir + fremove */
+    /* 2d. opendir / readdir (264B) / closedir / fremove / fileExists */
     {
         uint32_t h1 = 0;
-        CHECK(m15_vfs_fopen(&vfs, "/mnt/vendor/persist/sensors/registry/registry/tmp.dat", "wb", &h1, NULL, 0) == 0);
-        uint32_t bw = 0, beof = 0;
-        CHECK(m15_vfs_fwrite(&vfs, h1, (const uint8_t *)"abc", 3, &bw, &beof) == 0);
-        CHECK(m15_vfs_fclose(&vfs, h1) == 0);
+        CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/registry/tmp.dat", "wb", &h1) == 0);
+        CHECK(rpc_fwrite(&lctx, h1, "abc", 3) == 0);
+        CHECK(rpc_fclose(&lctx, h1) == 0);
 
         const char *oldp = "/mnt/vendor/persist/sensors/registry/registry/tmp.dat";
         const char *newp = "/mnt/vendor/persist/sensors/registry/registry/bma4_0.config";
-        uint32_t in0[3] = { 33U, (uint32_t)strlen(oldp) + 1U, (uint32_t)strlen(newp) + 1U };
-        const void *in_p[3] = { in0, oldp, newp };
-        uint32_t in_l[3] = { sizeof(in0), in0[1], in0[2] };
-        CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(31, 3, 0),
-                            in_p, in_l, NULL, NULL, NULL) == 0);
+        CHECK(rpc_frename(&lctx, oldp, newp) == 0);
 
-        /* opendir / readdir (264B) / closedir */
         const char *dpath = "/mnt/vendor/persist/sensors/registry/registry";
         uint32_t din0[1] = { (uint32_t)strlen(dpath) + 1U };
         const void *din_p[2] = { din0, dpath };
@@ -393,17 +436,14 @@ static void test_full_rpc_lifecycle(void)
         CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(27, 1, 0),
                             cp, cl, NULL, NULL, NULL) == 0);
 
-        /* fremove */
-        uint32_t rm0[1] = { (uint32_t)strlen(newp) + 1U };
-        const void *rmp[2] = { rm0, newp };
-        uint32_t rml[2] = { 4, rm0[0] };
-        CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(24, 2, 0),
-                            rmp, rml, NULL, NULL, NULL) == 0);
+        CHECK(rpc_fremove(&lctx, newp) == 0);
 
-        /* fileExists -> 0 */
-        uint32_t exl[1] = { 1 };
+        uint32_t ex0[1] = { (uint32_t)strlen(newp) + 1U };
+        const void *exp[2] = { ex0, newp };
+        uint32_t exl[2] = { 4, ex0[0] };
+        uint32_t exo[1] = { 1 };
         CHECK(call_rpc_sbuf(&lctx, M15_HANDLE_APPS_STD, M15_SC_MAKE(22, 2, 1),
-                            rmp, rml, exl, &obuf, pra) == 0);
+                            exp, exl, exo, &obuf, pra) == 0);
         CHECK(pra[2].pv[0] == 0);
         free(obuf);
     }
@@ -419,12 +459,194 @@ static void test_full_rpc_lifecycle(void)
     printf("PASS test_full_rpc_lifecycle\n");
 }
 
-/* 3. Security tests: traversal, symlinks, invalid handles, quotas, unknown modules, malformed sbuf */
+/*
+ * 3. R4 offline replay test:
+ *    - Real RO sensors dir + empty private volatile dir
+ *    - Direct temp.json AND registry/../temp.json
+ *    - Method 19 -> write -> close -> Method 33 cross-dir rename, multi-group reuse,
+ *      target overwrite, failure rollback
+ *    - Outcome 4 strict negative & positive checks (version-only, temp-only,
+ *      empty file, written-then-deleted, partial vs ready key groups)
+ *    - Negative boundaries: root other.json, reverse rename, version rename,
+ *      symlink temp.json, symlink rename target, quota cap
+ */
+static void test_r4_temp_json_replay_and_outcome4(const char *real_sensors_dir)
+{
+    g_tests_run++;
+    char vol_tmpl[] = "/tmp/m15-r4-replay-vol-XXXXXX";
+    char *vol_dir = mkdtemp(vol_tmpl);
+    CHECK(vol_dir != NULL);
+
+    char ro_tmpl[] = "/tmp/m15-r4-replay-ro-XXXXXX";
+    char *ro_dir = NULL;
+    const char *use_ro = real_sensors_dir;
+    if (!use_ro) {
+        ro_dir = mkdtemp(ro_tmpl);
+        CHECK(ro_dir != NULL);
+        char p[512];
+        snprintf(p, sizeof(p), "%s/config", ro_dir); CHECK(mkdir(p, 0700) == 0);
+        snprintf(p, sizeof(p), "%s/sns_reg_config", ro_dir); write_file_str(p, "version=2\n");
+        use_ro = ro_dir;
+    }
+
+    struct m15_vfs vfs;
+    char errbuf[256];
+    CHECK(m15_vfs_init(&vfs, use_ro, vol_dir, true, errbuf, sizeof(errbuf)) == 0);
+
+    struct m15_listener_ctx lctx;
+    memset(&lctx, 0, sizeof(lctx));
+    lctx.vfs = &vfs;
+
+    struct m15_vfs_final_state fs;
+    uint32_t h = 0;
+
+    /* 3a. Negative Outcome 4: version file ONLY -> MUST FAIL */
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/sns_reg_version", "wb", &h) == 0);
+    CHECK(rpc_fwrite(&lctx, h, "version=2\n", 10) == 0);
+    CHECK(rpc_fclose(&lctx, h) == 0);
+    CHECK(m15_vfs_inspect_final_state(&vfs, &fs) == 0);
+    CHECK(fs.version_present && fs.version_size == 10);
+    CHECK(!fs.temp_present && fs.final_nonempty_group_files == 0);
+    CHECK(!fs.outcome4_groups_pass && fs.key_groups_status == 0);
+
+    /* 3b. Negative Outcome 4: residual temp.json ONLY -> MUST FAIL */
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json", "wb", &h) == 0);
+    CHECK(rpc_fwrite(&lctx, h, "{\"draft\":1}", 11) == 0);
+    CHECK(rpc_fclose(&lctx, h) == 0);
+    CHECK(m15_vfs_inspect_final_state(&vfs, &fs) == 0);
+    CHECK(fs.temp_present && fs.temp_size == 11);
+    CHECK(fs.final_nonempty_group_files == 0 && !fs.outcome4_groups_pass);
+
+    /* Failure rollback: remove temp.json cleanly */
+    CHECK(rpc_fremove(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json") == 0);
+    CHECK(m15_vfs_inspect_final_state(&vfs, &fs) == 0);
+    CHECK(!fs.temp_present && !fs.outcome4_groups_pass);
+
+    /* 3c. Negative Outcome 4: 0-byte empty file in registry/ -> MUST FAIL */
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/registry/empty_grp", "wb", &h) == 0);
+    CHECK(rpc_fclose(&lctx, h) == 0);
+    CHECK(m15_vfs_inspect_final_state(&vfs, &fs) == 0);
+    CHECK(fs.final_empty_group_files == 1 && fs.final_nonempty_group_files == 0);
+    CHECK(!fs.outcome4_groups_pass);
+    CHECK(rpc_fremove(&lctx, "/mnt/vendor/persist/sensors/registry/registry/empty_grp") == 0);
+
+    /* 3d. Negative Outcome 4: written + renamed then deleted -> MUST FAIL */
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/registry/../temp.json", "wb", &h) == 0);
+    CHECK(rpc_fwrite(&lctx, h, "ephemeral", 9) == 0);
+    CHECK(rpc_fclose(&lctx, h) == 0);
+    CHECK(rpc_frename(&lctx, "/mnt/vendor/persist/sensors/registry/registry/../temp.json",
+                      "/mnt/vendor/persist/sensors/registry/registry/ephemeral_grp") == 0);
+    CHECK(rpc_fremove(&lctx, "/mnt/vendor/persist/sensors/registry/registry/ephemeral_grp") == 0);
+    CHECK(m15_vfs_inspect_final_state(&vfs, &fs) == 0);
+    CHECK(vfs.stats.temp_to_group_renames == 1);
+    CHECK(fs.final_nonempty_group_files == 0 && !fs.outcome4_groups_pass);
+
+    /* 3e. Positive replay: method 19 -> write -> close -> method 33 across multiple groups */
+    const char *groups[4] = {
+        "bma4_0_platform.config",
+        "bma4_0.accel.config",
+        "bu27030_0_platform.config",
+        "sensors_registry"
+    };
+    for (int i = 0; i < 4; i++) {
+        const char *temp_path = (i % 2 == 0)
+            ? "/mnt/vendor/persist/sensors/registry/temp.json"
+            : "/mnt/vendor/persist/sensors/registry/registry/../temp.json";
+        char dst_path[256];
+        snprintf(dst_path, sizeof(dst_path),
+                 "/mnt/vendor/persist/sensors/registry/registry/%s", groups[i]);
+        CHECK(rpc_fopen_env(&lctx, temp_path, "wb", &h) == 0);
+        CHECK(rpc_fwrite(&lctx, h, "group-payload-v1", 16) == 0);
+        CHECK(rpc_fclose(&lctx, h) == 0);
+        CHECK(rpc_frename(&lctx, temp_path, dst_path) == 0);
+    }
+
+    /* Target overwrite via temp.json -> existing bma4_0_platform.config */
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json", "wb", &h) == 0);
+    CHECK(rpc_fwrite(&lctx, h, "group-payload-v2-overwritten-42bytes!!!!", 40) == 0);
+    CHECK(rpc_fclose(&lctx, h) == 0);
+    CHECK(rpc_frename(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json",
+                      "/mnt/vendor/persist/sensors/registry/registry/bma4_0_platform.config") == 0);
+
+    struct m15_apps_std_stat st;
+    CHECK(rpc_stat(&lctx, "/mnt/vendor/persist/sensors/registry/registry/bma4_0_platform.config", &st) == 0);
+    CHECK(st.size == 40);
+
+    CHECK(m15_vfs_inspect_final_state(&vfs, &fs) == 0);
+    CHECK(fs.outcome4_groups_pass);
+    CHECK(!fs.temp_present);
+    CHECK(fs.final_nonempty_group_files == 4);
+    CHECK(fs.final_group_bytes_total == 40 + 16 * 3);
+    CHECK(fs.has_bma4_platform_cfg && fs.has_bma4_accel_cfg &&
+          fs.has_bu27030_platform_cfg && fs.has_sensors_registry);
+    CHECK(fs.key_groups_present == 4 && fs.key_groups_status == 2);
+    CHECK(vfs.stats.temp_to_group_renames == 6);
+
+    /* 3f. Negative R4 boundaries: root other.json, reverse rename, version rename, symlinks */
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/other.json", "wb", &h) == M15_AEE_ENOSUCH);
+    CHECK(vfs.last_err_class == M15_ERR_SANDBOX_DENY);
+
+    /* Reverse rename: registry/<group> -> temp.json MUST FAIL */
+    CHECK(rpc_frename(&lctx, "/mnt/vendor/persist/sensors/registry/registry/bma4_0.accel.config",
+                      "/mnt/vendor/persist/sensors/registry/temp.json") == M15_AEE_EACCES);
+    CHECK(vfs.last_err_class == M15_ERR_SANDBOX_DENY);
+
+    /* Rename temp.json -> sns_reg_version MUST FAIL */
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json", "wb", &h) == 0);
+    CHECK(rpc_fwrite(&lctx, h, "x", 1) == 0);
+    CHECK(rpc_fclose(&lctx, h) == 0);
+    CHECK(rpc_frename(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json",
+                      "/mnt/vendor/persist/sensors/registry/sns_reg_version") == M15_AEE_EACCES);
+    CHECK(rpc_frename(&lctx, "/mnt/vendor/persist/sensors/registry/sns_reg_version",
+                      "/mnt/vendor/persist/sensors/registry/registry/sneaky") == M15_AEE_EACCES);
+    CHECK(rpc_fremove(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json") == 0);
+
+    /* Symlink temp.json & symlink rename target MUST BE REJECTED */
+    char sym_p[512];
+    snprintf(sym_p, sizeof(sym_p), "%s/temp.json", vol_dir);
+    CHECK(symlink("/etc/passwd", sym_p) == 0);
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json", "wb", &h) == M15_AEE_EACCES);
+    CHECK(rpc_stat(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json", &st) == M15_AEE_EACCES);
+    CHECK(rpc_frename(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json",
+                      "/mnt/vendor/persist/sensors/registry/registry/stolen") == M15_AEE_EACCES);
+    CHECK(rpc_fremove(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json") == M15_AEE_EACCES);
+    unlink(sym_p);
+
+    snprintf(sym_p, sizeof(sym_p), "%s/registry/sym_target", vol_dir);
+    CHECK(symlink("/etc/hosts", sym_p) == 0);
+    CHECK(rpc_fopen_env(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json", "wb", &h) == 0);
+    CHECK(rpc_fwrite(&lctx, h, "x", 1) == 0);
+    CHECK(rpc_fclose(&lctx, h) == 0);
+    CHECK(rpc_frename(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json",
+                      "/mnt/vendor/persist/sensors/registry/registry/sym_target") == M15_AEE_EACCES);
+    CHECK(rpc_fremove(&lctx, "/mnt/vendor/persist/sensors/registry/temp.json") == 0);
+    unlink(sym_p);
+
+    /* Cleanup */
+    m15_vfs_destroy(&vfs);
+    char p[512];
+    for (int i = 0; i < 4; i++) {
+        snprintf(p, sizeof(p), "%s/registry/%s", vol_dir, groups[i]);
+        unlink(p);
+    }
+    snprintf(p, sizeof(p), "%s/sns_reg_version", vol_dir); unlink(p);
+    snprintf(p, sizeof(p), "%s/registry", vol_dir); rmdir(p);
+    rmdir(vol_dir);
+    if (ro_dir) {
+        snprintf(p, sizeof(p), "%s/config", ro_dir); rmdir(p);
+        snprintf(p, sizeof(p), "%s/sns_reg_config", ro_dir); unlink(p);
+        rmdir(ro_dir);
+    }
+    printf("PASS test_r4_temp_json_replay_and_outcome4 (real_ro=%d)\n",
+           real_sensors_dir != NULL ? 1 : 0);
+}
+
+/* 4. Security tests: traversal, symlinks, invalid handles, quotas, unknown modules, malformed sbuf */
 static void test_sandbox_security_and_limits(void)
 {
     g_tests_run++;
-    char ro_tmpl[] = "/tmp/m15-r3-sec-ro-XXXXXX";
-    char vol_tmpl[] = "/tmp/m15-r3-sec-vol-XXXXXX";
+    char ro_tmpl[] = "/tmp/m15-r4-sec-ro-XXXXXX";
+    char vol_tmpl[] = "/tmp/m15-r4-sec-vol-XXXXXX";
     char *ro_dir = mkdtemp(ro_tmpl);
     char *vol_dir = mkdtemp(vol_tmpl);
     CHECK(ro_dir && vol_dir);
@@ -432,34 +654,27 @@ static void test_sandbox_security_and_limits(void)
     char p[512];
     snprintf(p, sizeof(p), "%s/config", ro_dir); CHECK(mkdir(p, 0700) == 0);
     snprintf(p, sizeof(p), "%s/sns_reg_config", ro_dir); write_file_str(p, "version=2\n");
-    /* Place a symlink inside RO config/ pointing to /etc/passwd */
     snprintf(p, sizeof(p), "%s/config/evil.json", ro_dir);
     CHECK(symlink("/etc/passwd", p) == 0);
 
-    /* Reject unsafe volatile_dir pointing to real Android persist */
     struct m15_vfs bad_vfs;
     CHECK(m15_vfs_init(&bad_vfs, ro_dir, "/mnt/vendor/persist/sensors/registry", true, NULL, 0) != 0);
-    /* Reject volatile_dir == ro_dir */
     CHECK(m15_vfs_init(&bad_vfs, ro_dir, ro_dir, true, NULL, 0) != 0);
 
     struct m15_vfs vfs;
     CHECK(m15_vfs_init(&vfs, ro_dir, vol_dir, true, NULL, 0) == 0);
-    /* Tighten quota for fast test */
     vfs.max_file_write = 64;
     vfs.max_total_write = 100;
 
-    /* Place a symlink inside volatile/registry pointing outside */
     snprintf(p, sizeof(p), "%s/registry/sym_out", vol_dir);
     CHECK(symlink("/etc/hosts", p) == 0);
 
-    /* Path traversal & escape attempts must fail */
     uint32_t fh = 0;
     CHECK(m15_vfs_fopen(&vfs, "/etc/passwd", "r", &fh, NULL, 0) != 0);
     CHECK(m15_vfs_fopen(&vfs, "/vendor/etc/sensors/../../etc/passwd", "r", &fh, NULL, 0) != 0);
     CHECK(m15_vfs_fopen(&vfs, "/mnt/vendor/persist/sensors/registry/registry/../../escape", "w", &fh, NULL, 0) != 0);
     CHECK(m15_vfs_fopen(&vfs, "/mnt/vendor/persist/sensors/registry/file1", "r", &fh, NULL, 0) != 0);
 
-    /* Symlinks must be rejected on open, stat, rename, remove, and skipped in readdir */
     CHECK(m15_vfs_fopen(&vfs, "/vendor/etc/sensors/config/evil.json", "r", &fh, NULL, 0) != 0);
     CHECK(m15_vfs_fopen(&vfs, "/mnt/vendor/persist/sensors/registry/registry/sym_out", "r", &fh, NULL, 0) != 0);
     CHECK(m15_vfs_fopen(&vfs, "/mnt/vendor/persist/sensors/registry/registry/sym_out", "w", &fh, NULL, 0) != 0);
@@ -479,7 +694,6 @@ static void test_sandbox_security_and_limits(void)
     }
     CHECK(m15_vfs_closedir(&vfs, dh) == 0);
 
-    /* RO write, RO remove, cross-boundary rename must fail */
     CHECK(m15_vfs_fopen(&vfs, "/vendor/etc/sensors/sns_reg_config", "w", &fh, NULL, 0) != 0);
     CHECK(m15_vfs_fopen(&vfs, "/sys/devices/soc0/soc_id", "w", &fh, NULL, 0) != 0);
     CHECK(m15_vfs_fremove(&vfs, "/vendor/etc/sensors/sns_reg_config", NULL, 0) != 0);
@@ -487,26 +701,23 @@ static void test_sandbox_security_and_limits(void)
                           "/mnt/vendor/persist/sensors/registry/registry/stolen",
                           NULL, 0, NULL, 0) != 0);
 
-    /* Quota enforcement */
-    CHECK(m15_vfs_fopen(&vfs, "/mnt/vendor/persist/sensors/registry/registry/q1", "wb", &fh, NULL, 0) == 0);
+    /* Quota enforcement on temp.json & registry files */
+    CHECK(m15_vfs_fopen(&vfs, "/mnt/vendor/persist/sensors/registry/temp.json", "wb", &fh, NULL, 0) == 0);
     uint8_t blk[80];
     memset(blk, 'A', sizeof(blk));
     uint32_t bw = 0, beof = 0;
-    CHECK(m15_vfs_fwrite(&vfs, fh, blk, 80, &bw, &beof) == M15_AEE_ENOSPC); /* > 64 per-file cap */
+    CHECK(m15_vfs_fwrite(&vfs, fh, blk, 80, &bw, &beof) == M15_AEE_ENOSPC);
     CHECK(m15_vfs_fwrite(&vfs, fh, blk, 60, &bw, &beof) == 0);
     CHECK(m15_vfs_fclose(&vfs, fh) == 0);
 
-    /* Invalid handle lifecycle (use-after-close, out-of-range, double close) */
     CHECK(m15_vfs_fclose(&vfs, fh) == M15_AEE_EBADF);
     CHECK(m15_vfs_fread(&vfs, fh, blk, 4, &bw, &beof) == M15_AEE_EBADF);
     CHECK(m15_vfs_fread(&vfs, 9999, blk, 4, &bw, &beof) == M15_AEE_EBADF);
 
-    /* Total quota enforcement across files (60 + 50 > 100) */
     CHECK(m15_vfs_fopen(&vfs, "/mnt/vendor/persist/sensors/registry/registry/q2", "wb", &fh, NULL, 0) == 0);
     CHECK(m15_vfs_fwrite(&vfs, fh, blk, 50, &bw, &beof) == M15_AEE_ENOSPC);
     CHECK(m15_vfs_fclose(&vfs, fh) == 0);
 
-    /* Unknown module in apps_remotectl must be refused (no dlopen!) */
     struct m15_listener_ctx lctx;
     memset(&lctx, 0, sizeof(lctx));
     lctx.vfs = &vfs;
@@ -523,7 +734,6 @@ static void test_sandbox_security_and_limits(void)
         free(obuf);
     }
 
-    /* Non-zero handles in sc & malformed sbuf length overflow must be rejected */
     {
         struct m15_rpc_buf pra[M15_MAX_RPC_ARGS];
         CHECK(m15_dispatch_reverse_rpc(&lctx, M15_HANDLE_APPS_STD,
@@ -533,8 +743,8 @@ static void test_sandbox_security_and_limits(void)
     }
 
     m15_vfs_destroy(&vfs);
+    snprintf(p, sizeof(p), "%s/temp.json", vol_dir); unlink(p);
     snprintf(p, sizeof(p), "%s/registry/sym_out", vol_dir); unlink(p);
-    snprintf(p, sizeof(p), "%s/registry/q1", vol_dir); unlink(p);
     snprintf(p, sizeof(p), "%s/registry/q2", vol_dir); unlink(p);
     snprintf(p, sizeof(p), "%s/registry", vol_dir); rmdir(p);
     rmdir(vol_dir);
@@ -545,7 +755,146 @@ static void test_sandbox_security_and_limits(void)
     printf("PASS test_sandbox_security_and_limits\n");
 }
 
-/* 4. Mock full listener_loop test: init2 -> open -> register -> next2 + get_in_bufs2 -> EINTR exit */
+/* 5. R4 denial dedup + ALLOWLIST_ENOENT separation + bounded denial-storm worker stop */
+struct storm_mock_state {
+    int step;
+};
+
+static int storm_mock_invoke(void *ctx,
+                             uint32_t handle,
+                             uint32_t sc,
+                             struct fastrpc_invoke_args *args,
+                             uint32_t n_args,
+                             int *out_errno)
+{
+    struct storm_mock_state *st = (struct storm_mock_state *)ctx;
+    if (out_errno)
+        *out_errno = 0;
+    CHECK(handle == M15_STATIC_HANDLE_LISTENER && sc == M15_SC_MAKE(4, 2, 2) && n_args == 4);
+
+    const uint32_t *in0 = (const uint32_t *)(uintptr_t)args[0].ptr;
+    uint32_t *out0 = (uint32_t *)(uintptr_t)args[2].ptr;
+    uint8_t *in_buf = (uint8_t *)(uintptr_t)args[3].ptr;
+    uint32_t in_cap = in0[3];
+
+    st->step++;
+    if (st->step <= 15) {
+        /* 15x ALLOWLIST_ENOENT: stat on sns_reg_version (not created yet) -> must NOT trip storm */
+        const char *path = "/mnt/vendor/persist/sensors/registry/sns_reg_version";
+        uint32_t p0[2] = { 31U, (uint32_t)strlen(path) + 1U };
+        const void *ip[2] = { p0, path };
+        uint32_t il[2] = { 8, p0[1] };
+        uint32_t ol[1] = { sizeof(struct m15_apps_std_stat) };
+        uint32_t rlen = pack_sbuf_in(in_buf, in_cap, ip, il, 2, ol, 1);
+        out0[0] = (uint32_t)st->step;
+        out0[1] = M15_HANDLE_APPS_STD;
+        out0[2] = M15_SC_MAKE(31, 2, 1);
+        out0[3] = rlen;
+        return 0;
+    }
+
+    /* Mix a new distinct error at step 19 to prove repeated denials do NOT drown it out */
+    const char *path = (st->step == 19)
+        ? "/etc/passwd"
+        : "/mnt/vendor/persist/sensors/registry/other.json";
+    const char *mode = (st->step == 19) ? "r" : "wb";
+    const char *env = "ADSP_LIBRARY_PATH";
+    const char *delim = ";";
+    uint32_t p0[4] = {
+        (uint32_t)strlen(env) + 1U,
+        (uint32_t)strlen(delim) + 1U,
+        (uint32_t)strlen(path) + 1U,
+        (uint32_t)strlen(mode) + 1U
+    };
+    const void *ip[5] = { p0, env, delim, path, mode };
+    uint32_t il[5] = { sizeof(p0), p0[0], p0[1], p0[2], p0[3] };
+    uint32_t ol[1] = { 4 };
+    uint32_t rlen = pack_sbuf_in(in_buf, in_cap, ip, il, 5, ol, 1);
+    out0[0] = (uint32_t)st->step;
+    out0[1] = M15_HANDLE_APPS_STD;
+    out0[2] = M15_SC_MAKE(19, 5, 1);
+    out0[3] = rlen;
+    return 0;
+}
+
+struct storm_thread_arg {
+    struct m15_listener_ctx *lctx;
+    int rc;
+};
+
+static void *storm_worker_fn(void *arg)
+{
+    struct storm_thread_arg *a = (struct storm_thread_arg *)arg;
+    a->rc = m15_listener_loop(a->lctx);
+    return NULL;
+}
+
+static void test_r4_denial_dedup_and_storm_stop(void)
+{
+    g_tests_run++;
+    char ro_tmpl[] = "/tmp/m15-r4-storm-ro-XXXXXX";
+    char vol_tmpl[] = "/tmp/m15-r4-storm-vol-XXXXXX";
+    char *ro_dir = mkdtemp(ro_tmpl);
+    char *vol_dir = mkdtemp(vol_tmpl);
+    CHECK(ro_dir && vol_dir);
+
+    char p[512];
+    snprintf(p, sizeof(p), "%s/config", ro_dir); CHECK(mkdir(p, 0700) == 0);
+    snprintf(p, sizeof(p), "%s/sns_reg_config", ro_dir); write_file_str(p, "version=2\n");
+
+    struct m15_vfs vfs;
+    CHECK(m15_vfs_init(&vfs, ro_dir, vol_dir, true, NULL, 0) == 0);
+
+    atomic_bool stop_flag = false;
+    struct storm_mock_state sm;
+    memset(&sm, 0, sizeof(sm));
+
+    struct m15_listener_ctx lctx;
+    memset(&lctx, 0, sizeof(lctx));
+    lctx.transport.ctx = &sm;
+    lctx.transport.invoke = storm_mock_invoke;
+    lctx.vfs = &vfs;
+    lctx.stop_flag = &stop_flag;
+    lctx.max_same_denial = 5;
+    lctx.max_total_denials = 20;
+    atomic_init(&lctx.abort_reason, M15_ABORT_NONE);
+
+    struct storm_thread_arg targ = { .lctx = &lctx, .rc = 0 };
+    pthread_t tid;
+    CHECK(pthread_create(&tid, NULL, storm_worker_fn, &targ) == 0);
+    CHECK(pthread_join(tid, NULL) == 0);
+
+    /* Must exit promptly with M15_LOOP_DENIAL_STORM and abort_reason=DENIAL_STORM */
+    CHECK(targ.rc == M15_LOOP_DENIAL_STORM);
+    CHECK(atomic_load(&lctx.abort_reason) == M15_ABORT_DENIAL_STORM);
+    CHECK(atomic_load(&stop_flag) == true);
+
+    /* 15 ALLOWLIST_ENOENT did NOT trigger storm; 5x other.json + 1x /etc/passwd did */
+    CHECK(lctx.metrics.allowlist_enoent_total == 15);
+    CHECK(lctx.metrics.policy_denials_total == 6);
+    CHECK(lctx.err_table_used == 3);
+    CHECK(lctx.err_table[0].err_class == M15_ERR_ALLOWLIST_ENOENT && lctx.err_table[0].count == 15);
+    CHECK(lctx.err_table[1].err_class == M15_ERR_SANDBOX_DENY &&
+          strcmp(lctx.err_table[1].path, "/mnt/vendor/persist/sensors/registry/other.json") == 0 &&
+          strcmp(lctx.err_table[1].mode, "wb") == 0 &&
+          lctx.err_table[1].count == 5);
+    CHECK(lctx.err_table[2].err_class == M15_ERR_SANDBOX_DENY &&
+          strcmp(lctx.err_table[2].path, "/etc/passwd") == 0 &&
+          strcmp(lctx.err_table[2].mode, "r") == 0 &&
+          lctx.err_table[2].count == 1);
+    CHECK(strcmp(lctx.storm_path, "/mnt/vendor/persist/sensors/registry/other.json") == 0);
+    CHECK(lctx.storm_key_count == 5);
+
+    m15_vfs_destroy(&vfs);
+    snprintf(p, sizeof(p), "%s/registry", vol_dir); rmdir(p);
+    rmdir(vol_dir);
+    snprintf(p, sizeof(p), "%s/config", ro_dir); rmdir(p);
+    snprintf(p, sizeof(p), "%s/sns_reg_config", ro_dir); unlink(p);
+    rmdir(ro_dir);
+    printf("PASS test_r4_denial_dedup_and_storm_stop\n");
+}
+
+/* 6. Mock full listener_loop test: init2 -> open -> register -> next2 + get_in_bufs2 -> EINTR exit */
 struct mock_dsp_state {
     int step;
     atomic_bool *stop_flag;
@@ -567,20 +916,18 @@ static int mock_invoke(void *ctx,
     if (out_errno)
         *out_errno = 0;
 
-    /* Forward calls */
     if (handle == M15_STATIC_HANDLE_LISTENER && sc == M15_SC_MAKE(3, 0, 0))
-        return 0; /* init2 */
+        return 0;
     if (handle == M15_STATIC_HANDLE_REMOTECTL && sc == M15_SC_MAKE(0, 2, 2)) {
         CHECK(n_args == 4);
         uint32_t *out0 = (uint32_t *)(uintptr_t)args[2].ptr;
-        out0[0] = 0x5555U; /* default_listener handle */
+        out0[0] = 0x5555U;
         out0[1] = 0;
         return 0;
     }
     if (handle == 0x5555U && sc == M15_SC_MAKE(0, 0, 0))
-        return 0; /* adsp_default_listener_register */
+        return 0;
 
-    /* get_in_bufs2 */
     if (handle == M15_STATIC_HANDLE_LISTENER && sc == M15_SC_MAKE(5, 1, 2)) {
         CHECK(n_args == 3);
         const uint32_t *in0 = (const uint32_t *)(uintptr_t)args[0].ptr;
@@ -592,7 +939,6 @@ static int mock_invoke(void *ctx,
         return 0;
     }
 
-    /* next2 */
     if (handle == M15_STATIC_HANDLE_LISTENER && sc == M15_SC_MAKE(4, 2, 2)) {
         CHECK(n_args == 4);
         const uint32_t *in0 = (const uint32_t *)(uintptr_t)args[0].ptr;
@@ -601,12 +947,10 @@ static int mock_invoke(void *ctx,
         uint32_t in_cap = in0[3];
 
         if (st->step == 0) {
-            /* Return AEE_EEXPIRED once to verify graceful retry */
             st->step++;
             return M15_AEE_EEXPIRED;
         }
         if (st->step == 1) {
-            /* Request 1: remotectl_open("apps_std") */
             const char *mod = "apps_std";
             uint32_t p0[2] = { 9U, 64U };
             const void *ip[2] = { p0, mod };
@@ -618,10 +962,8 @@ static int mock_invoke(void *ctx,
             return 0;
         }
         if (st->step == 2) {
-            /* Check previous reply succeeded */
             CHECK(in0[0] == 101 && (int32_t)in0[1] == 0);
             st->got_open_std = true;
-            /* Request 2: fopen RW file */
             const char *fp = "/mnt/vendor/persist/sensors/registry/registry/big.bin";
             const char *md = "wb";
             uint32_t p0[2] = { (uint32_t)strlen(fp) + 1U, 3U };
@@ -634,11 +976,10 @@ static int mock_invoke(void *ctx,
             return 0;
         }
         if (st->step == 3) {
-            /* Request 3: oversized fwrite (>64 KiB) triggering get_in_bufs2 */
             CHECK(in0[0] == 102 && (int32_t)in0[1] == 0);
             static uint8_t big_data[M15_INIT_RPC_BUF_SZ + 64];
             memset(big_data, 0x42, sizeof(big_data));
-            uint32_t p0[2] = { 1U /* handle 1 */, sizeof(big_data) };
+            uint32_t p0[2] = { 1U, sizeof(big_data) };
             const void *ip[2] = { p0, big_data };
             uint32_t il[2] = { 8, sizeof(big_data) };
             uint32_t ol[1] = { 8 };
@@ -652,7 +993,6 @@ static int mock_invoke(void *ctx,
         if (st->step == 4) {
             CHECK(in0[0] == 103 && (int32_t)in0[1] == 0);
             st->got_big_write_reply = true;
-            /* Simulate timeout / SIGUSR1 wakeup -> EINTR */
             atomic_store(st->stop_flag, true);
             if (out_errno)
                 *out_errno = EINTR;
@@ -665,8 +1005,8 @@ static int mock_invoke(void *ctx,
 static void test_mock_listener_loop_and_shutdown(void)
 {
     g_tests_run++;
-    char ro_tmpl[] = "/tmp/m15-r3-loop-ro-XXXXXX";
-    char vol_tmpl[] = "/tmp/m15-r3-loop-vol-XXXXXX";
+    char ro_tmpl[] = "/tmp/m15-r4-loop-ro-XXXXXX";
+    char vol_tmpl[] = "/tmp/m15-r4-loop-vol-XXXXXX";
     char *ro_dir = mkdtemp(ro_tmpl);
     char *vol_dir = mkdtemp(vol_tmpl);
     CHECK(ro_dir && vol_dir);
@@ -697,8 +1037,7 @@ static void test_mock_listener_loop_and_shutdown(void)
     CHECK(dh == 0x5555U && dle == 0);
     CHECK(m15_adsp_default_listener_register(&lctx, dh, &ioe) == 0);
 
-    /* Run loop until graceful EINTR exit */
-    CHECK(m15_listener_loop(&lctx) == 0);
+    CHECK(m15_listener_loop(&lctx) == M15_LOOP_OK);
     CHECK(lctx.metrics.expired_retries == 1);
     CHECK(mst.got_open_std);
     CHECK(mst.got_get_in_bufs);
@@ -723,8 +1062,10 @@ int main(int argc, char **argv)
     if (real_sensors_dir)
         test_real_config_and_dry_run(real_sensors_dir);
     test_full_rpc_lifecycle();
+    test_r4_temp_json_replay_and_outcome4(real_sensors_dir);
     test_sandbox_security_and_limits();
+    test_r4_denial_dedup_and_storm_stop();
     test_mock_listener_loop_and_shutdown();
-    printf("ALL %d M15-T1-R3 OFFLINE TESTS PASSED\n", g_tests_run);
+    printf("ALL %d M15-T1-R4 OFFLINE TESTS PASSED\n", g_tests_run);
     return 0;
 }

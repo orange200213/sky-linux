@@ -1,11 +1,18 @@
 /*
- * M15-T1-R3 FastRPC Reverse-RPC Listener Protocol & Dispatcher.
+ * M15-T1-R4 FastRPC Reverse-RPC Listener Protocol & Dispatcher.
  *
  * Byte-verified against:
  *   - Mainline Linux #93 include/uapi/misc/fastrpc.h
  *   - qualcomm/fastrpc (BSD-3-Clause) protocol definitions
  *   - Offline device libraries: libadsprpc.so, libadsp_default_listener.so,
  *     libsns_registry_skel.so
+ *
+ * R4 additions:
+ *   - Deduplicated (op, path, rc, class, mode) error/denial table so repeated
+ *     denials never drown out new errors or exhaust log budgets.
+ *   - Clear separation of ALLOWLIST_ENOENT vs SANDBOX_DENY vs OS_ERR.
+ *   - In-process bounded denial-storm stop condition (no shell grep reliance)
+ *     with distinct abort reason and exit code (4).
  */
 #ifndef M15_FASTRPC_PROTO_H
 #define M15_FASTRPC_PROTO_H
@@ -19,24 +26,44 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define M15_STATIC_HANDLE_REMOTECTL  0U
-#define M15_STATIC_HANDLE_LISTENER   3U
+#define M15_STATIC_HANDLE_REMOTECTL      0U
+#define M15_STATIC_HANDLE_LISTENER       3U
 
-#define M15_HANDLE_APPS_STD          0x1001U
-#define M15_HANDLE_SNS_REGISTRY      0x1002U
+#define M15_HANDLE_APPS_STD              0x1001U
+#define M15_HANDLE_SNS_REGISTRY          0x1002U
 
-#define M15_MAX_RPC_ARGS             32U
-#define M15_INIT_RPC_BUF_SZ          (64U * 1024U)
-#define M15_MAX_RPC_BUF_SZ           (4U * 1024U * 1024U)
+#define M15_MAX_RPC_ARGS                 32U
+#define M15_INIT_RPC_BUF_SZ              (64U * 1024U)
+#define M15_MAX_RPC_BUF_SZ               (4U * 1024U * 1024U)
+
+#define M15_ERR_TABLE_CAP                64U
+#define M15_DEFAULT_MAX_SAME_DENIAL      32U
+#define M15_DEFAULT_MAX_TOTAL_DENIALS    128U
+
+/* Distinct process exit codes */
+#define M15_EXIT_OK                      0
+#define M15_EXIT_RUNTIME_ERR             1
+#define M15_EXIT_USAGE_OR_INIT           2
+#define M15_EXIT_DENIAL_STORM            4
+
+/* Distinct listener loop return codes */
+#define M15_LOOP_OK                      0
+#define M15_LOOP_IO_ERR                  -1
+#define M15_LOOP_DENIAL_STORM            -2
+
+enum m15_abort_reason {
+    M15_ABORT_NONE = 0,
+    M15_ABORT_DENIAL_STORM = 1
+};
 
 /* FastRPC scalar helpers */
 #define M15_SC_MAKE(method, in, out) \
     ((((uint32_t)(method) & 0x1fU) << 24) | (((uint32_t)(in) & 0xffU) << 16) | (((uint32_t)(out) & 0xffU) << 8))
-#define M15_SC_METHOD(sc)            (((uint32_t)(sc) >> 24) & 0x1fU)
-#define M15_SC_INBUFS(sc)            (((uint32_t)(sc) >> 16) & 0xffU)
-#define M15_SC_OUTBUFS(sc)           (((uint32_t)(sc) >> 8) & 0xffU)
-#define M15_SC_INHANDLES(sc)         (((uint32_t)(sc) >> 4) & 0x0fU)
-#define M15_SC_OUTHANDLES(sc)        ((uint32_t)(sc) & 0x0fU)
+#define M15_SC_METHOD(sc)                (((uint32_t)(sc) >> 24) & 0x1fU)
+#define M15_SC_INBUFS(sc)                (((uint32_t)(sc) >> 16) & 0xffU)
+#define M15_SC_OUTBUFS(sc)               (((uint32_t)(sc) >> 8) & 0xffU)
+#define M15_SC_INHANDLES(sc)             (((uint32_t)(sc) >> 4) & 0x0fU)
+#define M15_SC_OUTHANDLES(sc)            ((uint32_t)(sc) & 0x0fU)
 
 struct m15_rpc_buf {
     uint8_t *pv;
@@ -53,6 +80,18 @@ struct m15_fastrpc_transport {
                   int *out_errno);
 };
 
+struct m15_err_entry {
+    bool in_use;
+    enum m15_vfs_err_class err_class;
+    char op[24];
+    char path[M15_VFS_PATH_MAX];
+    char mode[8];
+    int rc;
+    uint64_t count;
+    double first_ms;
+    double last_ms;
+};
+
 struct m15_listener_metrics {
     uint64_t requests_total;
     uint64_t remotectl_calls;
@@ -63,6 +102,9 @@ struct m15_listener_metrics {
     uint64_t get_in_bufs_calls;
     uint64_t expired_retries;
     uint64_t bad_requests;
+    uint64_t policy_denials_total;
+    uint64_t allowlist_enoent_total;
+    uint64_t os_errors_total;
     uint64_t log_lines_emitted;
     uint64_t log_lines_suppressed;
     int      loop_exit_rc;
@@ -76,6 +118,17 @@ struct m15_listener_ctx {
     bool verbose;
     uint64_t start_ns;
     atomic_bool *stop_flag;
+    uint32_t max_same_denial;
+    uint32_t max_total_denials;
+    atomic_int abort_reason;
+    char storm_op[24];
+    char storm_path[M15_VFS_PATH_MAX];
+    char storm_mode[8];
+    int  storm_rc;
+    uint64_t storm_key_count;
+    struct m15_err_entry err_table[M15_ERR_TABLE_CAP];
+    uint32_t err_table_used;
+    uint64_t err_table_overflow;
     struct m15_listener_metrics metrics;
 };
 
@@ -87,8 +140,10 @@ int m15_kernel_invoke(void *ctx,
                       uint32_t n_args,
                       int *out_errno);
 
-/* Timing helper */
+/* Timing & error summary helpers */
 uint64_t m15_now_ns(void);
+const char *m15_err_class_str(enum m15_vfs_err_class c);
+void m15_listener_print_error_summary(const struct m15_listener_ctx *lctx, FILE *fp);
 
 /* sbuf pack/unpack helpers (exposed for unit testing) */
 int m15_sbuf_unpack_in(const uint8_t *in_buf,

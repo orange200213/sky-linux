@@ -1,11 +1,11 @@
-# M15-T1-R3 Standalone Sandboxed SSC FastRPC Listener Makefile
+# M15-T1-R4 Standalone Sandboxed SSC FastRPC Listener Makefile
 #
-# Builds host unit test, host CLI, and static AArch64 CLI into out/tmp/m15-t1-r3/
+# Builds host unit test, host CLI, and static AArch64 CLI into out/tmp/m15-t1-r4/
 # strictly against #93 mainline UAPI include/uapi/misc/fastrpc.h.
 
-OUT_DIR      ?= ../../out/tmp/m15-t1-r3
+OUT_DIR      ?= ../../out/tmp/m15-t1-r4
 UAPI_SRC     ?= /root/sky-build/linux-7.3-2d2255712702/include/uapi/misc/fastrpc.h
-UAPI_STAGE   ?= /tmp/m15-t1-r3-uapi
+UAPI_STAGE   ?= /tmp/m15-t1-r4-uapi
 
 CC_HOST      ?= gcc
 CC_AARCH64   ?= aarch64-linux-gnu-gcc

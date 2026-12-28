@@ -1,6 +1,6 @@
 # M15 · Redmi 12 5G 的传感器与屏幕方向
 
-2026-12-28 · Linux 7.3.0-sky #93，Debian arm64。**临时 DT 下 FastRPC 附着、listener 注册及配置读取通过。Registry 生成被 temp.json 白名单阻塞，运行中 accel 为空。** [T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [下一轮 R4](../workflow/briefs/M15-T1-r4-registry-temp.md)
+2026-12-28 · Linux 7.3.0-sky #93，Debian arm64。**临时 DT 下 Registry 已生成，ambient_light 已取得 SUID，未测照度。accel 与 mag 仍为空。** [T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [R4](../workflow/reviews/M15-T1-r4-review.md) · [下一轮 R5](../workflow/briefs/M15-T1-r5-accel-discovery.md)
 
 ## 1. 目标和优先级
 

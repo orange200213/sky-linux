@@ -1,10 +1,14 @@
 /*
- * M15-T1-R3 Strictly Sandboxed Virtual Filesystem for SSC FastRPC apps_std.
+ * M15-T1-R4 Strictly Sandboxed Virtual Filesystem for SSC FastRPC apps_std.
  *
  * Enforces an explicit path allowlist, lexical path normalization,
  * openat(..., O_NOFOLLOW) symlink rejection, read-only real sensor configs,
  * 7 in-memory read-only hardware identity files from R1 real measurements,
  * and private volatile RW confinement under /tmp/ or /run/.
+ *
+ * R4 narrow expansion: allows exact /mnt/vendor/persist/sensors/registry/temp.json
+ * (including normalized .../registry/../temp.json) mapped strictly to
+ * <volatile_dir>/temp.json, with one-way atomic rename to registry/<group>.
  */
 #ifndef M15_VFS_H
 #define M15_VFS_H
@@ -18,7 +22,7 @@
 #define M15_VFS_MAX_OPEN_DIRS       16
 #define M15_VFS_MAX_FILE_WRITE      (256U * 1024U)
 #define M15_VFS_MAX_TOTAL_WRITE     (8U * 1024U * 1024U)
-#define M15_VFS_MAX_CREATED_FILES   512U
+#define M15_VFS_MAX_CREATED_FILES   1024U
 
 /* Qualcomm AEE error codes matching libadsprpc.so */
 #define M15_AEE_SUCCESS             0
@@ -63,8 +67,18 @@ enum m15_vfs_path_kind {
     M15_VFS_VIRT_RO_FILE,
     M15_VFS_RO_FILE,
     M15_VFS_RO_DIR,
-    M15_VFS_RW_FILE,
+    M15_VFS_RW_VERSION_FILE,
+    M15_VFS_RW_TEMP_FILE,
+    M15_VFS_RW_GROUP_FILE,
     M15_VFS_RW_DIR
+};
+
+/* Distinguishes normal startup ENOENT on allowlisted paths vs sandbox policy denials */
+enum m15_vfs_err_class {
+    M15_ERR_NONE = 0,
+    M15_ERR_ALLOWLIST_ENOENT,
+    M15_ERR_SANDBOX_DENY,
+    M15_ERR_OS_ERR
 };
 
 struct m15_vfs_stats {
@@ -73,6 +87,9 @@ struct m15_vfs_stats {
     uint64_t opens_ro_cfg;
     uint64_t opens_virt_id;
     uint64_t opens_rw;
+    uint64_t opens_rw_version;
+    uint64_t opens_rw_temp;
+    uint64_t opens_rw_group;
     uint64_t opens_denied;
     uint64_t reads;
     uint64_t writes;
@@ -82,8 +99,37 @@ struct m15_vfs_stats {
     uint64_t stats_ok;
     uint64_t dirs_opened;
     uint64_t renames_ok;
+    uint64_t temp_to_group_renames;
     uint64_t removes_ok;
     uint64_t denials_total;
+    uint64_t allowlisted_enoent_total;
+};
+
+/* End-state inspection of volatile dir via confined dirfds (content-free) */
+struct m15_vfs_final_state {
+    bool     inspected_ok;
+    bool     version_present;
+    uint64_t version_size;
+    bool     temp_present;
+    uint64_t temp_size;
+    uint32_t final_nonempty_group_files;
+    uint32_t final_empty_group_files;
+    uint32_t final_symlink_skipped;
+    uint64_t final_group_bytes_total;
+    /* Key Redmi 12 5G (sky) group presence (regular non-symlink, size > 0) */
+    bool     has_bma4_platform_cfg;
+    bool     has_bma4_accel_cfg;
+    bool     has_lis2hh12_platform_cfg;
+    bool     has_bu27030_platform_cfg;
+    bool     has_qmc630x_platform_cfg;
+    bool     has_mmc56x3x_platform_cfg;
+    bool     has_default_accel;
+    bool     has_sensors_registry;
+    uint32_t key_groups_present;
+    uint32_t key_groups_total;
+    bool     outcome4_groups_pass;
+    /* 0 = NONE, 1 = PARTIAL, 2 = PASS (never equivalent to hardware SUID) */
+    int      key_groups_status;
 };
 
 struct m15_vfs_file_slot;
@@ -98,6 +144,7 @@ struct m15_vfs {
     size_t max_file_write;
     size_t max_total_write;
     uint32_t max_created_files;
+    enum m15_vfs_err_class last_err_class;
     struct m15_vfs_stats stats;
     struct m15_vfs_file_slot *files;
     struct m15_vfs_dir_slot  *dirs;
@@ -137,6 +184,10 @@ int m15_vfs_dry_run_check(struct m15_vfs *vfs,
                           struct m15_dry_run_report *rep,
                           char *errbuf,
                           size_t errbuf_len);
+
+/* Confined dirfd final-state inspection for Outcome 4 (never reads content) */
+int m15_vfs_inspect_final_state(const struct m15_vfs *vfs,
+                                struct m15_vfs_final_state *out);
 
 /* Sandboxed apps_std operations (return 0 or positive errno / AEE error) */
 int m15_vfs_fopen(struct m15_vfs *vfs, const char *path, const char *mode,
