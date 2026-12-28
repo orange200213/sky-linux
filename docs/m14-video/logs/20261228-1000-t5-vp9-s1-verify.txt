@@ -1,0 +1,123 @@
+== 1. formats / ctrls / v4l2test ==
+ioctl: VIDIOC_ENUM_FMT
+	Type: Video Output Multiplanar
+
+	[0]: 'H264' (H.264, compressed, dyn-resolution)
+	[1]: 'VP90' (VP9, compressed, dyn-resolution)
+--- v4l2test ---
+V4L2_SPLANE
+FALSE
+V4L2_MPLANE
+TRUE
+V4L2_CAPTURE_FMTS
+ NV12
+V4L2_OUTPUT_FMTS
+ H264 VP90
+V4L2_SUPPORTED
+TRUE
+--- vp9 ctrls ---
+                    vp9_profile 0x00990b00 (menu)   : min=0 max=0 default=0 value=0 (0) flags=volatile, has-min-max
+				0: 0
+                      vp9_level 0x00990b01 (menu)   : min=0 max=8 default=0 value=0 (1) flags=volatile, has-min-max
+				0: 1
+				1: 1.1
+				2: 2
+				3: 2.1
+				4: 3
+				5: 3.1
+== 2. generate VP9 320x256 single-frame IVF + ref NV12 ==
+-rw-r--r-- 1 root root   6400 Dec 28 01:00 clip_320x256_kf1.ivf
+-rw-r--r-- 1 root root 122880 Dec 28 01:00 clip_320x256_kf1.ref.nv12
+== 3. run venus-vp9 (trace_probe=1) ==
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 vis=320x256
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each)
+[pass 1] decoded=1/1 out_done=1 eos_ev=1 matched=1 mismatches=0 elapsed=41ms
+PASS codec=vp9 res=320x256 frames=1/1 pass=1/1 sha256_match=1/1
+VP9_RC=0
+--- dmesg trace key lines ---
+[   40.604036] qcom-venus-decoder aa00000.video-codec:video-decoder: open by venus-vp9[1118]
+[   40.606163] qcom-venus aa00000.video-codec: T2r6 vcodec0 ON hwmode=0 pwr_stat=0x3 pwr_ctrl=0x0 clk_cfg=0x3
+[   40.606594] qcom-venus aa00000.video-codec: T2r6 preset 0xb0080 0x3 -> 0x0
+[   40.608694] qcom-venus aa00000.video-codec: T2r6 resume gen2 dbg=0 pwr=0
+[   40.608749] qcom-venus aa00000.video-codec: T2r6 pm_get ret=0 dec_active=1 core_active=1
+[   40.608752] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.608780] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.608784] qcom-venus aa00000.video-codec: T2r5 OPEN sid=40000001 VP9 320x256
+[   40.608797] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.608815] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.611577] qcom-venus aa00000.video-codec: T2r5 SCRATCH_VP9 sid=40000001 persist=9268992 bin=5652480 line=80128
+[   40.613610] qcom-venus aa00000.video-codec: T2r5 START sid=40000001 port=1 scratch=3
+[   40.614126] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.614144] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.614161] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.614178] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.614195] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.614212] qcom-venus aa00000.video-codec: T2r6 FWDBG lvl=0x1 
+[   40.618259] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000001 coded=320x256 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[   40.618327] qcom-venus aa00000.video-codec: T2r6 PSC done sid=40000001 ret=0
+[   40.620365] qcom-venus aa00000.video-codec: T2r5 START sid=40000001 port=2 scratch=3
+[   40.622549] qcom-venus aa00000.video-codec: T2r5 DPB count=11 bytes=352256
+[   40.622878] qcom-venus aa00000.video-codec: T2r5 DRAIN sid=40000001
+[   40.633394] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000001 type=2 index=0 used=0 flags=0x0
+[   40.641204] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000001 type=1 index=0 used=0 flags=0x0
+[   40.642203] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000001 type=2 index=0 used=147456 flags=0x0
+[   40.647490] qcom-venus aa00000.video-codec: T2r5 DONE sid=40000001 type=2 index=1 used=0 flags=0x10000000
+[   40.647592] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=9 gen2=1
+[   40.647607] qcom-venus aa00000.video-codec: T2r6 gen2_release enter sid=40000001 out=1 cap=1
+[   40.647618] qcom-venus aa00000.video-codec: T2r6 close enter sid=40000001 started=0x6 allocated=14
+[   40.647629] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000001 hdr=75 id=80 op=0x1000006 port=1
+[   40.647659] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000001 id=80 op=0x1000006 ret=0
+[   40.648790] qcom-venus aa00000.video-codec: T2r5 STOP sid=40000001 port=1 ret=0
+[   40.648805] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000001 hdr=76 id=81 op=0x1000006 port=2
+[   40.648818] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000001 id=81 op=0x1000006 ret=0
+[   40.656598] qcom-venus aa00000.video-codec: T2r5 STOP sid=40000001 port=2 ret=0
+[   40.656615] qcom-venus aa00000.video-codec: T2r6 write pre sid=0x40000001 hdr=77 id=82 op=0x1000004 port=0
+[   40.656630] qcom-venus aa00000.video-codec: T2r6 write post sid=0x40000001 id=82 op=0x1000004 ret=0
+[   40.661338] qcom-venus aa00000.video-codec: T2r5 CLOSE sid=40000001 port=0 ret=0
+[   40.661362] qcom-venus aa00000.video-codec: T2r6 close after sync_irq ret=0 sys_err=0
+[   40.663452] qcom-venus aa00000.video-codec: T2r6 close exit
+[   40.663800] qcom-venus aa00000.video-codec: T2r6 pm_put auto=1 ret=0 dec_active=1 core_active=1
+[   40.663815] qcom-venus aa00000.video-codec: T2r6 gen2_release exit
+[   40.663826] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=9
+[   40.663871] qcom-venus aa00000.video-codec: T2r6 stop_streaming enter type=10 gen2=0
+[   40.663882] qcom-venus aa00000.video-codec: T2r6 stop_streaming exit type=10
+[   40.664514] qcom-venus aa00000.video-codec: T2r6 vdec_close enter gen2=0
+[   40.665552] qcom-venus aa00000.video-codec: T2r6 vdec_close exit
+--- dmesg error-ish counts ---
+session error: 0  out of range: 0  insufficient: 0  sys_error: 0
+== 4. run venus-vp9 again (trace_probe=0) ==
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384 scanlines=256 vis=320x256
+[pass 1] OUTPUT=4 bufs CAPTURE=12 bufs (147456 B each)
+[pass 1] decoded=1/1 out_done=1 eos_ev=1 matched=1 mismatches=0 elapsed=37ms
+PASS codec=vp9 res=320x256 frames=1/1 pass=1/1 sha256_match=1/1
+VP9_RC2=0
+T2r lines with trace off: 0  total new dmesg lines: 0
+== 5. H.264 regression: venus-multiframe 3-pass ==
+[pass 1] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 1] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 1] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=167ms
+probe-only open/QUERYCAP/close ok (driver=qcom-venus)
+[pass 2] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 2] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 2] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=168ms
+sleeping 3s to exercise runtime suspend -> cold resume...
+[pass 3] SOURCE_CHANGE NV12 320x256 stride=384
+[pass 3] OUTPUT=4 bufs CAPTURE=8 bufs (147456 B each)
+[pass 3] decoded=24/24 out_done=24 cap_reused=22 eos_ev=1 mismatches=0 elapsed=171ms
+PASS multiframe 24 frames x3 runs differing bytes=0
+MF_RC=0
+== 6. H.264 regression: m14-play-h264.sh test ==
+=== Generating synthetic H.264 8-bit baseline clips in /tmp/m14-h264 ===
+--- Testing /tmp/m14-h264/test_640x360.mp4 via ffmpeg h264_v4l2m2m ---
+PASS ffmpeg h264_v4l2m2m bit-exact: /tmp/m14-h264/test_640x360.mp4 (60 frames)
+--- Testing /tmp/m14-h264/test_640x360.mp4 via GStreamer v4l2h264dec ---
+PASS gst v4l2h264dec: /tmp/m14-h264/test_640x360.mp4 (raw NV12 dumped to /tmp/m14-h264/test_640x360.gst.nv12)
+--- Testing /tmp/m14-h264/test_1280x720.mp4 via ffmpeg h264_v4l2m2m ---
+PASS ffmpeg h264_v4l2m2m bit-exact: /tmp/m14-h264/test_1280x720.mp4 (60 frames)
+--- Testing /tmp/m14-h264/test_1280x720.mp4 via GStreamer v4l2h264dec ---
+PASS gst v4l2h264dec: /tmp/m14-h264/test_1280x720.mp4 (raw NV12 dumped to /tmp/m14-h264/test_1280x720.gst.nv12)
+=== All T3 H.264 8-bit CLI checks passed ===
+PLAY_RC=0
+== 7. final dmesg check (trace off) ==
+T2r lines total: 0
+== done ==

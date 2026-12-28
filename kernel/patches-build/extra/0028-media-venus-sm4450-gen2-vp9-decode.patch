@@ -1,0 +1,413 @@
+From: SM4450 Venus Gen2 <dev@localhost>
+Subject: [PATCH] media: venus: sm4450: add Gen2 VP9 Profile 0 (8-bit) decode support
+
+Enable VP9 Profile 0 (8-bit 4:2:0, linear NV12 output) hardware decoding
+on the SM4450 AR50-Lite HFI Gen2 backend (firmware video-firmware.2.6):
+
+- vdec.c: allow V4L2_PIX_FMT_VP9 in vdec_supported() for Gen2 and sync
+  inst->hfi_codec on OUTPUT S_FMT so caps/events reflect VP9 while
+  preserving H.264 default on open.
+- vdec_ctrls.c: on Gen2 only, restrict V4L2_CID_MPEG_VIDEO_VP9_PROFILE
+  to PROFILE_0 and V4L2_CID_MPEG_VIDEO_VP9_LEVEL to LEVEL_5_0, and avoid
+  calling legacy venus_helper_get_profile_level() for VP9 volatile reads.
+  This lets rpi-ffmpeg check_profile() fall back cleanly to software on
+  10-bit Profile 2 streams before STREAMON.
+- hfi_gen2_dec.c:
+  * Accept HFI_VIDEO_CODEC_VP9 (0x4000) in venus_gen2_dec_open() and map
+    it to HFI Gen2 PROP_CODEC enum 5 (HFI_CODEC_DECODE_VP9) with initial
+    count=9, profile=PROFILE_0, level=LEVEL_5_0, bit_depth=0x00080008.
+  * Allocate VP9 internal buffers per Ravelin/Iris formulas: fixed
+    BUF_PERSIST (9,268,992 B including embedded COMV/prob tables) plus
+    BUF_BIN and BUF_LINE only (no BUF_COMV or BUF_NON_COMV).
+  * Subscribe and configure the 6 VP9 PSC properties (RESOLUTION, CROP,
+    BIT_DEPTH, MIN_COUNT, PROFILE, LEVEL), omitting H.264-only CODED,
+    POC, and SIGNAL properties.
+  * Parse PROP_BIT_DEPTH (0x0300010f) in decode_reply() and enforce
+    8-bit Profile 0 in settings_change(), returning -EOPNOTSUPP for
+    unsupported VP9 profiles/bit depths.
+
+Legacy HFI 1xx/4xx paths and existing Gen2 H.264 decode behavior are
+unchanged.
+---
+--- a/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
++++ b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+@@ -1,5 +1,5 @@
+ // SPDX-License-Identifier: GPL-2.0-only
+-/* SM4450 AR50-Lite HFI Gen2 stateful H.264 decoder. */
++/* SM4450 AR50-Lite HFI Gen2 stateful H.264 / VP9 decoder. */
+ #include <linux/dma-mapping.h>
+ #include <linux/interrupt.h>
+ #include <linux/slab.h>
+@@ -28,6 +28,7 @@
+ #define PROP_PROFILE		0x03000107
+ #define PROP_LEVEL		0x03000108
+ #define PROP_STAGE		0x0300010a
++#define PROP_BIT_DEPTH		0x0300010f
+ #define PROP_CODED		0x03000120
+ #define PROP_MAX_COUNT		0x03000123
+ #define PROP_MIN_COUNT		0x03000124
+@@ -71,6 +72,15 @@
+ #define PAY_PACK32		10
+ #define PAY_ARRAY		11
+ #define PAY_PACK64		13
++#define CODEC_DEC_AVC		1
++#define CODEC_DEC_VP9		5
++#define BIT_DEPTH_8		((8U << 16) | 8U)
++#define VP9_BIN_THRESHOLD	(1280U * 736U)
++#define VP9_COMV_SIZE		((((8192U + 63U) >> 6) * ((4320U + 63U) >> 6)) * 8U * 8U * 2U * 8U)
++#define VP9_PERSIST_SIZE	(ALIGN(36U * 3840U, 256U) + ALIGN(VP9_COMV_SIZE, 256U) + \
++				 ALIGN(34U, 256U) + ALIGN(3U * 128U, 256U) + \
++				 ALIGN(32U * ALIGN(32U * 4U * 4U, 32U), 256U) + \
++				 ALIGN(32U * 6144U, 256U) + 4096U)
+ #define MAX_DPB			18
+ 
+ struct gen2_buffer {
+@@ -107,12 +117,14 @@
+ 	u32 waiting;
+ 	u32 wait_port;
+ 	int result;
++	u32 codec;
+ 	u32 width;
+ 	u32 height;
+ 	u32 crop[2];
+ 	u32 count;
+ 	u32 profile;
+ 	u32 level;
++	u32 bit_depth;
+ 	u32 poc;
+ 	u32 signal;
+ 	bool changed;
+@@ -122,8 +134,15 @@
+ 	unsigned int rx_count;
+ };
+ 
++static_assert(VP9_PERSIST_SIZE == 9268992U);
++
+ static atomic_t next_sid = ATOMIC_INIT(0);
+ 
++static inline bool is_vp9(const struct venus_gen2_dec *dec)
++{
++	return dec->codec == HFI_VIDEO_CODEC_VP9;
++}
++
+ static int send_cmd(struct venus_inst *inst, u32 type, u32 port, u32 payload,
+ 		    const void *data, size_t len)
+ {
+@@ -210,7 +229,7 @@
+ /* AR50-Lite H264D, one pipe. Reserve COMV for the largest AVC DPB at
+  * the negotiated size, so the first settings change needs no replacement.
+  */
+-static int scratch(struct venus_inst *inst)
++static int scratch_avc(struct venus_inst *inst)
+ {
+ 	struct venus_gen2_dec *dec = inst->gen2;
+ 	u32 w = dec->width / 16, h = dec->height / 16;
+@@ -237,37 +256,92 @@
+ 	return ret;
+ }
+ 
++static int scratch_vp9(struct venus_inst *inst)
++{
++	struct venus_gen2_dec *dec = inst->gen2;
++	u32 w = dec->width, h = dec->height;
++	u32 yuv = ALIGN(w, 16) * ALIGN(h, 16) * 3 / 2;
++	u32 base = max_t(u32, yuv, (VP9_BIN_THRESHOLD * 3) >> 1);
++	u32 bin = ALIGN(base, 256) + ALIGN(base * 3, 256);
++	u32 w8_64 = ALIGN(ALIGN(w, 8), 64);
++	u32 fe_l = max3(((h + 15) >> 4) * 64, ((h + 31) >> 5) * 64,
++			((h + 63) >> 6) * 64);
++	u32 se_l = max3(((h + 15) >> 4) * 16, ((h + 31) >> 5) * 16,
++			((h + 63) >> 6) * 16);
++	u32 vsp_t = ((w8_64 >> 6) * 64 * 8) + 256;
++	u32 fe_tc = (ALIGN(w, 64) + 8) * 10 * 2;
++	u32 recon = ALIGN((ALIGN(h, 8) / 2) * 64, 32);
++	u32 se_t = ((w + 15) >> 4) * 64;
++	u32 pe_t = (w8_64 >> 6) * 176;
++	u32 fe_td = (w8_64 + 8) * 10 * 2;
++	u32 qp = DIV_ROUND_UP(w, 64) * DIV_ROUND_UP(h, 64) * 128;
++	u32 top = max_t(u32, ALIGN(ALIGN(w, 32) / 32 * 256, 256) + 31 * 256,
++			32 * ALIGN(h, 8));
++	u32 llb = ALIGN((ALIGN(h, 8) / 2) * 64, 32);
++	u32 line = ALIGN(fe_l, 256) + ALIGN(se_l, 256) + ALIGN(vsp_t, 256) +
++		   ALIGN(fe_tc, 256) + 2 * ALIGN(recon, 256) +
++		   ALIGN(se_t, 256) + ALIGN(pe_t, 256) + ALIGN(fe_td, 256) +
++		   ALIGN(qp, 256) + top * 2 + llb * 2 + 4096;
++	int ret;
++
++	if (venus_trace_enabled(inst->core))
++		dev_info(inst->core->dev,
++			 "T2r5 SCRATCH_VP9 sid=%x persist=%u bin=%u line=%u\n",
++			 inst->gen2_id, VP9_PERSIST_SIZE, bin, line);
++	/* VP9 embeds COMV in BUF_PERSIST and uses only BIN + LINE on PORT_BS. */
++	ret = internal(inst, BUF_BIN, 0, bin);
++	if (!ret)
++		ret = internal(inst, BUF_LINE, 0, line);
++	return ret;
++}
++
++static int scratch(struct venus_inst *inst)
++{
++	return is_vp9(inst->gen2) ? scratch_vp9(inst) : scratch_avc(inst);
++}
++
+ static int subscribe(struct venus_inst *inst, u32 port)
+ {
+-	static const u32 change[] = {
++	static const u32 change_avc[] = {
+ 		1, PROP_RESOLUTION, PROP_CROP, PROP_CODED, PROP_MIN_COUNT,
+ 		PROP_POC, PROP_PROFILE, PROP_LEVEL, PROP_SIGNAL,
+ 	};
++	static const u32 change_vp9[] = {
++		1, PROP_RESOLUTION, PROP_CROP, PROP_BIT_DEPTH,
++		PROP_MIN_COUNT, PROP_PROFILE, PROP_LEVEL,
++	};
+ 	static const u32 input[] = { 2, PROP_NO_OUTPUT, PROP_SUBFRAME };
+ 	static const u32 output[] = { 2, PROP_PICTURE };
+ 	struct venus_gen2_dec *dec = inst->gen2;
+ 	/* Force the initial input settings change even for an exact S_FMT. */
+ 	u32 initial_crop[] = { 0x10001, 0x10001 };
+ 	u32 kind = port == PORT_BS ? PAY_ENUM : PAY_U32;
++	bool vp9 = is_vp9(dec);
+ 	int ret;
+ 
+-	ret = send_cmd(inst, CMD_SUBSCRIBE, port, PAY_ARRAY, change, sizeof(change));
++	ret = send_cmd(inst, CMD_SUBSCRIBE, port, PAY_ARRAY,
++		       vp9 ? change_vp9 : change_avc,
++		       vp9 ? sizeof(change_vp9) : sizeof(change_avc));
+ 	if (!ret)
+ 		ret = prop(inst, PROP_RESOLUTION, port, PAY_U32, dec->width << 16 | dec->height);
+ 	if (!ret)
+ 		ret = send_cmd(inst, PROP_CROP, port, PAY_PACK64,
+ 			       port == PORT_BS ? initial_crop : dec->crop, sizeof(dec->crop));
+-	if (!ret)
+-		ret = prop(inst, PROP_CODED, port, PAY_U32, 1);
++	if (!ret) {
++		if (vp9)
++			ret = prop(inst, PROP_BIT_DEPTH, port, PAY_U32, dec->bit_depth);
++		else
++			ret = prop(inst, PROP_CODED, port, PAY_U32, 1);
++	}
+ 	if (!ret)
+ 		ret = prop(inst, PROP_MIN_COUNT, port, PAY_U32, dec->count);
+-	if (!ret)
++	if (!ret && !vp9)
+ 		ret = prop(inst, PROP_POC, port, PAY_U32, dec->poc);
+ 	if (!ret)
+ 		ret = prop(inst, PROP_PROFILE, port, kind, dec->profile);
+ 	if (!ret)
+ 		ret = prop(inst, PROP_LEVEL, port, kind, dec->level);
+-	if (!ret)
++	if (!ret && !vp9)
+ 		ret = prop(inst, PROP_SIGNAL, port, port == PORT_BS ? PAY_PACK32 : PAY_U32,
+ 			   dec->signal);
+ 	if (ret)
+@@ -281,24 +355,34 @@
+ int venus_gen2_dec_open(struct venus_inst *inst, u32 codec)
+ {
+ 	struct venus_gen2_dec *dec;
++	bool vp9 = codec == HFI_VIDEO_CODEC_VP9;
+ 	u32 sid;
+ 	int ret;
+ 
+-	if (inst->session_type != VIDC_SESSION_TYPE_DEC || codec != HFI_VIDEO_CODEC_H264)
++	if (inst->session_type != VIDC_SESSION_TYPE_DEC ||
++	    (codec != HFI_VIDEO_CODEC_H264 && !vp9))
+ 		return -EOPNOTSUPP;
+ 	if (inst->gen2)
+ 		return -EBUSY;
+ 	dec = kzalloc_obj(*dec);
+ 	if (!dec)
+ 		return -ENOMEM;
++	dec->codec = codec;
+ 	dec->width = ALIGN(inst->out_width, 16);
+ 	dec->height = ALIGN(inst->out_height, 16);
+ 	if (dec->width * dec->height > 8160 * 256) {
+ 		kfree(dec);
+ 		return -EINVAL;
+ 	}
+-	dec->count = 4;
+-	dec->level = 11;
++	dec->bit_depth = BIT_DEPTH_8;
++	if (vp9) {
++		dec->count = 9;
++		dec->profile = V4L2_MPEG_VIDEO_VP9_PROFILE_0;
++		dec->level = V4L2_MPEG_VIDEO_VP9_LEVEL_5_0;
++	} else {
++		dec->count = 4;
++		dec->level = 11;
++	}
+ 	inst->gen2 = dec;
+ 	sid = atomic_inc_return(&next_sid) & (GEN2_DEC_SID - 1);
+ 	if (!sid)
+@@ -309,11 +393,12 @@
+ 	inst->error = 0;
+ 
+ 	if (venus_trace_enabled(inst->core))
+-		dev_info(inst->core->dev, "T2r5 OPEN sid=%x AVC %ux%u\n",
+-			 sid, dec->width, dec->height);
++		dev_info(inst->core->dev, "T2r5 OPEN sid=%x %s %ux%u\n",
++			 sid, vp9 ? "VP9" : "AVC", dec->width, dec->height);
+ 	ret = send_cmd(inst, CMD_OPEN, 0, PAY_U32, &sid, sizeof(sid));
+ 	if (!ret)
+-		ret = prop(inst, PROP_CODEC, 0, PAY_ENUM, 1);
++		ret = prop(inst, PROP_CODEC, 0, PAY_ENUM,
++			   vp9 ? CODEC_DEC_VP9 : CODEC_DEC_AVC);
+ 	if (!ret)
+ 		ret = prop(inst, PROP_SECURE, 0, PAY_U32, 0);
+ 	if (!ret)
+@@ -331,9 +416,11 @@
+ 
+ static int start_input(struct venus_inst *inst)
+ {
++	struct venus_gen2_dec *dec = inst->gen2;
+ 	int ret;
+ 
+-	ret = internal(inst, BUF_PERSIST, 0, 288 * 512);
++	ret = internal(inst, BUF_PERSIST, 0,
++		       is_vp9(dec) ? VP9_PERSIST_SIZE : 288 * 512);
+ 	if (!ret)
+ 		ret = set_stage(inst);
+ 	if (!ret)
+@@ -576,8 +663,19 @@
+ 	int ret;
+ 
+ 	if (venus_trace_enabled(inst->core))
+-		dev_info(inst->core->dev, "T2r5 PSC sid=%x coded=%ux%u crop=%u,%u,%u,%u min=%u\n",
+-			 inst->gen2_id, ev.width, ev.height, left, top, right, bottom, dec->count);
++		dev_info(inst->core->dev,
++			 "T2r5 PSC sid=%x coded=%ux%u crop=%u,%u,%u,%u min=%u prof=%u lvl=%u bd=%#x\n",
++			 inst->gen2_id, ev.width, ev.height, left, top, right, bottom,
++			 dec->count, dec->profile, dec->level, dec->bit_depth);
++
++	if (is_vp9(dec) &&
++	    (dec->profile != V4L2_MPEG_VIDEO_VP9_PROFILE_0 ||
++	     dec->bit_depth != BIT_DEPTH_8)) {
++		dev_warn_ratelimited(inst->core->dev,
++				     "venus gen2 VP9 unsupported sid=%x prof=%u bd=%#x\n",
++				     inst->gen2_id, dec->profile, dec->bit_depth);
++		return -EOPNOTSUPP;
++	}
+ 
+ 	/* The initial scratch allocation covers this coded resolution only. */
+ 	if (dec->changed || !dec->count || dec->count > MAX_DPB ||
+@@ -772,6 +870,9 @@
+ 				return -EBADMSG;
+ 			memcpy(dec->crop, data, sizeof(dec->crop));
+ 			break;
++		case PROP_BIT_DEPTH:
++			dec->bit_depth = data[0];
++			break;
+ 		case PROP_CODED:
+ 			if (!(data[0] & BIT(0)))
+ 				return -EOPNOTSUPP;
+--- a/drivers/media/platform/qcom/venus/vdec.c
++++ b/drivers/media/platform/qcom/venus/vdec.c
+@@ -117,7 +117,9 @@
+ {
+ 	if (!inst->core->res->hfi_gen2)
+ 		return true;
+-	return fmt->pixfmt == V4L2_PIX_FMT_H264 || fmt->pixfmt == V4L2_PIX_FMT_NV12;
++	return fmt->pixfmt == V4L2_PIX_FMT_H264 ||
++	       fmt->pixfmt == V4L2_PIX_FMT_VP9 ||
++	       fmt->pixfmt == V4L2_PIX_FMT_NV12;
+ }
+ 
+ static const struct venus_format *
+@@ -424,9 +426,13 @@
+ 	inst->crop.width = inst->width;
+ 	inst->crop.height = inst->height;
+ 
+-	if (f->type == V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE)
++	if (f->type == V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE) {
+ 		inst->fmt_out = fmt;
+-	else if (f->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE) {
++		if (inst->core->res->hfi_gen2)
++			inst->hfi_codec = fmt->pixfmt == V4L2_PIX_FMT_VP9 ?
++					  HFI_VIDEO_CODEC_VP9 :
++					  HFI_VIDEO_CODEC_H264;
++	} else if (f->type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE) {
+ 		inst->fmt_cap = fmt;
+ 		inst->output2_buf_size =
+ 			venus_helper_get_framesz(pixfmt_cap, orig_pixmp.width, orig_pixmp.height);
+--- a/drivers/media/platform/qcom/venus/vdec_ctrls.c
++++ b/drivers/media/platform/qcom/venus/vdec_ctrls.c
+@@ -56,18 +56,28 @@
+ 	int ret;
+ 
+ 	switch (ctrl->id) {
++	case V4L2_CID_MPEG_VIDEO_VP9_PROFILE:
++		if (inst->core->res->hfi_gen2) {
++			ctrl->val = V4L2_MPEG_VIDEO_VP9_PROFILE_0;
++			break;
++		}
++		fallthrough;
+ 	case V4L2_CID_MPEG_VIDEO_H264_PROFILE:
+ 	case V4L2_CID_MPEG_VIDEO_MPEG4_PROFILE:
+ 	case V4L2_CID_MPEG_VIDEO_VP8_PROFILE:
+-	case V4L2_CID_MPEG_VIDEO_VP9_PROFILE:
+ 		ret = venus_helper_get_profile_level(inst, &profile, &level);
+ 		if (!ret)
+ 			ctr->profile = profile;
+ 		ctrl->val = ctr->profile;
+ 		break;
++	case V4L2_CID_MPEG_VIDEO_VP9_LEVEL:
++		if (inst->core->res->hfi_gen2) {
++			ctrl->val = ctr->level;
++			break;
++		}
++		fallthrough;
+ 	case V4L2_CID_MPEG_VIDEO_H264_LEVEL:
+ 	case V4L2_CID_MPEG_VIDEO_MPEG4_LEVEL:
+-	case V4L2_CID_MPEG_VIDEO_VP9_LEVEL:
+ 		ret = venus_helper_get_profile_level(inst, &profile, &level);
+ 		if (!ret)
+ 			ctr->level = level;
+@@ -149,19 +159,35 @@
+ 	if (ctrl)
+ 		ctrl->flags |= V4L2_CTRL_FLAG_VOLATILE;
+ 
+-	ctrl = v4l2_ctrl_new_std_menu(&inst->ctrl_handler, &vdec_ctrl_ops,
+-				      V4L2_CID_MPEG_VIDEO_VP9_PROFILE,
+-				      V4L2_MPEG_VIDEO_VP9_PROFILE_3,
+-				      0, V4L2_MPEG_VIDEO_VP9_PROFILE_0);
+-	if (ctrl)
+-		ctrl->flags |= V4L2_CTRL_FLAG_VOLATILE;
+-
+-	ctrl = v4l2_ctrl_new_std_menu(&inst->ctrl_handler, &vdec_ctrl_ops,
+-				      V4L2_CID_MPEG_VIDEO_VP9_LEVEL,
+-				      V4L2_MPEG_VIDEO_VP9_LEVEL_6_2,
+-				      0, V4L2_MPEG_VIDEO_VP9_LEVEL_1_0);
+-	if (ctrl)
+-		ctrl->flags |= V4L2_CTRL_FLAG_VOLATILE;
++	if (inst->core->res->hfi_gen2) {
++		ctrl = v4l2_ctrl_new_std_menu(&inst->ctrl_handler, &vdec_ctrl_ops,
++					      V4L2_CID_MPEG_VIDEO_VP9_PROFILE,
++					      V4L2_MPEG_VIDEO_VP9_PROFILE_0,
++					      0, V4L2_MPEG_VIDEO_VP9_PROFILE_0);
++		if (ctrl)
++			ctrl->flags |= V4L2_CTRL_FLAG_VOLATILE;
++
++		ctrl = v4l2_ctrl_new_std_menu(&inst->ctrl_handler, &vdec_ctrl_ops,
++					      V4L2_CID_MPEG_VIDEO_VP9_LEVEL,
++					      V4L2_MPEG_VIDEO_VP9_LEVEL_5_0,
++					      0, V4L2_MPEG_VIDEO_VP9_LEVEL_1_0);
++		if (ctrl)
++			ctrl->flags |= V4L2_CTRL_FLAG_VOLATILE;
++	} else {
++		ctrl = v4l2_ctrl_new_std_menu(&inst->ctrl_handler, &vdec_ctrl_ops,
++					      V4L2_CID_MPEG_VIDEO_VP9_PROFILE,
++					      V4L2_MPEG_VIDEO_VP9_PROFILE_3,
++					      0, V4L2_MPEG_VIDEO_VP9_PROFILE_0);
++		if (ctrl)
++			ctrl->flags |= V4L2_CTRL_FLAG_VOLATILE;
++
++		ctrl = v4l2_ctrl_new_std_menu(&inst->ctrl_handler, &vdec_ctrl_ops,
++					      V4L2_CID_MPEG_VIDEO_VP9_LEVEL,
++					      V4L2_MPEG_VIDEO_VP9_LEVEL_6_2,
++					      0, V4L2_MPEG_VIDEO_VP9_LEVEL_1_0);
++		if (ctrl)
++			ctrl->flags |= V4L2_CTRL_FLAG_VOLATILE;
++	}
+ 
+ 	v4l2_ctrl_new_std(&inst->ctrl_handler, &vdec_ctrl_ops,
+ 		V4L2_CID_MPEG_VIDEO_DECODER_MPEG4_DEBLOCK_FILTER, 0, 1, 1, 0);

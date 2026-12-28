@@ -1,5 +1,8 @@
 # M14 视频硬件解码（Venus / HFI Gen2）现状交接
 
+> **2026-12-28 10:1x 更新（VP9 阶段 1，0028）**：**VP9 Profile 0 单帧硬解通过**——`v4l2test` 见 `V4L2_OUTPUT_FMTS: H264 VP90`、`vp9_profile` 仅 Profile 0；`venus-vp9` 320×256 单帧 `PASS codec=vp9 res=320x256 frames=1/1 pass=1/1 sha256_match=1/1`；trace：`T2r5 OPEN VP9 320x256`、`SCRATCH_VP9 persist=9268992 bin=5652480 line=80128`（仅 3 个内部缓冲，无 COMV/NON_COMV）、`PSC coded=320x256 min=11 prof=0 lvl=8 bd=0x80008`、`DPB count=11`、0 error；trace off 0 条 T2r；H.264 回归全 PASS（venus-multiframe 3-pass、m14-play-h264.sh test 640×360/1280×720 fn/ffmpeg+gst）。构建注意：top-level patch 归一 LF 后 `patch_id` 变 `a691d75e841b`，已建 symlink `linux-7.3-a691d75e841b -> linux-7.3-2d2255712702` 保持增量（详见 `docs/workflow/OPERATOR-HANDOFF.md`）。下一步：VP9 阶段 2（0029：多帧/alt-ref+superframe/640×360/3-pass/Profile2 拒绝）→ 阶段 3（720p/1080p + Firefox VP9）。
+
+
 > **2026-12-28 09:1x 更新（T4-rpi-ffmpeg）**：**Firefox 已可用 venus 硬解 H.264 8-bit**——交叉编译 jc-kynesim/rpi-ffmpeg 7.1.6（`/opt/ffmpeg-venus`，`libavcodec.so.61.19.101` 与 Debian 同 ABI；`--enable-libdrm --enable-v4l2-m2m`），补丁 `tools/rpi-ffmpeg-sky-dims.patch`（把 avctx 宽高传给 OUTPUT S_FMT，绕开 Gen2 的 PSC≤初始 S_FMT 范围保护）；rootfs 烘焙：`/usr/bin/firefox-esr` 换成包装脚本（`LD_LIBRARY_PATH=/opt/ffmpeg-venus/lib`，RDD 经 FSBroker 继承并 dlopen）、desktop Exec 更新、`sky-audio-speaker` 登录自动切 Speaker。实测：Firefox 日志 `Initialising V4L2-DRM` → `Requesting pixel format DRM PRIME` → `V4L2 FFmpeg init successful` → `V4L2 Got one frame output`；dmesg `PSC/START cap/DPB/DONE type1/2` 循环；截图画面正确；RDD CPU ~8%（软解 26%）。另：DTS 4 GB 五段内存已恢复（`MemTotal 3,386,968 kB`，`SwapTotal 3.3 GB`），修复了 12-26 `b7d08d9` 丢 hunk / `1fc507b` 迁移 full DTS 时把低内存占位带回来的回归。限制：驱动仅 H.264 8-bit（网页 VP9/AV1/HEVC 仍软解）；Gen2 仍要求初始 OUTPUT S_FMT ≥ coded（待 Gemini 0028 支持 PSC 越界重分配）。详见 `docs/workflow/reviews/M14-T4-rpi-ffmpeg-review.md`。
 
 
