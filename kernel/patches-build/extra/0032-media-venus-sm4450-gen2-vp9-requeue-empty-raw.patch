@@ -1,0 +1,90 @@
+From: SM4450 Venus Gen2 <dev@localhost>
+Subject: [PATCH] media: venus: sm4450: requeue Gen2 VP9 non-LAST empty raw buffers
+
+On SM4450 AR50-Lite (Ravelin HFI 2.6), VP9 decoding emits non-LAST,
+non-corrupt BUF_RAW completions with used=0 and flags=0 (one initial
+empty RAW completion after PSC and one per hidden/alt-ref frame with
+show_frame=0). Passing those buffers through vdec_buf_done() marks them
+VB2_BUF_STATE_ERROR (V4L2_BUF_FLAG_ERROR) with bytesused=0 and no
+V4L2_BUF_FLAG_LAST.
+
+Stock upstream FFmpeg 7.1.x (used by Debian ffmpeg vp9_v4l2m2m and
+default mpv --hwdec=v4l2m2m-copy) has two defects when given such
+buffers: while draining==0 it does not check bytesused==0 and outputs
+the unwritten/stale mmap buffer as an extra frame (causing blank frame 0
+and >60 frames on 720p); once draining==1 it treats any bytesused==0
+without checking V4L2_BUF_FLAG_LAST as EOS (truncating 1080p early at
+44 frames).
+
+In hfi_gen2_dec.c buffer_done(), for Gen2 VP9 only, internally requeue
+BUF_RAW buffers back to firmware when all of the following hold:
+- is_vp9(dec) && raw && !buf.used && !buf.offset && !buf.flags
+- !corrupt (INFO_CORRUPT still propagates V4L2_BUF_FLAG_ERROR)
+- !dec->closing && !inst->session_error && (dec->started & BIT(PORT_RAW))
+- consecutive empty RAW count < VP9_MAX_CONSEC_EMPTY (32), reset on any
+  non-empty decoded BUF_RAW
+
+If the consecutive empty cap is reached or send_buf() fails, fall
+through to vdec_buf_done() so errors propagate instead of looping or
+leaking buffers. True EOS (BUF_LAST), INFO_CORRUPT, H.264, and legacy
+HFI 1xx/4xx paths are unchanged.
+---
+diff --git a/drivers/media/platform/qcom/venus/hfi_gen2_dec.c b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+index 7bccfcf..18c28ef 100644
+--- a/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
++++ b/drivers/media/platform/qcom/venus/hfi_gen2_dec.c
+@@ -84,6 +84,7 @@
+ 				 ALIGN(32U * ALIGN(32U * 4U * 4U, 32U), 256U) + \
+ 				 ALIGN(32U * 6144U, 256U) + 4096U)
+ #define VP9_MIN_DPB		11U
++#define VP9_MAX_CONSEC_EMPTY	32U
+ #define MAX_DPB			18
+ 
+ struct gen2_buffer {
+@@ -140,6 +141,7 @@ struct venus_gen2_dec {
+ 	unsigned int tx_count;
+ 	unsigned int rx_count;
+ 	unsigned int err_dumps;
++	unsigned int empty_raw;
+ };
+ 
+ static_assert(VP9_PERSIST_SIZE == 9268992U);
+@@ -804,6 +806,38 @@ static int buffer_done(struct venus_inst *inst, const struct venus_gen2_packet *
+ 				    inst->gen2_id, buf.type, buf.index, buf.used, buf.offset, slot->size);
+ 		return -EBADMSG;
+ 	}
++	if (is_vp9(dec) && raw && !buf.used && !buf.offset && !buf.flags &&
++	    !corrupt && !dec->closing && !inst->session_error &&
++	    (dec->started & BIT(PORT_RAW))) {
++		if (dec->empty_raw < VP9_MAX_CONSEC_EMPTY) {
++			struct gen2_buffer requeue = {
++				.type = BUF_RAW,
++				.index = buf.index,
++				.base = slot->addr,
++				.size = slot->size,
++			};
++			int ret = send_buf(inst, &requeue);
++
++			if (!ret) {
++				dec->empty_raw++;
++				if (venus_trace_enabled(inst->core) && dec->rx_count++ < 48)
++					dev_info(inst->core->dev,
++						 "T2r5 REQUEUE sid=%x type=%u index=%u empty=%u\n",
++						 inst->gen2_id, buf.type, buf.index,
++						 dec->empty_raw);
++				return 0;
++			}
++			dev_warn_ratelimited(inst->core->dev,
++					     "venus gen2 VP9 empty raw requeue sid=%x idx=%u failed %d\n",
++					     inst->gen2_id, buf.index, ret);
++		} else {
++			dev_warn_ratelimited(inst->core->dev,
++					     "venus gen2 VP9 empty raw cap sid=%x count=%u\n",
++					     inst->gen2_id, dec->empty_raw);
++		}
++	}
++	if (raw && buf.used)
++		dec->empty_raw = 0;
+ 	slot->size = 0;
+ 	if (raw) {
+ 		if (buf.flags & BUF_LAST)

@@ -1,0 +1,129 @@
+Linux sky 7.3.0-sky #93 SMP PREEMPT Mon Dec 28 17:02:38 JST 2026 aarch64 GNU/Linux
+	libavcodec.so.61 => /lib/aarch64-linux-gnu/libavcodec.so.61 (0x0000ffffb3890000)
+	libavcodec.so.61 => /lib/aarch64-linux-gnu/libavcodec.so.61 (0x0000ffffa0ef0000)
+trace-1280x720
+rc=0
+[vp9_v4l2m2m @ 0xaaaadd42ab80] Using device /dev/video1
+[in#0/matroska,webm @ 0xaaaadd3cd510]   Input stream #0:0 (video): 60 packets read (904528 bytes); 60 frames decoded; 0 decode errors;
+4
+MATCH
+NV12 1280x720 frame_bytes=1382400 ref_frames=60(rem=0) got_frames=60(rem=0)
+SUMMARY exact=60/60 blank_zero=0 blank_const=0 dup_ref=0 dup_unknown=0 shifted=0 unknown=0 missing_interior=0 truncated_tail=0 last_matched_ref=59
+sys-1280x720
+rc=0
+[vp9_v4l2m2m @ 0xaaaad362ab80] Using device /dev/video1
+[in#0/matroska,webm @ 0xaaaad35cd510]   Input stream #0:0 (video): 60 packets read (904528 bytes); 60 frames decoded; 0 decode errors;
+0
+MATCH
+NV12 1280x720 frame_bytes=1382400 ref_frames=60(rem=0) got_frames=60(rem=0)
+SUMMARY exact=60/60 blank_zero=0 blank_const=0 dup_ref=0 dup_unknown=0 shifted=0 unknown=0 missing_interior=0 truncated_tail=0 last_matched_ref=59
+mpv-1280x720
+rc=0
+Using hardware decoding (v4l2m2m-copy).
+0
+MATCH
+NV12 1280x720 frame_bytes=1382400 ref_frames=60(rem=0) got_frames=60(rem=0)
+SUMMARY exact=60/60 blank_zero=0 blank_const=0 dup_ref=0 dup_unknown=0 shifted=0 unknown=0 missing_interior=0 truncated_tail=0 last_matched_ref=59
+rpi-1280x720
+rc=0
+[vp9_v4l2m2m @ 0xaaab03b5d0b0] Using device /dev/video1
+[in#0/matroska,webm @ 0xaaab03b58750]   Input stream #0:0 (video): 60 packets read (904528 bytes); 60 frames decoded; 0 decode errors;
+0
+MATCH
+NV12 1280x720 frame_bytes=1382400 ref_frames=60(rem=0) got_frames=60(rem=0)
+SUMMARY exact=60/60 blank_zero=0 blank_const=0 dup_ref=0 dup_unknown=0 shifted=0 unknown=0 missing_interior=0 truncated_tail=0 last_matched_ref=59
+trace-1920x1080
+rc=0
+[vp9_v4l2m2m @ 0xaaab081a9b80] Using device /dev/video1
+[in#0/matroska,webm @ 0xaaab0814c510]   Input stream #0:0 (video): 60 packets read (1938492 bytes); 60 frames decoded; 0 decode errors;
+3
+MATCH
+NV12 1920x1080 frame_bytes=3110400 ref_frames=60(rem=0) got_frames=60(rem=0)
+SUMMARY exact=60/60 blank_zero=0 blank_const=0 dup_ref=0 dup_unknown=0 shifted=0 unknown=0 missing_interior=0 truncated_tail=0 last_matched_ref=59
+sys-1920x1080
+rc=0
+[vp9_v4l2m2m @ 0xaaaad64f4b80] Using device /dev/video1
+[in#0/matroska,webm @ 0xaaaad6497510]   Input stream #0:0 (video): 60 packets read (1938492 bytes); 60 frames decoded; 0 decode errors;
+0
+MATCH
+NV12 1920x1080 frame_bytes=3110400 ref_frames=60(rem=0) got_frames=60(rem=0)
+SUMMARY exact=60/60 blank_zero=0 blank_const=0 dup_ref=0 dup_unknown=0 shifted=0 unknown=0 missing_interior=0 truncated_tail=0 last_matched_ref=59
+mpv-1920x1080
+rc=0
+Using hardware decoding (v4l2m2m-copy).
+0
+MATCH
+NV12 1920x1080 frame_bytes=3110400 ref_frames=60(rem=0) got_frames=60(rem=0)
+SUMMARY exact=60/60 blank_zero=0 blank_const=0 dup_ref=0 dup_unknown=0 shifted=0 unknown=0 missing_interior=0 truncated_tail=0 last_matched_ref=59
+rpi-1920x1080
+rc=0
+[vp9_v4l2m2m @ 0xaaab1d29d0b0] Using device /dev/video1
+[in#0/matroska,webm @ 0xaaab1d298750]   Input stream #0:0 (video): 60 packets read (1938492 bytes); 60 frames decoded; 0 decode errors;
+0
+MATCH
+NV12 1920x1080 frame_bytes=3110400 ref_frames=60(rem=0) got_frames=60(rem=0)
+SUMMARY exact=60/60 blank_zero=0 blank_const=0 dup_ref=0 dup_unknown=0 shifted=0 unknown=0 missing_interior=0 truncated_tail=0 last_matched_ref=59
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=55 eos_ev=1 matched=60 mismatches=0 elapsed=1362ms
+PASS codec=vp9 res=1280x720 mode=sef frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+[pass 3] decoded=60/60 out_done=60/60 cap_reused=52 eos_ev=1 matched=60 mismatches=0 elapsed=2822ms
+PASS codec=vp9 res=1920x1080 mode=sef frames=60/60 passes=3/3 sha256_match=180/180 pts_mono=ok
+PASS multiframe 24 frames x3 runs differing bytes=0
+PASS multiframe 24 frames x3 runs differing bytes=0
+PASS ffmpeg h264_v4l2m2m bit-exact: /root/m14-s3r1/m14-h264/test_640x360.mp4 (60 frames)
+PASS gst v4l2h264dec: /root/m14-s3r1/m14-h264/test_640x360.mp4 (raw NV12 dumped to /root/m14-s3r1/m14-h264/test_640x360.gst.nv12)
+PASS ffmpeg h264_v4l2m2m bit-exact: /root/m14-s3r1/m14-h264/test_1280x720.mp4 (60 frames)
+PASS gst v4l2h264dec: /root/m14-s3r1/m14-h264/test_1280x720.mp4 (raw NV12 dumped to /root/m14-s3r1/m14-h264/test_1280x720.gst.nv12)
+installed-1280x720
+60
+[RDD 1868: MediaSupervisor #1]: D/FFmpegVideo FFMPEG:   V4L2 codec vp9_v4l2m2m : V4L2 mem2mem VP9 decoder wrapper
+[RDD 1868: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Requesting pixel format DRM PRIME
+08:04:41
+    PID %CPU   RSS     TIME COMMAND
+   1868 15.2 35660 00:00:00 RDD Process
+ffff81c80000-ffff82832000 r-xp 00000000 103:05 3467121                   /opt/ffmpeg-venus/lib/libavcodec.so.61.19.101
+6
+08:04:42
+    PID %CPU   RSS     TIME COMMAND
+installed-1920x1080
+60
+[RDD 2415: MediaSupervisor #1]: D/FFmpegVideo FFMPEG:   V4L2 codec vp9_v4l2m2m : V4L2 mem2mem VP9 decoder wrapper
+[RDD 2415: MediaSupervisor #1]: D/FFmpegVideo FFMPEG: Requesting pixel format DRM PRIME
+08:04:56
+    PID %CPU   RSS     TIME COMMAND
+   2415  7.1 37436 00:00:00 RDD Process
+ffff63070000-ffff63c22000 r-xp 00000000 103:05 3467121                   /opt/ffmpeg-venus/lib/libavcodec.so.61.19.101
+7
+08:04:57
+                     USER        PID ACCESS COMMAND
+N
+=== 1280x720 ===
+[   36.056237] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000001 coded=1280x720 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[   36.101033] qcom-venus aa00000.video-codec: T2r5 REQUEUE sid=40000001 type=2 index=0 empty=1
+[   36.127237] qcom-venus aa00000.video-codec: T2r5 REQUEUE sid=40000001 type=2 index=1 empty=1
+[   36.136328] qcom-venus aa00000.video-codec: T2r5 REQUEUE sid=40000001 type=2 index=2 empty=2
+[   36.146009] qcom-venus aa00000.video-codec: T2r5 REQUEUE sid=40000001 type=2 index=1 empty=3
+[   36.669781] qcom-venus aa00000.video-codec: T2r5 DRAIN sid=40000001
+[   36.967238] qcom-venus aa00000.video-codec: T2r5 CLOSE sid=40000001 port=0 ret=0
+1056  08:03:44.400865 ioctl(4, VIDIOC_DQEVENT, 0xffff870bd630) = 0
+1056  08:03:44.401156 ioctl(4, VIDIOC_DECODER_CMD, 0xffff870bd590) = 0
+1056  08:03:44.976563 ioctl(4, VIDIOC_DECODER_CMD, 0xffff870bd830) = 0
+1056  08:03:45.178216 ioctl(4, VIDIOC_DQEVENT, 0xffff870bd620) = 0
+1056  08:03:45.178346 ioctl(4, VIDIOC_DQBUF, {type=V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE, index=6, memory=V4L2_MEMORY_MMAP, m.offset=0x870bd6a8, length=1, bytesused=0, flags=V4L2_BUF_FLAG_MAPPED|V4L2_BUF_FLAG_LAST|V4L2_BUF_FLAG_TIMESTAMP_COPY|V4L2_BUF_FLAG_TSTAMP_SRC_EOF, timestamp={tv_sec=0, tv_usec=0}, ...}) = 0
+/dev/video1:         sky        1868 F...m RDD Process
+/dev/video1:         sky        1868 F...m RDD Process
+Firefox frame PTS (us) 0,33000,67000,100000,133000,167000,200000,233000,267000,300000,333000,367000,400000,433000,467000,500000,533000,567000,600000,633000,667000,700000,733000,767000,800000,833000,867000,900000,933000,967000,1000000,1033000,1067000,1100000,1133000,1167000,1200000,1233000,1267000,1300000,1333000,1367000,1400000,1433000,1467000,1500000,1533000,1567000,1600000,1633000,1667000,1700000,1733000,1767000,1800000,1833000,1867000,1900000,1933000,1967000
+=== 1920x1080 ===
+[   44.003991] qcom-venus aa00000.video-codec: T2r5 PSC sid=40000005 coded=1920x1080 crop=0,0,0,0 min=11 prof=0 lvl=8 bd=0x80008
+[   44.072876] qcom-venus aa00000.video-codec: T2r5 REQUEUE sid=40000005 type=2 index=0 empty=1
+[   44.121358] qcom-venus aa00000.video-codec: T2r5 REQUEUE sid=40000005 type=2 index=1 empty=1
+[   44.137540] qcom-venus aa00000.video-codec: T2r5 REQUEUE sid=40000005 type=2 index=2 empty=2
+[   44.655471] qcom-venus aa00000.video-codec: T2r5 DRAIN sid=40000005
+[   45.438204] qcom-venus aa00000.video-codec: T2r5 CLOSE sid=40000005 port=0 ret=0
+1237  08:03:52.372537 ioctl(4, VIDIOC_DQEVENT, 0xffff837ed630) = 0
+1237  08:03:52.373069 ioctl(4, VIDIOC_DECODER_CMD, 0xffff837ed590) = 0
+1237  08:03:52.961803 ioctl(4, VIDIOC_DECODER_CMD, 0xffff837ed830) = 0
+1237  08:03:53.639030 ioctl(4, VIDIOC_DQEVENT, 0xffff837ed620) = 0
+1237  08:03:53.640162 ioctl(4, VIDIOC_DQBUF, {type=V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE, index=2, memory=V4L2_MEMORY_MMAP, m.offset=0x837ed6a8, length=1, bytesused=0, flags=V4L2_BUF_FLAG_MAPPED|V4L2_BUF_FLAG_LAST|V4L2_BUF_FLAG_TIMESTAMP_COPY|V4L2_BUF_FLAG_TSTAMP_SRC_EOF, timestamp={tv_sec=0, tv_usec=0}, ...}) = 0
+/dev/video1:         sky        2415 F...m RDD Process
+/dev/video1:         sky        2415 F...m RDD Process
+Firefox frame PTS (us) 0,33000,67000,100000,133000,167000,200000,233000,267000,300000,333000,367000,400000,433000,467000,500000,533000,567000,600000,633000,667000,700000,733000,767000,800000,833000,867000,900000,933000,967000,1000000,1033000,1067000,1100000,1133000,1167000,1200000,1233000,1267000,1300000,1333000,1367000,1400000,1433000,1467000,1500000,1533000,1567000,1600000,1633000,1667000,1700000,1733000,1767000,1800000,1833000,1867000,1900000,1933000,1967000

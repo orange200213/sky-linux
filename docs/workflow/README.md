@@ -48,12 +48,13 @@
 | **T5-vp9-s3-r1** | [r1](briefs/M14-T5-vp9-s3-r1.md) | Gemini | 0030 + venus-vp9 | [验收](reviews/M14-T5-vp9-s3-r1-review.md) | 诊断通过，待 [r2](briefs/M14-T5-vp9-s3-r2.md) |
 | **T5-vp9-s3-r2** | [r2](briefs/M14-T5-vp9-s3-r2.md) | Gemini | 0031 | [验收](reviews/M14-T5-vp9-s3-r2-review.md) | 直接硬解通过，待 [r3](briefs/M14-T5-vp9-s3-r3.md) |
 | **T5-vp9-s3-r3** | [r3](briefs/M14-T5-vp9-s3-r3.md) | Gemini + Operator | rpi-FFmpeg | [验收](reviews/M14-T5-vp9-s3-r3-review.md) | Firefox 通过，[系统库后续](briefs/M14-T5-vp9-s3-r4.md) |
+| **T5-vp9-s3-r4** | [r4](briefs/M14-T5-vp9-s3-r4.md) | Gemini + Operator | 0032 + m14-nv12-compare.py | [验收](reviews/M14-T5-vp9-s3-r4-review.md) | ✅ 系统 FFmpeg、mpv、Firefox 和 H.264 回归通过 |
 | **T4-rpi-ffmpeg** | （Operator 执行：rpi-ffmpeg 7.1.6 交叉编译 + Firefox 包装/desktop + 烘焙 rootfs） | Operator | `tools/rpi-ffmpeg-sky-dims.patch`、`tools/build-rpi-ffmpeg.sh`、`rootfs/debian/usr/local/bin/{firefox-venus,sky-audio-speaker}`、`tools/build-sky-debian.sh`（rootfs 709 MB / boot 49a06e07） | `reviews/M14-T4-rpi-ffmpeg-review.md` | ✅ 通过：**Firefox 经 V4L2-M2M/DRM_PRIME 使用 venus 硬解 H.264 8-bit**（`V4L2 Got one frame output`、截图画面正确、RDD CPU ~8%），rootfs 已烘焙并上机验证；顺带默认音频输出自动切 Speaker |
 
 （提交记录：每轮验收+/补丁 都在 `git log` 里；例如 T2-r4 = `71c7b23`，T2-r5 = `dd5898e`。）
 
 ## 当前进展一句话
-venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；**H.264 8-bit 全链路已稳定**（多帧/多会话热复用+冷唤醒、FFmpeg、mpv、GStreamer、Firefox DRM_PRIME）。VP9 阶段 1–2 已通过，包含 SEF 和单 ETB→多 FBD。Firefox VP9 Profile 0 本地 720p/1080p 硬解通过，各 60/60、零丢帧。私有 rpi 库修复空 CAPTURE 与首包 extradata。默认系统 FFmpeg/mpv 仍为 64/44 帧，见 S3-r4。
+venus Gen2 probe 已通（`/dev/video0/1` 出现，codecs=5）；**H.264 8-bit 全链路已稳定**（多帧/多会话热复用+冷唤醒、FFmpeg、mpv、GStreamer、Firefox DRM_PRIME）。VP9 阶段 1–2 已通过，包含 SEF 和单 ETB→多 FBD。Firefox VP9 Profile 0 本地 720p/1080p 硬解通过，各 60/60、零丢帧。私有 rpi 库修复空 CAPTURE 与首包 extradata。VP9 S3-r4 通过。#93（0032）上系统 FFmpeg、mpv 指定 v4l2m2m-copy、私有 rpi-FFmpeg 均与 720p/1080p 参考各 60/60 帧一致，Firefox 两组均零丢帧。S3 本地矩阵通过。
 
 ## 把任务交给新的编码 agent（每次照做）
 1. 看 `docs/workflow/README.md`（本文件台账）+ `docs/m14-video/HANDOFF.md` 了解状态；
