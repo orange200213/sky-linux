@@ -2,7 +2,7 @@
 
 本目录放「Operator 与编码 agent 分工协作」的所有文档。当前阶段为 **M15 传感器**。
 
-M15 · [计划](../m15-sensors/PLAN.md) · [T1 探针](reviews/M15-T1-review.md)、[R1 绑定](reviews/M15-T1-r1-review.md)、[R2 附着](reviews/M15-T1-r2-review.md)、[R3 配置读取](reviews/M15-T1-r3-review.md)、[R4 Registry](reviews/M15-T1-r4-review.md)、[R5 干净启动与器件发现](reviews/M15-T1-r5-review.md)、[T2 六面实测](reviews/M15-T2-review.md) 通过。下一轮 [T3](briefs/M15-T3-orientation.md) 验证方向判断与旋转锁定。
+M15 · [计划](../m15-sensors/PLAN.md) · [T1 探针](reviews/M15-T1-review.md)、[R1 绑定](reviews/M15-T1-r1-review.md)、[R2 附着](reviews/M15-T1-r2-review.md)、[R3 配置读取](reviews/M15-T1-r3-review.md)、[R4 Registry](reviews/M15-T1-r4-review.md)、[R5 干净启动与器件发现](reviews/M15-T1-r5-review.md)、[T2 六面实测](reviews/M15-T2-review.md)、[T3 方向判断与锁定](reviews/M15-T3-review.md) 通过。下一轮 [T4-A](briefs/M15-T4-A-als.md) 验证 BU27030 光感采样。
 编码 agent 可以换（前几轮 Codex，T2-r5-r1 起交接 Gemini）——流程、任务包、验收、日志归档不变。
 
 ## 角色（不变）

@@ -1,6 +1,6 @@
 # M15 · Redmi 12 5G 的传感器与屏幕方向
 
-2026-12-28 · Linux 7.3.0-sky #93，Debian arm64。**T1 发现与 T2 加速度采样、六面验收通过。** 仍需 R1 临时 DT + fastrpc.ko + R4 listener 手动初始化。[T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [R4](../workflow/reviews/M15-T1-r4-review.md) · [R5](../workflow/reviews/M15-T1-r5-review.md) · [T2 实测](../workflow/reviews/M15-T2-review.md) · [下一轮 T3](../workflow/briefs/M15-T3-orientation.md)
+2026-12-29 · Linux 7.3.0-sky #93，Debian arm64。**T1 至 T3 通过，已验证四向事件和锁定，显示及触控联动留到 T5。** 仍需 R1 临时 DT + fastrpc.ko + R4 listener 手动初始化。[T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [R4](../workflow/reviews/M15-T1-r4-review.md) · [R5](../workflow/reviews/M15-T1-r5-review.md) · [T2](../workflow/reviews/M15-T2-review.md) · [T3](../workflow/reviews/M15-T3-review.md) · [下一轮 T4-A](../workflow/briefs/M15-T4-A-als.md)
 
 ## 1. 目标和优先级
 
