@@ -10,7 +10,7 @@
 > another variant.
 >
 > **AI assistance.** This project was built with the help of
-> **DeepSeek V4.1 (1017)** and **GPT-5.6 sol** — used for code, DTS work,
+> **DeepSeek** ，**Gemini** and **GPT** — used for code, DTS work,
 > reverse-engineering and the documentation in this repository.
 
 Bring-up notes, patches and tools for running a **mainline Linux kernel** on the
@@ -209,3 +209,22 @@ deliberately minimal.
   corners (110 px / 40 dp), cutout, modes/density; X11 corner-mask helper
   (`tools/sky-corners.py`) and HiDPI options (xsettings 2×, xrandr `--scale`,
   per-toolkit env vars)
+
+### Used LLMs
+  | Provider | Model | Snapshot | Reasoning Effort | Harness |
+| :--- | :--- | :--- | :--- | :--- |
+| DeepSeek | `DeepSeek-V4-Flash` | `0731` | `xhigh` | `dsh` |
+| DeepSeek | `DeepSeek-V4-Pro` | `0813` | `high` | `dsh` |
+| DeepSeek | `DeepSeek-V4.1-Flash` | `1017` | `max` | `dsh` |
+| DeepSeek | `DeepSeek-V4.1-Flash` | `1214` | `max` | `dsh` |
+| OpenAI | `GPT-5.6 Sol` | — | `high` | `dsh` |
+| OpenAI | `GPT-6 Luna` | — | `xhigh` | `codex` |
+| OpenAI | `GPT-6 Sol` | — | `high` | `dsh` / `codex` |
+| OpenAI | `GPT-6.2 Sol` | — | `medium` / `high` | `codex` |
+| OpenAI | `GPT-6.3 Astra` | — | `low` / `medium` / `high` | `codex` |
+| Google | `Gemini 4 Neon` | — | `high` | `antigravity` |
+
+*Note: `dsh` = DeepSeek Harness.*
+
+:)How time flies.
+
