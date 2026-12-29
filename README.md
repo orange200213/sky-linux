@@ -22,13 +22,15 @@ the Android boot image with a small freestanding shim that loads a stock
 mainline `Image` plus a hand-written device tree, and then grows a usable
 Linux system on top of it.
 
-Everything here was developed and verified on real hardware.
-
-> **Current state (2026-12-28)** — Debian 13 arm64 boots from `linuxroot:/skyroot` into
+> **Current state (2026-12-29)** — Debian 13 arm64 boots from `linuxroot:/skyroot` into
 > Xfce with touch, Wi-Fi, Bluetooth, audio and accelerated graphics. Linux
 > 7.3.0-sky #93 runs Firefox ESR with hardware H.264 and VP9 Profile 0 decoding.
 > [VP9 tests](docs/workflow/reviews/M14-T5-vp9-s3-r4-review.md) cover local
 > 720p and 1080p WebM clips. Both Android boot slots remain stock.
+> The [M15 test kit](docs/m15-sensors/README.md) covers accelerometer, orientation,
+> ambient light and magnetic response on a temporary FastRPC setup. Xfce/X11
+> remains the default. Desktop rotation is paused pending the
+> [niri and niri-tablet evaluation](docs/m15-sensors/HANDOFF.md).
 > Details: [`docs/m10-userland.md`](docs/m10-userland.md),
 > [`docs/m9-bluetooth.md`](docs/m9-bluetooth.md),
 > [`docs/roadmap-debian-sky.zh.md`](docs/roadmap-debian-sky.zh.md).
@@ -54,7 +56,7 @@ Everything here was developed and verified on real hardware.
 | **M12** GPU | ✅ done *(Mesa baked into rootfs; vkmark stress OK)* | Adreno 613 (SM4450, chip id 0x06010300): DTS GPU node enabled + reserved-memory fixed to stock (`gpu_microcode@89c1a000`) + `0015` (gpucc GX parent CX / SMMU clock vote 0x7000 / SMMU caps 5 CB, 7 SMG) + firmware `qcom/a630_sqe.fw` & `qcom/sm4450/a613_zap.mbn`; Mesa **26.3.3** freedreno built on device and **baked into the rootfs image** (overlay `out/mesa/mesa-26.3.3-arm64.tar.gz` incl. `gbm/dri_gbm.so`, unpacked by `build-sky-debian.sh`) → `glxinfo`: `FD613`, `Accelerated: yes`, GL 4.6 / GLES 3.2; `glmark2-es2` ~250–276 FPS; Vulkan Turnip `Turnip Adreno (TM) 613` (1.3.363); **120 s `vkmark --run-forever` stress**: GPU 955 MHz throughout, no faults, gpu-thermal 30.5→38.3 °C max, USB input 375→580 mA avg (battery power_now unusable — full/charging). See [gpu handoff](docs/gpu-handoff/HANDOFF.md) |
 | **M13** power & stability | 🟡 mostly done | Power baseline on battery (idle 1.80 W, desktop 1.82 W, vkmark 2.77 W, glmark2-es2 2.89 W; `tools/m13-power-monitor.sh`); **pstore/ramoops + `panic=15` verified** (archives to `/var/lib/systemd/pstore/`, captures panics); **no HW watchdog** (SM4450 APSS WDT is owned by the Gunyah hypervisor — probing it gives a synchronous external abort); **`systemctl reboot` 60–110 s stall fixed** by removing the ttyGS0/ACM serial console (shutdown phase now 1.67 s, Android up 34 s; `sky-reboot-fastboot` → fastboot in 8 s); **s2idle suspend + power-key wake works** (`CONFIG_POWER_RESET_QCOM_PON=y` + `&pon_pwrkey { wakeup-source; }` → `pmic_pwrkey`; patch `0016` skips the WCN3950 IBS suspend handshake); deep suspend fails on `dwc3` `-EAGAIN` (USB-gadget system-sleep hook installed, not yet verified). Still open: deep suspend, suspend drain, `hung_task`/`softlockup` panic, soak test — [details](docs/m13-handoff/HANDOFF.md) |
 | **M14** video decode (Venus, HFI Gen2) | ✅ H.264 8-bit and VP9 Profile 0 · HEVC on hold | SM4450 AR50-Lite, patches `0018`–`0032`. [Firefox ESR](docs/workflow/reviews/M14-T5-vp9-s3-r3-review.md) uses private rpi-FFmpeg 7.1.6 and DRM PRIME. [VP9 S3](docs/workflow/reviews/M14-T5-vp9-s3-r4-review.md) passed at 720p and 1080p. Debian FFmpeg and mpv with `--hwdec=v4l2m2m-copy` matched all 60 reference frames per clip. Firefox dropped zero frames. Dynamic resolution changes remain open. [Video handoff](docs/m14-video/HANDOFF.md) |
-| **M15** sensors | 🟡 Orientation, light and magnetic response verified | [BMA4xy sampling](docs/workflow/reviews/M15-T2-review.md) and [12 live orientation events](docs/workflow/reviews/M15-T3-review.md) verified. Display and touch rotation are pending. [BU27030](docs/workflow/reviews/M15-T4-A-review.md) passed three cover and uncover cycles. [Six-field capture and offline validation](docs/workflow/reviews/M15-T4-A-r1-review.md) passed. [QMC630x](docs/workflow/reviews/M15-T4-B-review.md) passed 20 Hz sampling and eight poses. Magnetic calibration remains unknown. Requires a temporary DT, FastRPC module and manual registry initialization. [Plan](docs/m15-sensors/PLAN.md) |
+| **M15** sensors | 🟡 T1–T4 verified on hardware · T5 paused | [SSC discovery](docs/workflow/reviews/M15-T1-r5-review.md), [BMA4xy at 25 Hz](docs/workflow/reviews/M15-T2-review.md), [12 orientation events and lock](docs/workflow/reviews/M15-T3-review.md), [BU27030 light cycles](docs/workflow/reviews/M15-T4-A-review.md), [six-field capture](docs/workflow/reviews/M15-T4-A-r1-review.md) and [QMC630x at 20 Hz across eight poses](docs/workflow/reviews/M15-T4-B-review.md) passed. Magnetic calibration is unknown. A temporary DT, FastRPC module and manual registry setup are required. No automatic display or touch rotation yet. [Test kit](docs/m15-sensors/README.md) |
 | **M16** USB OTG | ⬜ planned | peripheral-only today → otg/host + role switch (Type-C altmode/orientation-switch) |
 | **M17** small peripherals | ⬜ planned | haptics (AW8695), NFC (NXP SN220/SN100), fingerprint (FPC1020/Goodix, low priority) |
 | **M18** camera | ⬜ planned (long term) | SM4450 CAMSS (CSIPHY/CCI/CAMSS) + sensor drivers (S5KJN1 main, S5K5E9YU05 front, OV02B10 aux) |
@@ -129,7 +131,7 @@ The system FFmpeg and mpv retain Debian's libraries.
 
 Firmware inventory (what exists on the phone and where): `docs/firmware-inventory.md`.
 
-Open hardware milestones include sensors, USB host mode, cameras, the modem,
+Open milestones include automatic sensor initialization, USB host mode, cameras, the modem,
 fingerprint, NFC and haptics. See [hardware inventory](docs/status-unimplemented.md)
 for component identifiers and the status table above for current support.
 
@@ -154,6 +156,10 @@ them are documented in `docs/debugging.md`:
 ---
 
 ## Releases
+
+[M15 T1–T4-B source snapshot](https://github.com/orange200213/sky-linux/archive/refs/tags/m15-t4b-tests.tar.gz)
+includes the [offline checks, ARM64 build and hardware reports](docs/m15-sensors/README.md).
+Run `bash tools/m15-test-kit.sh check` on Linux. This snapshot requires no phone for offline tests.
 
 See the [Debian boot layout and release notes](docs/workflow/reviews/M14-vp9-rootfs.md).
 The [early bring-up guide](docs/install-and-usage.md) covers an older boot layout.

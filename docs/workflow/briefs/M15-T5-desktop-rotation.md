@@ -1,5 +1,7 @@
 # M15-T5 · 四向自动旋转、触摸同步与会话恢复
 
+> **已暂停，未执行。** 用户决定先评估 niri 与 niri-tablet。保留下文供查阅 X11 基线与验收方法，当前任务见 [HANDOFF](../../m15-sensors/HANDOFF.md)。不要直接实施本任务包。
+
 Gemini 仅离线设计、实现、构建和测试，Operator 负责 SSH 上机及回退，用户配合转动和点按。仓库 `D:\redmi125g`，WSL `debian-trixie` 中为 `/mnt/d/redmi125g`。先读 `docs/workflow/OPERATOR-HANDOFF.md` §0、§2，`docs/m15-sensors/PLAN.md`、`T3-DESIGN.md` 和 `docs/workflow/reviews/M15-T3-review.md`、`M15-T4-B-review.md`。
 
 ## 要交付的结果

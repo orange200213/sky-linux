@@ -1,6 +1,6 @@
 # M15 · Redmi 12 5G 的传感器与屏幕方向
 
-2026-12-29 · Linux 7.3.0-sky #93，Debian arm64。**T1 至 T3 通过。T4-A 光感明暗实测 3/3，R1 六字段采样和离线判定已通过。T4-B 通过 20 Hz 采样和八姿态磁场响应，校准未知。T5 先在现有 Xfce/X11 上验证显示及触摸联动。** 仍需 R1 临时 DT + fastrpc.ko + R4 listener 手动初始化。[T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [R4](../workflow/reviews/M15-T1-r4-review.md) · [R5](../workflow/reviews/M15-T1-r5-review.md) · [T2](../workflow/reviews/M15-T2-review.md) · [T3](../workflow/reviews/M15-T3-review.md) · [T4-A](../workflow/reviews/M15-T4-A-review.md) · [T4-A-R1](../workflow/reviews/M15-T4-A-r1-review.md) · [T4-B](../workflow/reviews/M15-T4-B-review.md) · [下一轮 T5](../workflow/briefs/M15-T5-desktop-rotation.md)
+2026-12-29 · Linux 7.3.0-sky #93，Debian arm64。**T1 至 T3 通过。T4-A 光感明暗实测 3/3，R1 六字段采样和离线判定已通过。T4-B 通过 20 Hz 采样和八姿态磁场响应，校准未知。T5 的 Xfce 联动方案暂停，下一步先评估 niri 与 niri-tablet。** 仍需 R1 临时 DT + fastrpc.ko + R4 listener 手动初始化。[T1](../workflow/reviews/M15-T1-review.md) · [R1](../workflow/reviews/M15-T1-r1-review.md) · [R2](../workflow/reviews/M15-T1-r2-review.md) · [R3](../workflow/reviews/M15-T1-r3-review.md) · [R4](../workflow/reviews/M15-T1-r4-review.md) · [R5](../workflow/reviews/M15-T1-r5-review.md) · [T2](../workflow/reviews/M15-T2-review.md) · [T3](../workflow/reviews/M15-T3-review.md) · [T4-A](../workflow/reviews/M15-T4-A-review.md) · [T4-A-R1](../workflow/reviews/M15-T4-A-r1-review.md) · [T4-B](../workflow/reviews/M15-T4-B-review.md) · [测试包](README.md) · [交接 prompt](HANDOFF.md)
 
 ## 1. 目标和优先级
 
@@ -48,7 +48,7 @@ Service Version Instance Node Port
 | T2 | 只订阅 accel，识别单位、坐标、时间基准及取消订阅 | 25 Hz 请求，静置 30 秒与六面各 5 秒，报告实测速率、间隙、重力模长和符号；换算后静态模长约 9–11 m/s²，时间单调；启停三轮无残留 |
 | T3 | 方向服务与离线回放 | 四边朝上各重复三次，稳定约 0.5–1 秒后仅切换一次；平放、边界抖动及旋转锁定保持原方向；服务重启可恢复 |
 | T4 | BU27030，其后 QMC630x | 分开订阅。固定屏幕亮度，明暗往返三次，记录单位、延迟和方向；磁场旋转验证三轴变化，记录校准状态。不得直接控制背光 |
-| T5 | 桌面接口和触控 | 若真有可消费的 IIO 节点则验证 iio-sensor-proxy；否则评估独立 D-Bus 服务或兼容接口，避免总线名冲突。实测四向显示、四角触控、锁定、注销恢复；桌面选定后才启用适配器 |
+| T5 | 桌面接口和触控 | [Xfce 原任务](../workflow/briefs/M15-T5-desktop-rotation.md) 暂停。先评估 niri 基线和 niri-tablet 补丁兼容性，再决定方向接口与桌面适配。保留四向显示、四角触控、锁定和注销恢复的验收目标 |
 | T6 | 集成与回归 | 冷启动三次、s2idle 唤醒十次、30 分钟持续采样，无 ADSP 重启或积压；比较空闲 CPU、唤醒次数，复测音频、充电、Wi-Fi/SSH、触控、VP9。通过后由 Operator 决定是否固化 |
 
 ### T1 结果如何决定下一步

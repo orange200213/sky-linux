@@ -1,6 +1,6 @@
 # M15-T4-B · QMC630x 三轴磁场实机验收
 
-2026-12-29 · 基线 7bafae9 · [设计](../../m15-sensors/T4-B-DESIGN.md) · [下一轮 T5](../briefs/M15-T5-desktop-rotation.md)
+2026-12-29 · 基线 7bafae9 · [设计](../../m15-sensors/T4-B-DESIGN.md) · [原 T5 任务（暂停）](../briefs/M15-T5-desktop-rotation.md) · [新方向](../../m15-sensors/HANDOFF.md)
 
 **物理 mag 的 20 Hz 采样、八姿态相对响应和两次复位通过。** 单位按本机 HAL 直接透传解释为 µT。仅订阅 QST qmc630x，没有 mag_cal 偏置或工厂校准，也没有参考磁力计。status=3 描述事件状态，校准仍为 UNKNOWN，不能据此给出准确航向。
 

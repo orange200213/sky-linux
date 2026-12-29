@@ -1,5 +1,7 @@
 # Operator 全面交接手册（2026-12-28 10:1x，VP9 阶段 1 验收通过后）
 
+> **2026-12-29 更新** · M15 T1–T4-B 已验收。Xfce 自动旋转任务暂停，下一轮请先读 [niri / niri-tablet 交接 prompt](../m15-sensors/HANDOFF.md)。下方的 M14 进度及设备路径为历史记录。
+
 > 给下一个 prompt / 另一个 AI agent 当 Operator 用。把「环境、红线、构建、上机、抓日志、验收、任务分配、当前进度、坑」一次写清。
 > 配套文档：`docs/workflow/README.md`（台账+角色）、`docs/workflow/CHECKLIST.md`（验收清单）、`docs/STATE-20261227.md`（状态快照）、
 > `docs/m14-video/{HANDOFF,PLAN,VP9-DESIGN,HEVC8-DESIGN,BROWSER-HWDEC}.md`、各 `docs/workflow/{briefs,reviews}/*`。

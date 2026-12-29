@@ -1,0 +1,54 @@
+--- a/dts/sm4450-xiaomi-sky.dts
++++ b/dts/sm4450-xiaomi-sky.dts
+@@ -48,0 +49 @@
++#include <dt-bindings/firmware/qcom,scm.h>
+@@ -694,0 +696,9 @@
++
++	/* Exact params from sky stock out/tmp/android-live.dts (adsp_heap_region) */
++	adsp_heap_mem: adsp-heap {
++		compatible = "shared-dma-pool";
++		alloc-ranges = <0x0 0x0 0x0 0xffffffff>;
++		reusable;
++		alignment = <0x0 0x400000>;
++		size = <0x0 0xc00000>;
++	};
+@@ -739,0 +750,39 @@
++			};
++
++			/*
++			 * Candidate ADSP FastRPC node for M15-T1-R1 Stage 1.
++			 * All SIDs (0x1003..0x1005), shared-cb=4, VMIDs (0x16, 0x25),
++			 * and 12 MiB CMA pool come directly from sky out/tmp/android-live.dts.
++			 */
++			fastrpc {
++				compatible = "qcom,fastrpc";
++				qcom,glink-channels = "fastrpcglink-apps-dsp";
++				label = "adsp";
++				memory-region = <&adsp_heap_mem>;
++				qcom,vmids = <QCOM_SCM_VMID_LPASS
++					      QCOM_SCM_VMID_ADSP_HEAP>;
++				qcom,non-secure-domain;
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				compute-cb@3 {
++					compatible = "qcom,fastrpc-compute-cb";
++					reg = <3>;
++					iommus = <&apps_smmu 0x1003 0x0>;
++					dma-coherent;
++				};
++
++				compute-cb@4 {
++					compatible = "qcom,fastrpc-compute-cb";
++					reg = <4>;
++					iommus = <&apps_smmu 0x1004 0x0>;
++					dma-coherent;
++				};
++
++				compute-cb@5 {
++					compatible = "qcom,fastrpc-compute-cb";
++					reg = <5>;
++					iommus = <&apps_smmu 0x1005 0x0>;
++					qcom,nsessions = <4>;
++					dma-coherent;
++				};

@@ -23,7 +23,7 @@ mainline driver, no DT node, or both.
 
 | Area | What is missing | Notes |
 |---|---|---|
-| **Sensors** (accel, gyro, magnetometer, ALS/proximity) | no mainline path at all | they hang off Qualcomm's **SSC** (sensor DSP, `sensors.ssc.so` in the vendor image), not the AP I²C bus. Parts are listed in §3. A driver would have to talk QMI/SSC to the ADSP — nothing upstream. |
+| **Sensors** | [SSC test tools](m15-sensors/README.md) verified on a temporary FastRPC setup | BMA4xy, QMC630x and BU27030 produced data on the JP unit. Boot integration, desktop rotation, proximity and gyro support remain open. |
 | **Camera** | `CONFIG_QCOM_CAMSS` is not enabled and there are no `cci`/`csiphy`/`camss` nodes in our DTS | the vendor DT has `csiphy0..2` (`qcom,csiphy-v1.2.3`) + `cci0@ac15000` + 3 `qcom,cam-sensor` slots. Mainline has no SM4450 CAMSS support yet. Sensors in §4. |
 | **Audio** | `CONFIG_SND_SOC=y` but no sound card, no codec node, no LPASS | the codec is **WCD937x** (vendor DT: `qcom,wcd937x-codec`, `qcom,wcd937x-slave`). Needs an ASoC machine driver + codec + LPASS macro/tx-macro bring-up. |
 | **Modem / calls / SMS / mobile data** | no MPSS remoteproc node in our DTS (only ADSP and WPSS exist) | MPSS would need `qcom,sm4450-mpss-pas`, the `modem.mdt` split firmware from `NON-HLOS.bin`, and a data path (rmnet) — a large project on its own. |
@@ -42,9 +42,9 @@ The AP DT has no sensor nodes because they sit behind the sensor DSP. The part n
 recoverable from the vendor partition: the SSC registry entries are JSON files named
 `jsonsky_<driver>_<instance>_*.json`, and the ADSP firmware carries the driver strings.
 
-The phone's own registry files were pulled from the running unit (`/vendor/etc/sensors/`,
-copies in `~/redmi125g/firmware-jp-2024/sensors/`). The `config/sky_*.json` set is what this
-device actually registers:
+The registry files in `/vendor/etc/sensors/` describe multiple board variants.
+The table lists candidates. See [live discovery](workflow/reviews/M15-T1-r5-review.md)
+for the devices actually reported on this unit.
 
 | Function | Part | Registry file |
 |---|---|---|
